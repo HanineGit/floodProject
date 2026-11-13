@@ -1,0 +1,147 @@
+# Backend - Architecture
+
+Référence : cahier des charges, sections 5, 9, 10 et 12.
+
+## Vue d'ensemble
+
+```
+                 navigateur
+                     │  :80 (seul port exposé)
+              ┌──────▼──────┐
+  réseau      │    web      │  nginx : reverse proxy, fichiers statiques
+  public      └──────┬──────┘
+ ─────────────────────┼──────────────────────────────────────────
+  réseau      ┌──────▼──────┐        ┌─────────────┐
+  internal    │    api      │───────▶│     db      │  PostgreSQL 16 + PostGIS 3.4
+  (sans       │  FastAPI    │        └──────▲──────┘
+  internet)   └─────────────┘               │
+              ┌─────────────┐               │
+              │  migrate    │───────────────┤  Alembic, s'exécute puis s'arrête
+              └─────────────┘               │
+ ───────────────────────────────────────────┼────────────────────
+  réseau      ┌─────────────┐               │
+  egress      │  pipeline   │───────────────┘  seul service qui sort sur internet
+              └─────────────┘
+```
+
+| Service | Rôle | Réseaux | Secrets reçus |
+|---|---|---|---|
+| `db` | PostgreSQL + PostGIS | internal | tous (initialisation uniquement) |
+| `migrate` | `alembic upgrade head`, puis arrêt | internal | `flood_migrator` |
+| `api` | API REST | internal | `flood_api`, `JWT_SECRET` |
+| `web` | nginx | internal, public | aucun |
+| `pipeline` | collecte et traitements (profil `pipeline`) | internal, egress | `flood_pipeline`, Earthdata |
+
+L'API démarre seulement après le succès de `migrate`. Chaque service ne reçoit **que ses propres
+variables** : aucun conteneur applicatif ne connaît le mot de passe du superutilisateur.
+
+## Base de données
+
+- Schéma `flood`, **21 tables** : les 20 de la section 9, plus `image_evenement`.
+- Index spatiaux GIST sur toutes les géométries, en EPSG:4326.
+- Migrations : `api/alembic/versions/`
+  - `0001` : schéma initial
+  - `0002` : droits par rôle, journal en ajout seul, maintien de `updated_at`
+  - `0003` : table `image_evenement`
+
+### Écarts par rapport à la section 9
+
+| Changement | Raison |
+|---|---|
+| `serie_pluie` : `date_emission` dans la clé primaire | sinon chaque prévision écrase la précédente (point bloquant n°6) |
+| `prevision_risque` : unicité (quartier, émission, horizon, modèle) | pas de doublons de prévision |
+| `carte_inondation_acquisition` remplace `acquisitions bigint[]` | intégrité référentielle |
+| `acquisition` : produits `GRD` et capteur `S1B` ajoutés | historique Sentinel-1 avant OPERA (point bloquant n°1) |
+| `image_evenement` ajoutée | la route `/evenements/{id}/images` n'avait pas de table |
+| `modele` : un seul modèle actif (index unique partiel) | section 8.9 |
+
+### Rôles PostgreSQL (section 12.6)
+
+| Rôle | Droits |
+|---|---|
+| `flood_migrator` | propriétaire du schéma, utilisé uniquement par les migrations |
+| `flood_pipeline` | lecture et écriture des données ; **aucun accès** aux comptes et au journal ; ne peut pas modifier `reference_impact` |
+| `flood_api` | lecture ; écriture limitée aux tables d'administration ; **INSERT seul** sur `journal_audit` |
+
+Le journal d'audit est protégé par un trigger qui bloque `UPDATE`, `DELETE` et `TRUNCATE`.
+Les rôles applicatifs n'ont aucun moyen de le modifier. Un superutilisateur pourrait désactiver
+le trigger, mais cela demande une action explicite et visible.
+
+Contraintes de sécurité en base : contrôle à deux personnes sur les références
+(`verifie_par <> saisi_par`), liens `http(s)://` uniquement (pas de `javascript:`), emails
+insensibles à la casse (`citext`).
+
+## API
+
+- Code : `api/app/`, organisé par domaine.
+  ```
+  core/        configuration, journaux, erreurs, middlewares
+  db/          session, modèles (models/ par domaine)
+  routers/     public/ (lecture) et admin/ (à venir)
+  schemas/     réponses Pydantic par domaine
+  services/    GeoJSON, CSV sécurisé
+  outils/      sources, statistiques PostGIS, jeu d'exemple, export OpenAPI
+  ```
+- Préfixe `/api/v1`, documentation interactive sur `/api/v1/docs` (désactivée en production).
+- Contrat exporté dans `docs/openapi.json` : `python -m app.outils.exporter_openapi`.
+
+### Routes publiques (section 10.2) - 18 routes
+
+| Route | Remarque |
+|---|---|
+| `GET /health` | jamais mise en cache |
+| `GET /arrondissements`, `GET /quartiers` | GeoJSON, `?tolerance=` pour la simplification |
+| `GET /quartiers/{id}` | champs de la section 10.6 |
+| `GET /sources` | 14 sources, licences et attributions |
+| `GET /evenements` | épisodes **validés uniquement**, pagination `limit` (≤ 200) / `offset` |
+| `GET /evenements/{id}` (+ `/emprise`, `/statistiques`, `/images`, `/validation`) | brouillon = 404 |
+| `GET /vulnerabilite` | `?version=`, dernière version par défaut |
+| `GET /pluie` | `quartier_id`, `debut`, `fin` (avec fuseau, 366 jours maximum) |
+| `GET /previsions`, `GET /previsions/quartiers/{id}` | `?date_emission=` pour **rejouer** une prévision passée |
+| `GET /fenetres-critiques` | `?depuis=` pour le rejeu |
+| `GET /projections` | `annee`, `ssp`, `borne`, `scenario_mangrove` |
+| `GET /export/statistiques.csv` | `?evenement_id=`, protégé contre l'injection de formules |
+
+**Validation (F-18)** : seules les références d'impact vérifiées par une seconde personne entrent
+dans le taux de concordance. Un quartier est « détecté » au-delà de 1 % de surface inondée.
+
+**Statistiques par quartier** : calculées en PostGIS à partir de l'emprise et des quartiers
+(`app/outils/statistiques.py`), avec des surfaces géodésiques en hectares. La population exposée
+est approximée en supposant la population répartie uniformément dans le quartier.
+
+## Sécurité en place
+
+| Exigence | Mise en œuvre |
+|---|---|
+| 12.2 Secrets | `SecretStr` ; refus de démarrer si `JWT_SECRET` fait moins de 32 octets |
+| 12.3 Dépendances | versions figées, `pip install --require-hashes` |
+| 12.6 Base | 3 rôles, moindre privilège, SCRAM-SHA-256, `statement_timeout` de 5 s |
+| 12.7 API | CORS en liste blanche (`*` refusé), en-têtes de sécurité, corps limité à 1 Mo, docs coupées en prod |
+| 12.7 Entrées | validation de tous les paramètres avant toute requête SQL ; SQL uniquement en paramètres liés |
+| 12.9 Conteneurs | utilisateur sans privilège (uid 10001), réseaux isolés, pas d'en-tête `Server` |
+| 10.1 Erreurs | `application/problem+json`, aucune trace technique |
+| 10.4 Cache | `Cache-Control: public, max-age=300` + `ETag` / 304 sur les lectures publiques ; `no-store` ailleurs |
+| NF-13 Journaux | JSON, identifiant de requête, aucun en-tête ni secret journalisé |
+| Export CSV | neutralisation des cellules commençant par `= + - @` (injection de formules) |
+
+## Tests
+
+```
+api/tests/
+  test_config.py, test_sante.py, test_csv_securise.py    tests unitaires (sans base)
+  integration/test_schema_securite.py                    droits et contraintes, rôle par rôle
+  integration/test_api_publique.py                       les 18 routes sur le jeu d'exemple
+```
+
+- Tests unitaires, en local (Python 3.12) :
+  ```bash
+  cd api
+  python -m venv .venv && .venv\Scripts\activate      # Windows
+  pip install -r requirements.txt pytest httpx
+  pytest
+  ```
+- Tests d'intégration : ils demandent une base migrée, le jeu d'exemple et les variables
+  `TEST_API_URL`, `TEST_PIPELINE_URL` et `TEST_MIGRATOR_URL`. Sans ces variables, ils sont
+  ignorés. Un service de test Docker est prévu avec la CI (voir `AVANCEMENT.md`).
+
+État au 13/11, 21 h 45 : **59 tests passent**, ruff (avec les règles de sécurité Bandit) et mypy en mode strict sans erreur.

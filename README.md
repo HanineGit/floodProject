@@ -1,0 +1,94 @@
+# floodProject
+
+Plateforme de suivi, de prévision et de projection des inondations au Cameroun à partir de
+données satellitaires radar (NASA OPERA, NISAR, Sentinel-1) et de données ouvertes.
+Projet réalisé lors du hackathon des 14 et 15 novembre 2026.
+
+> Le cahier des charges est la référence fonctionnelle. Les écarts décidés pendant le
+> hackathon sont tracés dans [`docs/backend/AVANCEMENT.md`](docs/backend/AVANCEMENT.md).
+
+## Démarrage rapide
+
+Prérequis : Docker Desktop démarré, Git.
+
+```bash
+git clone https://github.com/HanineGit/floodProject.git
+cd floodProject
+git checkout feature/socle-backend
+```
+
+### 1. Créer le fichier `.env`
+
+```bash
+copy .env.example .env          # Windows
+# cp .env.example .env          # Linux / macOS
+```
+
+Générer une valeur pour chaque secret (lancer la commande une fois par ligne) :
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+| Variable | Valeur |
+|---|---|
+| `POSTGRES_PASSWORD` | valeur générée |
+| `FLOOD_MIGRATOR_PASSWORD` | valeur générée |
+| `FLOOD_PIPELINE_PASSWORD` | valeur générée |
+| `FLOOD_API_PASSWORD` | valeur générée |
+| `JWT_SECRET` | valeur générée avec `token_urlsafe(48)` |
+| `EARTHDATA_USERNAME` / `EARTHDATA_PASSWORD` | identifiants NASA Earthdata (pipeline uniquement) |
+
+Les autres variables ont des valeurs par défaut correctes pour le développement.
+Le fichier `.env` n'est **jamais** commité (il est dans `.gitignore`).
+
+### 2. Lancer la base, les migrations et l'API
+
+```bash
+docker compose up -d --build db migrate api
+docker compose ps                # db et api doivent être "healthy"
+docker compose logs migrate      # doit finir par "Running upgrade 0002 -> 0003"
+```
+
+### 3. Charger le jeu de données d'exemple (FICTIF, développement uniquement)
+
+```bash
+docker compose run --rm migrate python -m app.outils.donnees_exemple
+# pour recharger par-dessus des données existantes : ajouter --remplacer
+```
+
+### 4. Vérifier que l'API répond
+
+```bash
+docker compose exec api python -c "import urllib.request as u; print(u.urlopen('http://localhost:8000/api/v1/health').read().decode())"
+```
+
+Réponse attendue : `{"statut":"ok","base_de_donnees":"ok","version":"0.1.0"}`.
+
+> L'API n'est pas exposée sur le poste : elle est isolée sur le réseau interne Docker.
+> L'accès depuis un navigateur passera par nginx (voir le reste à faire).
+
+## Organisation du dépôt
+
+```
+api/            API FastAPI, modèles, migrations Alembic, tests      (R4 Backend)
+pipeline/       Collecte et traitements                                (R2, R3, collecte)
+frontend/       Application React                                      (R5)
+db/init/        Création des rôles PostgreSQL au premier démarrage
+nginx/          Reverse proxy
+docs/           Documentation, contrat OpenAPI
+data/           Données (jamais dans Git, partagées sur le Drive)
+```
+
+## Documentation
+
+- [`docs/backend/ARCHITECTURE.md`](docs/backend/ARCHITECTURE.md) : architecture, sécurité, base de données, API
+- [`docs/backend/AVANCEMENT.md`](docs/backend/AVANCEMENT.md) : ce qui est fait, ce qui reste, décisions, questions ouvertes
+- [`docs/backend/CONTRAT_DONNEES.md`](docs/backend/CONTRAT_DONNEES.md) : formats des fichiers à livrer au backend
+- [`docs/openapi.json`](docs/openapi.json) : contrat de l'API (fait foi pour le frontend)
+
+## Règles de travail
+
+- On ne travaille jamais sur `main` : une branche par tâche (`feature/…`, `fix/…`, `data/…`), puis pull request relue.
+- Aucun secret ni aucune donnée dans Git.
+- Messages de commit : `type(portée): description` (`feat`, `fix`, `docs`, `chore`, `test`).
