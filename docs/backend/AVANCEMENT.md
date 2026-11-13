@@ -1,7 +1,7 @@
 # Backend - Avancement, reste à faire, décisions
 
 Document de pilotage du backend : à mettre à jour à chaque étape.
-Dernière mise à jour : **13/11/2026, 23 h 30**.
+Dernière mise à jour : **14/11/2026, minuit**.
 
 ## ✅ Fait
 
@@ -12,13 +12,13 @@ Dernière mise à jour : **13/11/2026, 23 h 30**.
 | 0. Base | 20 tables de la section 9 + corrections bloquantes, migrations, droits par rôle, journal en ajout seul | `feat(db): modèle de données…` |
 | 1. API publique | 18 routes de la section 10.2, cache ETag, export CSV sécurisé, jeu d'exemple, `docs/openapi.json`, 59 tests | `feat(api): 18 routes publiques…` |
 | Zones | table `zone` (DLA, EXN), migration 0004, `GET /zones`, `?zone=`, un modèle actif par zone, jeu d'exemple Extrême-Nord, 66 tests | `feat(api): zones d'étude…` |
+| 4. Exposition | nginx : reverse proxy, limitation de débit (120/min public, 5/min connexion), en-têtes et CSP, `/static/` sécurisé, gzip, conteneur en lecture seule ; ETag faibles gérés par l'API ; proxy Vite documenté pour R5 | `feat(nginx): point d'entrée…` |
 
 ## 🔜 Reste à faire
 
-### Lot 4. Exposition (prioritaire : débloque le frontend)
-- [ ] `nginx/nginx.conf` : reverse proxy `/api/` vers `api:8000`, fichiers statiques `/static/`, frontend `/`
-- [ ] En-têtes de sécurité, gzip, limitation de débit (120 requêtes/min en public, 5/min sur la connexion)
-- [ ] CORS de développement : origine du serveur Vite de R5
+### Lot 4. Exposition - reste
+- [ ] HTTPS + HSTS au déploiement (Oracle Cloud ou autre hébergeur)
+- [ ] Ajuster la CSP au fournisseur de fond de carte choisi par R5
 
 ### Lot 2. Authentification et administration (section 10.3)
 - [ ] `POST /auth/login` : Argon2id, JWT d'accès de 15 min, jeton de rafraîchissement en cookie HttpOnly, Secure, SameSite=Strict
@@ -60,7 +60,7 @@ Dernière mise à jour : **13/11/2026, 23 h 30**.
 2. **Emprise exacte de l'Extrême-Nord** : provisoirement le couloir du Logone (14,60-15,60 E / 10,20-12,20 N). À confirmer avec R2.
 3. **Variable « pluie du bassin du Logone »** pour la prévision de l'Extrême-Nord (R3).
 4. **Formats réels des livrables** de R2, R3 et de la collecte (voir `CONTRAT_DONNEES.md`).
-5. **Origine du serveur de dev du frontend**, pour le CORS.
+5. **Fournisseur du fond de carte** (R5), pour ajuster la CSP de nginx.
 
 ### Argument préparé pour le jury : « pourquoi pas Douala pour le radar ? »
 À Douala, les crues sont des crues éclair : l'eau monte et repart en quelques heures. Le satellite

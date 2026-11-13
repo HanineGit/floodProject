@@ -112,7 +112,19 @@ async def _politique_cache(request: Request, reponse: Response) -> Response:
     etag = '"' + hashlib.sha256(corps).hexdigest()[:32] + '"'
     en_tetes = {k: v for k, v in reponse.headers.items() if k.lower() != "content-length"}
     en_tetes.update({"ETag": etag, "Cache-Control": CACHE_PUBLIC})
-    if request.headers.get("if-none-match") == etag:
+    if _etag_correspond(request.headers.get("if-none-match"), etag):
         en_tetes.pop("content-type", None)
         return Response(status_code=304, headers=en_tetes)
     return Response(content=corps, status_code=200, headers=en_tetes)
+
+
+def _etag_correspond(if_none_match: str | None, etag: str) -> bool:
+    """Comparaison faible imposée par la RFC 9110 (section 13.1.2) pour If-None-Match.
+
+    nginx transforme l'ETag en ETag faible (W/"…") quand il compresse la réponse : sans
+    cette comparaison, le cache client ne fonctionnerait plus derrière le proxy.
+    """
+    if not if_none_match:
+        return False
+    candidats = {v.strip().removeprefix("W/") for v in if_none_match.split(",")}
+    return "*" in candidats or etag in candidats

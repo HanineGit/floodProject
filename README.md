@@ -42,11 +42,11 @@ python -c "import secrets; print(secrets.token_urlsafe(32))"
 Les autres variables ont des valeurs par défaut correctes pour le développement.
 Le fichier `.env` n'est **jamais** commité (il est dans `.gitignore`).
 
-### 2. Lancer la base, les migrations et l'API
+### 2. Lancer la plateforme
 
 ```bash
-docker compose up -d --build db migrate api
-docker compose ps                # db et api doivent être "healthy"
+docker compose up -d --build db migrate api web
+docker compose ps                # db, api et web doivent être "healthy"
 docker compose logs migrate      # doit finir par "Running upgrade 0003 -> 0004"
 ```
 
@@ -57,16 +57,30 @@ docker compose run --rm migrate python -m app.outils.donnees_exemple
 # pour recharger par-dessus des données existantes : ajouter --remplacer
 ```
 
-### 4. Vérifier que l'API répond
+### 4. Ouvrir l'API dans le navigateur
 
-```bash
-docker compose exec api python -c "import urllib.request as u; print(u.urlopen('http://localhost:8000/api/v1/health').read().decode())"
+| Adresse | Contenu |
+|---|---|
+| http://localhost/api/v1/health | état du service (`"base_de_donnees":"ok"`) |
+| http://localhost/api/v1/docs | **documentation interactive** (Swagger), tester chaque route |
+| http://localhost/api/v1/zones | les deux zones d'étude |
+
+Tout passe par nginx (port 80). L'API elle-même n'est pas exposée : elle reste isolée sur le
+réseau interne Docker.
+
+### 5. Brancher le frontend en développement (R5)
+
+Le serveur Vite renvoie les appels `/api` vers nginx : même origine, donc **pas de CORS à gérer**.
+
+```js
+// frontend/vite.config.js
+export default {
+  server: { proxy: { "/api": "http://localhost", "/static": "http://localhost" } },
+};
 ```
 
-Réponse attendue : `{"statut":"ok","base_de_donnees":"ok","version":"0.1.0"}`.
-
-> L'API n'est pas exposée sur le poste : elle est isolée sur le réseau interne Docker.
-> L'accès depuis un navigateur passera par nginx (voir le reste à faire).
+Dans le code, appeler des chemins relatifs : `fetch("/api/v1/zones")`.
+En production, `npm run build` produit `frontend/dist/`, servi directement par nginx.
 
 ## Organisation du dépôt
 

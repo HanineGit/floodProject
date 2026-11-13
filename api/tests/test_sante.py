@@ -29,3 +29,13 @@ def test_erreur_problem_json(client: TestClient) -> None:
 def test_corps_trop_volumineux(client: TestClient) -> None:
     r = client.post("/api/v1/health", content=b"x" * (1024 * 1024 + 1))
     assert r.status_code == 413
+
+
+def test_etag_comparaison_faible() -> None:
+    from app.core.middleware import _etag_correspond
+
+    assert _etag_correspond('W/"abc"', '"abc"')  # ETag rendu faible par la compression nginx
+    assert _etag_correspond('"x", W/"abc"', '"abc"')
+    assert _etag_correspond("*", '"abc"')
+    assert not _etag_correspond('"autre"', '"abc"')
+    assert not _etag_correspond(None, '"abc"')

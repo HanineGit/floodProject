@@ -35,6 +35,31 @@ Référence : cahier des charges, sections 5, 9, 10 et 12.
 L'API démarre seulement après le succès de `migrate`. Chaque service ne reçoit **que ses propres
 variables** : aucun conteneur applicatif ne connaît le mot de passe du superutilisateur.
 
+## nginx (point d'entrée unique)
+
+Configuration : `nginx/conf.d/default.conf` et `nginx/snippets/` (en-têtes de sécurité, proxy).
+
+| Chemin | Rôle | Protections |
+|---|---|---|
+| `/api/` | reverse proxy vers `api:8000` | 120 requêtes/min par IP (rafale de 40), IP réelle transmise |
+| `/api/v1/auth/login` | connexion | **5 requêtes/min par IP** (force brute) |
+| `/static/` | images avant/après, fichiers du pipeline (`data/processed/web/`) | GET seul, `.html`/`.js`/`.svg` refusés, pas de listing |
+| `/assets/` | fichiers compilés du frontend | cache 7 jours (noms versionnés par Vite) |
+| `/` | application React (repli sur `index.html`) | CSP stricte, `X-Frame-Options: DENY`, `Permissions-Policy` |
+| `/.…` | fichiers cachés (`.env`, `.git`) | toujours 404 |
+
+Également : méthodes limitées à GET, HEAD, POST, PATCH et OPTIONS (sinon 405), corps limité à
+1 Mo (413), compression gzip du JSON, GeoJSON et CSV, pas de numéro de version de nginx,
+conteneur en lecture seule.
+
+La CSP autorise les tuiles `*.tile.openstreetmap.org` pour le fond de carte : à ajuster si R5
+utilise un autre fournisseur. HTTPS et HSTS sont à activer au déploiement (ligne prête en
+commentaire).
+
+**Point corrigé pendant les tests** : nginx transforme l'`ETag` en ETag faible (`W/"…"`)
+quand il compresse. L'API compare désormais les ETag en mode faible (RFC 9110), sinon les
+réponses 304 ne fonctionnaient plus derrière le proxy.
+
 ## Zones d'étude (décision du 13/11)
 
 Le radar ne capte pas les crues éclair urbaines de Douala : l'eau s'évacue avant le passage du
@@ -163,4 +188,4 @@ api/tests/
   `TEST_API_URL`, `TEST_PIPELINE_URL` et `TEST_MIGRATOR_URL`. Sans ces variables, ils sont
   ignorés. Un service de test Docker est prévu avec la CI (voir `AVANCEMENT.md`).
 
-État au 13/11, 23 h 30 : **66 tests passent**, ruff (avec les règles de sécurité Bandit) et mypy en mode strict sans erreur.
+État au 13/11, minuit : **67 tests passent**, configuration nginx testée devant l'API (routage, limitation de débit, en-têtes, gzip, 304), ruff (avec les règles de sécurité Bandit) et mypy en mode strict sans erreur.
