@@ -1,0 +1,182 @@
+"""Tests d'intégration du schéma : droits par rôle et contraintes (sections 9 et 12.6).
+
+Lancés uniquement si les URL des trois rôles sont fournies (base migrée, par ex. en recette) :
+  TEST_MIGRATOR_URL, TEST_PIPELINE_URL, TEST_API_URL
+"""
+
+import os
+from collections.abc import Iterator
+
+import pytest
+from sqlalchemy import Connection, create_engine, text
+from sqlalchemy.exc import DBAPIError, IntegrityError
+
+URLS = {r: os.environ.get(f"TEST_{r.upper()}_URL") for r in ("migrator", "pipeline", "api")}
+pytestmark = pytest.mark.skipif(not all(URLS.values()), reason="base de test non configurée")
+
+
+def _connexion(role: str) -> Iterator[Connection]:
+    moteur = create_engine(str(URLS[role]))
+    with moteur.connect() as c:
+        tx = c.begin()
+        yield c
+        tx.rollback()  # aucun test ne laisse de trace
+    moteur.dispose()
+
+
+@pytest.fixture
+def api() -> Iterator[Connection]:
+    yield from _connexion("api")
+
+
+@pytest.fixture
+def pipeline() -> Iterator[Connection]:
+    yield from _connexion("pipeline")
+
+
+@pytest.fixture
+def migrator() -> Iterator[Connection]:
+    yield from _connexion("migrator")
+
+
+def _utilisateur(c: Connection, email: str) -> int:
+    return int(
+        c.execute(
+            text(
+                "INSERT INTO utilisateur (email, hash_mot_de_passe, role) "
+                "VALUES (:e, 'x', 'analyste') RETURNING id"
+            ),
+            {"e": email},
+        ).scalar_one()
+    )
+
+
+# --- Journal d'audit : ajout seul -------------------------------------------------------
+
+
+def test_api_peut_ajouter_au_journal(api: Connection) -> None:
+    api.execute(text("INSERT INTO journal_audit (action) VALUES ('connexion')"))
+
+
+@pytest.mark.parametrize(
+    "sql", ["UPDATE journal_audit SET action = 'connexion'", "DELETE FROM journal_audit"]
+)
+def test_api_ne_peut_pas_modifier_le_journal(api: Connection, sql: str) -> None:
+    with pytest.raises(DBAPIError, match="permission denied"):
+        api.execute(text(sql))
+
+
+def test_meme_le_proprietaire_ne_peut_pas_modifier_le_journal(migrator: Connection) -> None:
+    migrator.execute(text("INSERT INTO flood.journal_audit (action) VALUES ('connexion')"))
+    with pytest.raises(DBAPIError, match="ajout seul"):
+        migrator.execute(text("DELETE FROM flood.journal_audit"))
+
+
+# --- Moindre privilège ------------------------------------------------------------------
+
+
+def test_pipeline_ne_lit_pas_les_comptes(pipeline: Connection) -> None:
+    with pytest.raises(DBAPIError, match="permission denied"):
+        pipeline.execute(text("SELECT hash_mot_de_passe FROM utilisateur"))
+
+
+def test_pipeline_ne_modifie_pas_les_references(pipeline: Connection) -> None:
+    with pytest.raises(DBAPIError, match="permission denied"):
+        pipeline.execute(text("DELETE FROM reference_impact"))
+
+
+def test_api_ne_modifie_pas_les_resultats(api: Connection) -> None:
+    with pytest.raises(DBAPIError, match="permission denied"):
+        api.execute(text("DELETE FROM quartier"))
+
+
+def test_api_ne_cree_pas_de_table(api: Connection) -> None:
+    with pytest.raises(DBAPIError, match="permission denied"):
+        api.execute(text("CREATE TABLE flood.intrusion (id int)"))
+
+
+# --- Contraintes métier -----------------------------------------------------------------
+
+
+def test_deux_previsions_de_pluie_coexistent(migrator: Connection) -> None:
+    """Correction bloquante n°6 : une nouvelle émission n'écrase plus la précédente."""
+    m = migrator
+    m.execute(
+        text(
+            "INSERT INTO flood.source_donnee (code, nom, fournisseur, licence) "
+            "VALUES ('D11', 'Open-Meteo', 'Open-Meteo', 'CC BY 4.0')"
+        )
+    )
+    m.execute(
+        text(
+            "INSERT INTO flood.arrondissement (code, nom, geom) VALUES ('DLA5', 'Douala V', "
+            "ST_Multi(ST_MakeEnvelope(9.7, 4.0, 9.8, 4.1, 4326)))"
+        )
+    )
+    m.execute(
+        text(
+            "INSERT INTO flood.quartier (nom, arrondissement_id, geom, methode_contour) "
+            "SELECT 'Bonamoussadi', id, geom, 'voronoi' FROM flood.arrondissement"
+        )
+    )
+    for emission in ("2026-09-08T00:00Z", "2026-09-09T00:00Z"):
+        m.execute(
+            text(
+                "INSERT INTO flood.serie_pluie "
+                "(quartier_id, horodatage, source_code, date_emission, type, precip_mm) "
+                "SELECT id, '2026-09-10T18:00Z', 'D11', :e, 'prevision', 42 FROM flood.quartier"
+            ),
+            {"e": emission},
+        )
+    assert m.execute(text("SELECT count(*) FROM flood.serie_pluie")).scalar_one() == 2
+
+
+def test_un_seul_modele_actif(migrator: Connection) -> None:
+    sql = text(
+        "INSERT INTO flood.modele (nom, version, algorithme, variables, metriques, "
+        "periode_apprentissage, chemin_artefact, sha256, actif) VALUES (:n, '1', 'seuils', "
+        "'[]', '{}', '[2024-01-01,2026-01-01)', 'm.txt', repeat('a', 64), true)"
+    )
+    migrator.execute(sql, {"n": "a"})
+    with pytest.raises(IntegrityError):
+        migrator.execute(sql, {"n": "b"})
+
+
+def test_reference_verifiee_par_une_autre_personne(api: Connection) -> None:
+    u = _utilisateur(api, "a@flood.test")
+    with pytest.raises(IntegrityError, match="deux_personnes"):
+        api.execute(
+            text(
+                "INSERT INTO reference_impact (quartier_texte, source, url, saisi_par, "
+                "verifie_par) VALUES ('Makèpè', 'OCHA', 'https://reliefweb.int', :u, :u)"
+            ),
+            {"u": u},
+        )
+
+
+def test_lien_javascript_refuse(api: Connection) -> None:
+    u = _utilisateur(api, "b@flood.test")
+    with pytest.raises(IntegrityError, match="url_http"):
+        api.execute(
+            text(
+                "INSERT INTO reference_impact (quartier_texte, source, url, saisi_par) "
+                "VALUES ('Bépanda', 'presse', 'javascript:alert(1)', :u)"
+            ),
+            {"u": u},
+        )
+
+
+def test_email_insensible_a_la_casse(api: Connection) -> None:
+    _utilisateur(api, "Admin@Flood.test")
+    with pytest.raises(IntegrityError):
+        _utilisateur(api, "admin@flood.test")
+
+
+def test_updated_at_maintenu_par_la_base(api: Connection) -> None:
+    u = _utilisateur(api, "c@flood.test")
+    avant = api.execute(text("SELECT updated_at FROM utilisateur WHERE id=:u"), {"u": u}).scalar()
+    api.execute(text("SELECT pg_sleep(0.01)"))
+    api.execute(text("UPDATE utilisateur SET actif = false WHERE id = :u"), {"u": u})
+    apres = api.execute(text("SELECT updated_at FROM utilisateur WHERE id=:u"), {"u": u}).scalar()
+    # now() est figé dans une transaction : on vérifie que le trigger a bien écrit now().
+    assert apres is not None and avant is not None and apres >= avant

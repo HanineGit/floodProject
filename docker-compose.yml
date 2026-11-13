@@ -1,5 +1,8 @@
 name: floodproject
 
+# Chaque service ne reçoit que les variables dont il a besoin (moindre privilège, section 12.1) :
+# aucun conteneur applicatif ne voit le mot de passe du superutilisateur ni celui des autres rôles.
+
 services:
   db:
     image: postgis/postgis:16-3.4
@@ -22,15 +25,30 @@ services:
       timeout: 5s
       retries: 5
 
+  # Applique les migrations Alembic puis s'arrête. L'API ne démarre qu'après son succès.
+  migrate:
+    build: ./api
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      MIGRATOR_DATABASE_URL: postgresql+psycopg://flood_migrator:${FLOOD_MIGRATOR_PASSWORD:?}@db:5432/flood
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [internal]
+
   api:
     build: ./api
     restart: unless-stopped
-    env_file: .env
     environment:
-      DATABASE_URL: postgresql+psycopg://flood_api:${FLOOD_API_PASSWORD}@db:5432/flood
-      MIGRATOR_DATABASE_URL: postgresql+psycopg://flood_migrator:${FLOOD_MIGRATOR_PASSWORD}@db:5432/flood
+      ENV: ${ENV:-dev}
+      DATABASE_URL: postgresql+psycopg://flood_api:${FLOOD_API_PASSWORD:?}@db:5432/flood
+      JWT_SECRET: ${JWT_SECRET:?}
+      JWT_ACCESS_TTL_MIN: ${JWT_ACCESS_TTL_MIN:-15}
+      JWT_REFRESH_TTL_DAYS: ${JWT_REFRESH_TTL_DAYS:-7}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
     depends_on:
       db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
     networks: [internal]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
@@ -51,16 +69,19 @@ services:
   pipeline:
     build: ./pipeline
     profiles: ["pipeline"]
-    env_file: .env
     environment:
-      PIPELINE_DATABASE_URL: postgresql+psycopg://flood_pipeline:${FLOOD_PIPELINE_PASSWORD}@db:5432/flood
+      ENV: ${ENV:-dev}
+      PIPELINE_DATABASE_URL: postgresql+psycopg://flood_pipeline:${FLOOD_PIPELINE_PASSWORD:?}@db:5432/flood
+      EARTHDATA_USERNAME: ${EARTHDATA_USERNAME:-}
+      EARTHDATA_PASSWORD: ${EARTHDATA_PASSWORD:-}
       DATA_DIR: /data
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
     volumes:
       - ./data:/data
     networks: [internal, egress]
 
 networks:
-  internal: { internal: true }   # db + api : aucun accès à internet
+  internal: { internal: true }   # db + api + migrate : aucun accès à internet
   public: {}                     # seul web est exposé
   egress: {}                     # seul le pipeline sort vers les sources
 

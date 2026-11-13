@@ -17,6 +17,8 @@ RUN groupadd --system --gid 10001 api \
  && useradd --system --uid 10001 --gid api --no-create-home --shell /usr/sbin/nologin api
 
 COPY --chown=api:api app ./app
+COPY --chown=api:api alembic.ini ./
+COPY --chown=api:api alembic ./alembic
 
 USER api
 EXPOSE 8000
