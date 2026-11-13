@@ -119,3 +119,30 @@ class ReferenceImpact(Horodatage, Base):
     date_consultation: Mapped[date | None] = mapped_column(Date)
     saisi_par: Mapped[int] = mapped_column(ForeignKey("utilisateur.id"))
     verifie_par: Mapped[int | None] = mapped_column(ForeignKey("utilisateur.id"))
+
+
+class ImageEvenement(Horodatage, Base):
+    """Images avant/après servies par nginx (route /evenements/{id}/images, section 10.2).
+
+    Ajout au modèle de la section 9 : la route existe dans le CDC mais aucune table ne
+    portait les chemins et emprises des images.
+    """
+
+    __tablename__ = "image_evenement"
+    __table_args__ = (
+        UniqueConstraint("evenement_id", "moment"),
+        CheckConstraint("moment IN ('avant', 'apres')", name="moment"),
+        # Chemin relatif sous /static : pas de schéma d'URL, pas de remontée de dossier.
+        CheckConstraint(
+            "chemin_web ~ '^[A-Za-z0-9_/.-]+\\.(png|jpg|webp)$' AND chemin_web !~ '\\.\\.'",
+            name="chemin_sur",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    evenement_id: Mapped[int] = mapped_column(ForeignKey("evenement_inondation.id"))
+    moment: Mapped[str] = mapped_column(String(5))
+    chemin_web: Mapped[str] = mapped_column(Text)
+    emprise: Mapped[WKBElement] = mapped_column(Geometry("POLYGON", srid=4326), nullable=False)
+    date_acquisition: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    acquisition_id: Mapped[int | None] = mapped_column(ForeignKey("acquisition.id"))

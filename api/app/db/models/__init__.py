@@ -18,6 +18,7 @@ from app.db.models.evenements import (
     CarteInondation,
     CarteInondationAcquisition,
     EvenementInondation,
+    ImageEvenement,
     ReferenceImpact,
     StatQuartierEvenement,
 )
@@ -30,6 +31,7 @@ __all__ = [
     "CarteInondationAcquisition",
     "EvenementInondation",
     "FenetreCritique",
+    "ImageEvenement",
     "IndiceVulnerabilite",
     "JetonRafraichissement",
     "JournalAudit",

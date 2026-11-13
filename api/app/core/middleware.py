@@ -1,5 +1,6 @@
 """Middlewares transverses : identifiant de requête, journal d'accès, taille de corps, en-têtes."""
 
+import hashlib
 import logging
 import time
 import uuid
@@ -20,8 +21,11 @@ EN_TETES_SECURITE = {
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "X-Frame-Options": "DENY",
-    "Cache-Control": "no-store",
 }
+
+# Routes jamais mises en cache : données personnelles, jetons, état du service.
+PREFIXES_PRIVES = ("/api/v1/auth", "/api/v1/admin", "/api/v1/health")
+CACHE_PUBLIC = "public, max-age=300"
 
 
 class LimiteTailleCorps:
@@ -69,6 +73,7 @@ class ContexteRequete(BaseHTTPMiddleware):
         request.state.request_id = request_id
         debut = time.perf_counter()
         reponse = await call_next(request)
+        reponse = await _politique_cache(request, reponse)
         reponse.headers.update(EN_TETES_SECURITE)
         if request.url.path.endswith(("/docs", "/redoc")):
             # Swagger/ReDoc (désactivés en prod) chargent des scripts : pas de CSP stricte.
@@ -87,3 +92,27 @@ class ContexteRequete(BaseHTTPMiddleware):
             },
         )
         return reponse
+
+
+async def _politique_cache(request: Request, reponse: Response) -> Response:
+    """Cache client sur les lectures publiques (section 10.4), avec ETag et réponse 304.
+
+    Tout le reste (authentification, administration, erreurs, écritures) est en no-store.
+    """
+    public = (
+        request.method == "GET"
+        and reponse.status_code == 200
+        and not request.url.path.startswith(PREFIXES_PRIVES)
+    )
+    if not public:
+        reponse.headers["Cache-Control"] = "no-store"
+        return reponse
+
+    corps = b"".join([morceau async for morceau in reponse.body_iterator])  # type: ignore[attr-defined]
+    etag = '"' + hashlib.sha256(corps).hexdigest()[:32] + '"'
+    en_tetes = {k: v for k, v in reponse.headers.items() if k.lower() != "content-length"}
+    en_tetes.update({"ETag": etag, "Cache-Control": CACHE_PUBLIC})
+    if request.headers.get("if-none-match") == etag:
+        en_tetes.pop("content-type", None)
+        return Response(status_code=304, headers=en_tetes)
+    return Response(content=corps, status_code=200, headers=en_tetes)

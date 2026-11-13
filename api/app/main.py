@@ -8,7 +8,7 @@ from app.core.config import get_settings
 from app.core.errors import enregistrer_gestionnaires
 from app.core.logging import configurer_logging
 from app.core.middleware import ContexteRequete, LimiteTailleCorps
-from app.routers.public import sante
+from app.routers.public import analyse, evenements, export, referentiel, sante
 
 PREFIXE = "/api/v1"
 
@@ -31,13 +31,15 @@ def creer_app() -> FastAPI:
         allow_origins=s.CORS_ORIGINS,
         allow_credentials=True,
         allow_methods=["GET", "POST", "PATCH"],
-        allow_headers=["Authorization", "Content-Type"],
+        allow_headers=["Authorization", "Content-Type", "If-None-Match"],
+        expose_headers=["ETag", "X-Request-ID", "Content-Disposition"],
     )
     app.add_middleware(ContexteRequete)
     app.add_middleware(LimiteTailleCorps)
 
     enregistrer_gestionnaires(app)
-    app.include_router(sante.router, prefix=PREFIXE)
+    for module in (sante, referentiel, evenements, analyse, export):
+        app.include_router(module.router, prefix=PREFIXE)
     return app
 
 

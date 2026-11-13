@@ -104,19 +104,20 @@ def test_deux_previsions_de_pluie_coexistent(migrator: Connection) -> None:
     m.execute(
         text(
             "INSERT INTO flood.source_donnee (code, nom, fournisseur, licence) "
-            "VALUES ('D11', 'Open-Meteo', 'Open-Meteo', 'CC BY 4.0')"
+            "VALUES ('D11', 'Open-Meteo', 'Open-Meteo', 'CC BY 4.0') ON CONFLICT DO NOTHING"
         )
     )
     m.execute(
         text(
-            "INSERT INTO flood.arrondissement (code, nom, geom) VALUES ('DLA5', 'Douala V', "
+            "INSERT INTO flood.arrondissement (code, nom, geom) VALUES ('TEST', 'Test', "
             "ST_Multi(ST_MakeEnvelope(9.7, 4.0, 9.8, 4.1, 4326)))"
         )
     )
     m.execute(
         text(
             "INSERT INTO flood.quartier (nom, arrondissement_id, geom, methode_contour) "
-            "SELECT 'Bonamoussadi', id, geom, 'voronoi' FROM flood.arrondissement"
+            "SELECT 'Quartier test', id, geom, 'voronoi' FROM flood.arrondissement "
+            "WHERE code = 'TEST'"
         )
     )
     for emission in ("2026-09-08T00:00Z", "2026-09-09T00:00Z"):
@@ -124,14 +125,22 @@ def test_deux_previsions_de_pluie_coexistent(migrator: Connection) -> None:
             text(
                 "INSERT INTO flood.serie_pluie "
                 "(quartier_id, horodatage, source_code, date_emission, type, precip_mm) "
-                "SELECT id, '2026-09-10T18:00Z', 'D11', :e, 'prevision', 42 FROM flood.quartier"
+                "SELECT id, '2026-09-10T18:00Z', 'D11', :e, 'prevision', 42 FROM flood.quartier "
+                "WHERE nom = 'Quartier test'"
             ),
             {"e": emission},
         )
-    assert m.execute(text("SELECT count(*) FROM flood.serie_pluie")).scalar_one() == 2
+    nb = m.execute(
+        text(
+            "SELECT count(*) FROM flood.serie_pluie s JOIN flood.quartier q "
+            "ON q.id = s.quartier_id WHERE q.nom = 'Quartier test'"
+        )
+    ).scalar_one()
+    assert nb == 2
 
 
 def test_un_seul_modele_actif(migrator: Connection) -> None:
+    migrator.execute(text("UPDATE flood.modele SET actif = false"))  # annulé en fin de test
     sql = text(
         "INSERT INTO flood.modele (nom, version, algorithme, variables, metriques, "
         "periode_apprentissage, chemin_artefact, sha256, actif) VALUES (:n, '1', 'seuils', "

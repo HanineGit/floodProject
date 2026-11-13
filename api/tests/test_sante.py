@@ -1,10 +1,15 @@
+import pytest
 from fastapi.testclient import TestClient
 
+from tests.conftest import BASE_DISPONIBLE
 
+
+@pytest.mark.skipif(BASE_DISPONIBLE, reason="vérifie le cas base injoignable")
 def test_sante_base_indisponible(client: TestClient) -> None:
     r = client.get("/api/v1/health")
     assert r.status_code == 503
     assert r.json()["base_de_donnees"] == "indisponible"
+    assert r.headers["Cache-Control"] == "no-store"
 
 
 def test_en_tetes_securite(client: TestClient) -> None:
