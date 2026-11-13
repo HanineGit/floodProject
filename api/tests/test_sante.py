@@ -1,0 +1,26 @@
+from fastapi.testclient import TestClient
+
+
+def test_sante_base_indisponible(client: TestClient) -> None:
+    r = client.get("/api/v1/health")
+    assert r.status_code == 503
+    assert r.json()["base_de_donnees"] == "indisponible"
+
+
+def test_en_tetes_securite(client: TestClient) -> None:
+    r = client.get("/api/v1/health")
+    assert r.headers["X-Content-Type-Options"] == "nosniff"
+    assert r.headers["X-Frame-Options"] == "DENY"
+    assert "X-Request-ID" in r.headers
+
+
+def test_erreur_problem_json(client: TestClient) -> None:
+    r = client.get("/api/v1/inexistant")
+    assert r.status_code == 404
+    assert r.headers["content-type"].startswith("application/problem+json")
+    assert set(r.json()) == {"type", "title", "status", "detail"}
+
+
+def test_corps_trop_volumineux(client: TestClient) -> None:
+    r = client.post("/api/v1/health", content=b"x" * (1024 * 1024 + 1))
+    assert r.status_code == 413
