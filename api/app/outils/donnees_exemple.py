@@ -67,15 +67,16 @@ def charger(c: Connection) -> None:
     c.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
     charger_sources(c)
     src = _ids(c, "SELECT code, id FROM flood.source_donnee")
+    dla = c.execute(text("SELECT id FROM flood.zone WHERE code = 'DLA'")).scalar_one()
 
     # --- Référentiel géographique fictif -------------------------------------------------
     for code, nom, b in ARRONDISSEMENTS:
         c.execute(
             text(
-                "INSERT INTO flood.arrondissement (code, nom, geom, source_id) "
-                "VALUES (:code, :nom, ST_GeomFromText(:g, 4326), :s)"
+                "INSERT INTO flood.arrondissement (zone_id, code, nom, geom, source_id) "
+                "VALUES (:zdla, :code, :nom, ST_GeomFromText(:g, 4326), :s)"
             ),
-            {"code": code, "nom": nom, "g": _boite(*b), "s": src["D10"]},
+            {"zdla": dla, "code": code, "nom": nom, "g": _boite(*b), "s": src["D10"]},
         )
     arr = _ids(c, "SELECT code, id FROM flood.arrondissement")
     for nom, code, (x, y), pop, hand, alt, bati, mangrove in QUARTIERS:
@@ -117,19 +118,20 @@ def charger(c: Connection) -> None:
     # --- Épisode fictif + un brouillon (invisible publiquement) --------------------------
     ev = c.execute(
         text(
-            "INSERT INTO flood.evenement_inondation (nom, date_debut, date_fin, pluie_24h_mm, "
-            "pluie_72h_mm, statut, description) VALUES ('Épisode d''exemple (données fictives)', "
+            "INSERT INTO flood.evenement_inondation (zone_id, nom, date_debut, date_fin, "
+            "pluie_24h_mm, pluie_72h_mm, statut, description) VALUES (:zdla, "
+            "'Épisode d''exemple Douala (données fictives)', "
             ":d, :f, 148.5, 212.0, 'valide', 'Jeu de données fictif pour le développement. "
             "Aucun chiffre ne correspond à un événement réel.') RETURNING id"
         ),
-        {"d": EPISODE_DEBUT, "f": EPISODE_DEBUT + timedelta(hours=14)},
+        {"zdla": dla, "d": EPISODE_DEBUT, "f": EPISODE_DEBUT + timedelta(hours=14)},
     ).scalar_one()
     c.execute(
         text(
-            "INSERT INTO flood.evenement_inondation (nom, date_debut, statut) "
-            "VALUES ('Brouillon d''exemple (non publié)', :d, 'brouillon')"
+            "INSERT INTO flood.evenement_inondation (zone_id, nom, date_debut, statut) "
+            "VALUES (:zdla, 'Brouillon d''exemple (non publié)', :d, 'brouillon')"
         ),
-        {"d": EPISODE_DEBUT - timedelta(days=30)},
+        {"zdla": dla, "d": EPISODE_DEBUT - timedelta(days=30)},
     )
 
     run = c.execute(
@@ -257,12 +259,13 @@ def charger(c: Connection) -> None:
         )
     modele = c.execute(
         text(
-            "INSERT INTO flood.modele (nom, version, algorithme, variables, metriques, "
-            "periode_apprentissage, chemin_artefact, sha256, actif) VALUES ('seuils-exemple', "
+            "INSERT INTO flood.modele (zone_id, nom, version, algorithme, variables, metriques, "
+            "periode_apprentissage, chemin_artefact, sha256, actif) VALUES (:zdla, "
+            "'seuils-exemple', "
             '\'0.1\', \'seuils\', \'["pluie_24h", "maree_max", "hand"]\', \'{"note": "fictif"}\', '
             "'[2024-09-01,2026-09-01)', 'models/exemple.json', :sha, true) RETURNING id"
         ),
-        {"sha": _sha("modele-exemple")},
+        {"zdla": dla, "sha": _sha("modele-exemple")},
     ).scalar_one()
 
     maintenant = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
@@ -317,10 +320,10 @@ def charger(c: Connection) -> None:
         d = maintenant + timedelta(days=jours, hours=2)
         c.execute(
             text(
-                "INSERT INTO flood.fenetre_critique (debut, fin, pluie_prevue_mm, maree_max_m, "
-                "niveau) VALUES (:d, :f, :p, 0.95, :n)"
+                "INSERT INTO flood.fenetre_critique (zone_id, debut, fin, pluie_prevue_mm, "
+                "maree_max_m, niveau) VALUES (:zdla, :d, :f, :p, 0.95, :n)"
             ),
-            {"d": d, "f": d + timedelta(hours=4), "p": 20.0 * jours, "n": niveau},
+            {"zdla": dla, "d": d, "f": d + timedelta(hours=4), "p": 20.0 * jours, "n": niveau},
         )
 
     # --- Projections fictives : bande côtière le long du Wouri ---------------------------
@@ -340,6 +343,216 @@ def charger(c: Connection) -> None:
             "round((ST_Area(geom::geography) / 10000.0)::numeric, 2)"
         )
     )
+
+    charger_extreme_nord(c, src, saisie, verif)
+
+
+# --- Extrême-Nord : couloir du Logone (FICTIF) ----------------------------------------------
+
+DEPARTEMENTS_EXN = [
+    ("MDN", "Mayo-Danay (exemple)", (14.60, 10.20, 15.60, 11.00)),
+    ("LEC", "Logone-et-Chari (exemple)", (14.60, 11.00, 15.60, 12.20)),
+]
+# commune, département, centre, population fictive, hand, altitude
+COMMUNES_EXN = [
+    ("Yagoua", "MDN", (15.24, 10.34), 95000, 1.5, 325.0),
+    ("Kaï-Kaï", "MDN", (15.10, 10.55), 40000, 0.8, 318.0),
+    ("Maga", "MDN", (14.94, 10.84), 70000, 1.0, 315.0),
+    ("Logone-Birni", "LEC", (14.90, 11.78), 55000, 0.9, 302.0),
+    ("Kousséri", "LEC", (15.03, 12.08), 110000, 2.2, 298.0),
+]
+DEMI_COTE_EXN = 0.05  # ≈ 5,5 km : communes rurales
+LOGONE = "LINESTRING(15.30 10.25, 15.20 10.45, 15.05 10.70, 14.95 10.95, 14.92 11.40, 14.95 11.80, 15.03 12.10)"  # noqa: E501
+CRUE_EXN_DEBUT = datetime(2024, 9, 10, tzinfo=UTC)
+
+
+def charger_extreme_nord(c: Connection, src: dict[str, int], saisie: int, verif: int) -> None:
+    """Crue fictive du Logone. L'image « avant » est prise à la MÊME saison d'une année normale
+    (2023) : les plaines du Logone sont inondées chaque année, on ne compare pas à la saison sèche.
+    """
+    zone = c.execute(text("SELECT id FROM flood.zone WHERE code = 'EXN'")).scalar_one()
+    for code, nom, b in DEPARTEMENTS_EXN:
+        c.execute(
+            text(
+                "INSERT INTO flood.arrondissement (zone_id, code, nom, geom, source_id) "
+                "VALUES (:z, :code, :nom, ST_GeomFromText(:g, 4326), :s)"
+            ),
+            {"z": zone, "code": code, "nom": nom, "g": _boite(*b), "s": src["D10"]},
+        )
+    dep = _ids(c, "SELECT code, id FROM flood.arrondissement WHERE code IN ('MDN', 'LEC')")
+    for nom, code, (x, y), pop, hand, alt in COMMUNES_EXN:
+        d = DEMI_COTE_EXN
+        c.execute(
+            text(
+                "INSERT INTO flood.quartier (nom, arrondissement_id, geom, point_osm, "
+                "methode_contour, population, hand_moyen_m, altitude_moyenne_m) VALUES (:nom, "
+                ":a, ST_GeomFromText(:g, 4326), ST_SetSRID(ST_MakePoint(:x, :y), 4326), "
+                "'saisie_manuelle', :pop, :hand, :alt)"
+            ),
+            {
+                "nom": nom,
+                "a": dep[code],
+                "g": _boite(x - d, y - d, x + d, y + d),
+                "x": x,
+                "y": y,
+                "pop": pop,
+                "hand": hand,
+                "alt": alt,
+            },
+        )
+    qid = _ids(
+        c,
+        "SELECT q.nom, q.id FROM flood.quartier q JOIN flood.arrondissement a "
+        "ON a.id = q.arrondissement_id WHERE a.zone_id = "
+        "(SELECT id FROM flood.zone WHERE code = 'EXN')",
+    )
+
+    ev = c.execute(
+        text(
+            "INSERT INTO flood.evenement_inondation (zone_id, nom, date_debut, date_fin, "
+            "pluie_72h_mm, statut, description) VALUES (:z, 'Crue d''exemple du Logone "
+            "(données fictives)', :d, :f, 96.0, 'valide', 'Jeu fictif. Comparaison avec la même "
+            "saison d''une année normale (2023) pour exclure la crue saisonnière.') RETURNING id"
+        ),
+        {"z": zone, "d": CRUE_EXN_DEBUT, "f": CRUE_EXN_DEBUT + timedelta(days=25)},
+    ).scalar_one()
+    acq = c.execute(
+        text(
+            "INSERT INTO flood.acquisition (source_id, capteur, produit, date_acquisition, "
+            "direction, polarisations, identifiant_produit, chemin_fichier, sha256, emprise, "
+            "taux_valide) VALUES (:s, 'S1A', 'DSWx-S1', :d, 'ascendante', 'VV+VH', "
+            "'EXEMPLE_DSWx-S1_LOGONE_20240920', 'raw/D02/exemple_logone.tif', :sha, "
+            "ST_MakeEnvelope(14.60, 10.20, 15.60, 12.20, 4326), 0.99) RETURNING id"
+        ),
+        {
+            "s": src["D02"],
+            "d": datetime(2024, 9, 20, 17, 20, tzinfo=UTC),
+            "sha": _sha("exemple-logone"),
+        },
+    ).scalar_one()
+    for methode, largeur, confiance in (("FUSION", 0.030, 90), ("DSWX", 0.026, 93)):
+        carte = c.execute(
+            text(
+                "INSERT INTO flood.carte_inondation (evenement_id, methode, chemin_raster, geom, "
+                "confiance_moyenne) VALUES (:ev, :m, :chemin, ST_Multi(ST_Union("
+                "ST_Buffer(ST_GeomFromText(:logone, 4326), :l), "
+                "ST_Buffer(ST_SetSRID(ST_MakePoint(14.97, 10.80), 4326), :l * 2))), :conf) "
+                "RETURNING id"
+            ),
+            {
+                "ev": ev,
+                "m": methode,
+                "chemin": f"processed/exemple/logone_{methode}.tif",
+                "logone": LOGONE,
+                "l": largeur,
+                "conf": confiance,
+            },
+        ).scalar_one()
+        c.execute(
+            text(
+                "UPDATE flood.carte_inondation SET surface_ha = "
+                "round((ST_Area(geom::geography) / 10000.0)::numeric, 2) WHERE id = :id"
+            ),
+            {"id": carte},
+        )
+        c.execute(
+            text(
+                "INSERT INTO flood.carte_inondation_acquisition (carte_id, acquisition_id) "
+                "VALUES (:c, :a)"
+            ),
+            {"c": carte, "a": acq},
+        )
+    for moment, date_image in (
+        ("avant", datetime(2023, 9, 21, 17, 20, tzinfo=UTC)),
+        ("apres", datetime(2024, 9, 20, 17, 20, tzinfo=UTC)),
+    ):
+        c.execute(
+            text(
+                "INSERT INTO flood.image_evenement (evenement_id, moment, chemin_web, emprise, "
+                "date_acquisition) VALUES (:ev, :m, :chemin, "
+                "ST_MakeEnvelope(14.60, 10.20, 15.60, 12.20, 4326), :d)"
+            ),
+            {
+                "ev": ev,
+                "m": moment,
+                "chemin": f"evenements/exemple_logone/{moment}.png",
+                "d": date_image,
+            },
+        )
+    for commune, verifiee in (
+        ("Yagoua", True),
+        ("Kaï-Kaï", True),
+        ("Maga", True),
+        ("Kousséri", False),
+    ):
+        c.execute(
+            text(
+                "INSERT INTO flood.reference_impact (evenement_id, quartier_id, quartier_texte, "
+                "type_impact, nb_menages, source, url, date_consultation, saisi_par, verifie_par) "
+                "VALUES (:ev, :q, :nom, 'deplacement', 800, 'Source fictive (exemple)', :url, "
+                "'2024-09-25', :s, :v)"
+            ),
+            {
+                "ev": ev,
+                "q": qid[commune],
+                "nom": commune,
+                "s": saisie,
+                "url": f"https://exemple.invalid/logone/{commune.lower()}",
+                "v": verif if verifiee else None,
+            },
+        )
+    calculer_statistiques(c, ev, "FUSION")
+
+    for nom, *_, hand, _alt in COMMUNES_EXN:
+        c.execute(
+            text(
+                "INSERT INTO flood.indice_vulnerabilite (quartier_id, version, score, composantes) "
+                "VALUES (:q, 'exemple-exn-v1', :score, CAST(:comp AS jsonb))"
+            ),
+            {
+                "q": qid[nom],
+                "score": round(min(100.0, 45 + (3 - hand) * 15), 2),
+                "comp": json.dumps({"hand": hand, "frequence_crues": 0.6}),
+            },
+        )
+    modele = c.execute(
+        text(
+            "INSERT INTO flood.modele (zone_id, nom, version, algorithme, variables, metriques, "
+            "periode_apprentissage, chemin_artefact, sha256, actif) VALUES (:z, "
+            "'seuils-bassin-exemple', '0.1', 'seuils', "
+            '\'["pluie_bassin_30j", "hand"]\', \'{"note": "fictif"}\', '
+            "'[2016-01-01,2024-01-01)', 'models/exemple_exn.json', :sha, true) RETURNING id"
+        ),
+        {"z": zone, "sha": _sha("modele-exemple-exn")},
+    ).scalar_one()
+    maintenant = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
+    for emission, intensite in ((datetime(2024, 9, 5, tzinfo=UTC), 1.0), (maintenant, 0.1)):
+        for nom, *_, hand, _alt in COMMUNES_EXN:
+            for horizon in (24, 48, 72):
+                prob = round(min(0.97, intensite * (0.45 + (3 - hand) / 5)), 3)
+                niveau = "eleve" if prob >= 0.6 else "modere" if prob >= 0.3 else "faible"
+                c.execute(
+                    text(
+                        "INSERT INTO flood.prevision_risque (quartier_id, date_emission, "
+                        "date_cible, horizon_h, probabilite, niveau, facteurs, modele_id) "
+                        "VALUES (:q, :e, :cible, :h, :p, :n, CAST(:f AS jsonb), :m)"
+                    ),
+                    {
+                        "q": qid[nom],
+                        "e": emission,
+                        "cible": emission + timedelta(hours=horizon),
+                        "h": horizon,
+                        "p": prob,
+                        "n": niveau,
+                        "m": modele,
+                        "f": json.dumps(
+                            [
+                                {"variable": "pluie_bassin_30j", "contribution": 0.6},
+                                {"variable": "hand", "contribution": round(0.3 - hand / 10, 2)},
+                            ]
+                        ),
+                    },
+                )
 
 
 def main() -> int:

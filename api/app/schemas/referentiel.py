@@ -39,6 +39,7 @@ class FicheQuartier(BaseModel):
 
     id: int
     nom: str
+    zone: str
     arrondissement: ArrondissementRef
     population: int | None
     hand_moyen_m: Decimal | None

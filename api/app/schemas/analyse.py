@@ -48,6 +48,7 @@ class RisqueQuartier(BaseModel):
 
 
 class Previsions(BaseModel):
+    zone: str
     date_emission: datetime
     horizon_h: int
     modele: ModeleResume

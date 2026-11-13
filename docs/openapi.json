@@ -26,6 +26,31 @@
         }
       }
     },
+    "/api/v1/zones": {
+      "get": {
+        "tags": [
+          "Zones"
+        ],
+        "summary": "Zones",
+        "operationId": "zones_api_v1_zones_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Zone"
+                  },
+                  "type": "array",
+                  "title": "Response Zones Api V1 Zones Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/arrondissements": {
       "get": {
         "tags": [
@@ -34,6 +59,25 @@
         "summary": "Arrondissements",
         "operationId": "arrondissements_api_v1_arrondissements_get",
         "parameters": [
+          {
+            "name": "zone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Z]{3}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Code de zone (ex. DLA, EXN). Voir GET /zones",
+              "title": "Zone"
+            },
+            "description": "Code de zone (ex. DLA, EXN). Voir GET /zones"
+          },
           {
             "name": "tolerance",
             "in": "query",
@@ -133,6 +177,25 @@
         "summary": "Quartiers",
         "operationId": "quartiers_api_v1_quartiers_get",
         "parameters": [
+          {
+            "name": "zone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Z]{3}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Code de zone (ex. DLA, EXN). Voir GET /zones",
+              "title": "Zone"
+            },
+            "description": "Code de zone (ex. DLA, EXN). Voir GET /zones"
+          },
           {
             "name": "arrondissement_id",
             "in": "query",
@@ -317,6 +380,25 @@
         "summary": "Liste",
         "operationId": "liste_api_v1_evenements_get",
         "parameters": [
+          {
+            "name": "zone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Z]{3}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Code de zone (ex. DLA, EXN). Voir GET /zones",
+              "title": "Zone"
+            },
+            "description": "Code de zone (ex. DLA, EXN). Voir GET /zones"
+          },
           {
             "name": "limit",
             "in": "query",
@@ -680,6 +762,25 @@
         "operationId": "vulnerabilite_api_v1_vulnerabilite_get",
         "parameters": [
           {
+            "name": "zone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Z]{3}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Code de zone (ex. DLA, EXN). Voir GET /zones",
+              "title": "Zone"
+            },
+            "description": "Code de zone (ex. DLA, EXN). Voir GET /zones"
+          },
+          {
             "name": "version",
             "in": "query",
             "required": false,
@@ -794,6 +895,19 @@
         "summary": "Previsions",
         "operationId": "previsions_api_v1_previsions_get",
         "parameters": [
+          {
+            "name": "zone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$",
+              "description": "Code de zone (DLA, EXN). Voir GET /zones",
+              "default": "DLA",
+              "title": "Zone"
+            },
+            "description": "Code de zone (DLA, EXN). Voir GET /zones"
+          },
           {
             "name": "horizon",
             "in": "query",
@@ -916,6 +1030,19 @@
         "operationId": "fenetres_critiques_api_v1_fenetres_critiques_get",
         "parameters": [
           {
+            "name": "zone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$",
+              "description": "Code de zone (DLA, EXN). Voir GET /zones",
+              "default": "DLA",
+              "title": "Zone"
+            },
+            "description": "Code de zone (DLA, EXN). Voir GET /zones"
+          },
+          {
             "name": "depuis",
             "in": "query",
             "required": false,
@@ -983,6 +1110,19 @@
         "summary": "Projections",
         "operationId": "projections_api_v1_projections_get",
         "parameters": [
+          {
+            "name": "zone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$",
+              "description": "Code de zone (DLA, EXN). Voir GET /zones",
+              "default": "DLA",
+              "title": "Zone"
+            },
+            "description": "Code de zone (DLA, EXN). Voir GET /zones"
+          },
           {
             "name": "annee",
             "in": "query",
@@ -1357,6 +1497,10 @@
             "type": "integer",
             "title": "Id"
           },
+          "zone": {
+            "type": "string",
+            "title": "Zone"
+          },
           "nom": {
             "type": "string",
             "title": "Nom"
@@ -1415,6 +1559,7 @@
         "type": "object",
         "required": [
           "id",
+          "zone",
           "nom",
           "date_debut",
           "date_fin",
@@ -1478,6 +1623,10 @@
           "id": {
             "type": "integer",
             "title": "Id"
+          },
+          "zone": {
+            "type": "string",
+            "title": "Zone"
           },
           "nom": {
             "type": "string",
@@ -1566,6 +1715,7 @@
         "type": "object",
         "required": [
           "id",
+          "zone",
           "nom",
           "date_debut",
           "date_fin",
@@ -1588,6 +1738,10 @@
           "nom": {
             "type": "string",
             "title": "Nom"
+          },
+          "zone": {
+            "type": "string",
+            "title": "Zone"
           },
           "arrondissement": {
             "$ref": "#/components/schemas/ArrondissementRef"
@@ -1693,6 +1847,7 @@
         "required": [
           "id",
           "nom",
+          "zone",
           "arrondissement",
           "population",
           "hand_moyen_m",
@@ -2032,6 +2187,10 @@
       },
       "Previsions": {
         "properties": {
+          "zone": {
+            "type": "string",
+            "title": "Zone"
+          },
           "date_emission": {
             "type": "string",
             "format": "date-time",
@@ -2054,6 +2213,7 @@
         },
         "type": "object",
         "required": [
+          "zone",
           "date_emission",
           "horizon_h",
           "modele",
@@ -2403,6 +2563,65 @@
           "quartiers"
         ],
         "title": "Vulnerabilite"
+      },
+      "Zone": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "nom": {
+            "type": "string",
+            "title": "Nom"
+          },
+          "modules": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Modules"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "emprise": {
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 4,
+            "title": "Emprise"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "nom",
+          "modules",
+          "description",
+          "emprise"
+        ],
+        "title": "Zone"
       }
     }
   }

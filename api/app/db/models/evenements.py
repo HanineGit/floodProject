@@ -34,6 +34,7 @@ class EvenementInondation(Horodatage, Base):
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    zone_id: Mapped[int] = mapped_column(ForeignKey("zone.id"), index=True)
     nom: Mapped[str] = mapped_column(String(150))
     date_debut: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     date_fin: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

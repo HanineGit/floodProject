@@ -37,10 +37,11 @@ def test_sante_ok(client: TestClient) -> None:
 
 
 def test_arrondissements_geojson(client: TestClient) -> None:
-    r = client.get(V1 + "/arrondissements")
+    r = client.get(V1 + "/arrondissements", params={"zone": "DLA"})
     assert r.headers["content-type"] == "application/geo+json"
     fc = r.json()
     assert fc["type"] == "FeatureCollection" and len(fc["features"]) == 3
+    assert {f["properties"]["zone"] for f in fc["features"]} == {"DLA"}
     assert fc["features"][0]["geometry"]["type"] == "MultiPolygon"
 
 
@@ -78,7 +79,8 @@ def test_fiche_quartier_champs_section_10_6(client: TestClient) -> None:
         "prevision",
         "sources",
     }
-    assert set(fiche) == attendus
+    assert set(fiche) == attendus | {"zone"}
+    assert fiche["zone"] == "DLA"
     assert fiche["nb_episodes_inondes"] == 1
     assert float(fiche["dernier_episode"]["pct_inonde"]) > 40
     assert fiche["prevision"]["horizon_h"] == 24
@@ -97,7 +99,7 @@ def test_sources_avec_licences(client: TestClient) -> None:
 
 def test_brouillons_invisibles(client: TestClient) -> None:
     page = _get(client, "/evenements")
-    assert page["total"] == 1
+    assert page["total"] == 2  # un par zone ; le brouillon n'apparaît pas
     assert all("Brouillon" not in e["nom"] for e in page["elements"])
 
 
@@ -111,8 +113,8 @@ def test_brouillon_404_par_identifiant(client: TestClient) -> None:
 
 
 def test_pagination(client: TestClient) -> None:
-    page = _get(client, "/evenements", limit=1, offset=1)
-    assert page["limit"] == 1 and page["offset"] == 1 and page["elements"] == []
+    page = _get(client, "/evenements", limit=1, offset=2)
+    assert page["limit"] == 1 and page["offset"] == 2 and page["elements"] == []
 
 
 def test_fiche_episode(client: TestClient) -> None:
@@ -158,7 +160,7 @@ def test_validation_references_verifiees_seulement(client: TestClient) -> None:
 
 
 def test_vulnerabilite_derniere_version(client: TestClient) -> None:
-    v = _get(client, "/vulnerabilite")
+    v = _get(client, "/vulnerabilite", zone="DLA")
     assert v["version"] == "exemple-v1" and len(v["quartiers"]) == 6
 
 
@@ -263,3 +265,53 @@ def test_export_csv(client: TestClient) -> None:
     assert "attachment" in r.headers["content-disposition"]
     lignes = r.content.decode("utf-8-sig").splitlines()
     assert lignes[0].startswith("quartier;arrondissement") and len(lignes) == 6
+
+
+# --- Zones (décision du 13/11 : Douala + Extrême-Nord) -----------------------------------
+
+
+def test_zones_et_modules(client: TestClient) -> None:
+    zones = {z["code"]: z for z in _get(client, "/zones")}
+    assert set(zones) == {"DLA", "EXN"}
+    assert zones["DLA"]["modules"] == ["prevoir", "projeter"]
+    assert zones["EXN"]["modules"] == ["observer", "prevoir"]
+    o, s, e, n = zones["EXN"]["emprise"]
+    assert o < e and s < n
+
+
+def test_filtre_zone_quartiers_et_episodes(client: TestClient) -> None:
+    communes = {f["properties"]["nom"] for f in _get(client, "/quartiers", zone="EXN")["features"]}
+    assert "Yagoua" in communes and "Bonamoussadi" not in communes
+    episodes = _get(client, "/evenements", zone="EXN")["elements"]
+    assert len(episodes) == 1 and episodes[0]["zone"] == "EXN"
+
+
+def test_episode_exn_statistiques_et_validation(client: TestClient) -> None:
+    ev = _get(client, "/evenements", zone="EXN")["elements"][0]["id"]
+    assert _get(client, f"/evenements/{ev}/statistiques")
+    v = _get(client, f"/evenements/{ev}/validation")
+    assert v["nb_references"] == 3 and v["nb_non_verifiees"] == 1
+
+
+def test_image_avant_meme_saison_annee_normale(client: TestClient) -> None:
+    ev = _get(client, "/evenements", zone="EXN")["elements"][0]["id"]
+    images = {i["moment"]: i for i in _get(client, f"/evenements/{ev}/images")}
+    assert images["avant"]["date_acquisition"][:4] == "2023"
+    assert images["avant"]["date_acquisition"][5:7] == images["apres"]["date_acquisition"][5:7]
+
+
+def test_previsions_par_zone_modele_distinct(client: TestClient) -> None:
+    exn = _get(client, "/previsions", zone="EXN", horizon=72, date_emission="2024-09-05T00:00Z")
+    assert exn["zone"] == "EXN" and exn["modele"]["nom"] == "seuils-bassin-exemple"
+    assert {q["quartier"] for q in exn["quartiers"]} >= {"Yagoua", "Maga"}
+    assert _get(client, "/previsions", zone="DLA")["modele"]["nom"] == "seuils-exemple"
+
+
+def test_projections_refusees_hors_zone_cotiere(client: TestClient) -> None:
+    r = client.get(V1 + "/projections", params={"zone": "EXN"})
+    assert r.status_code == 422 and "projeter" in r.json()["detail"]
+
+
+def test_zone_inconnue_et_invalide(client: TestClient) -> None:
+    assert client.get(V1 + "/quartiers", params={"zone": "XYZ"}).status_code == 404
+    assert client.get(V1 + "/quartiers", params={"zone": "dla"}).status_code == 422

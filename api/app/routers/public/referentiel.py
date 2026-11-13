@@ -10,6 +10,7 @@ from app.db.session import get_db
 from app.schemas.commun import REPONSE_GEOJSON
 from app.schemas.referentiel import FicheQuartier, Source
 from app.services import geojson as gj
+from app.services.zones import CodeZone, id_zone
 
 router = APIRouter(tags=["Référentiels"])
 
@@ -20,19 +21,24 @@ Tolerance = Annotated[
 
 
 @router.get("/arrondissements", response_class=Response, responses=REPONSE_GEOJSON)
-def arrondissements(db: Db, tolerance: Tolerance = gj.TOLERANCE_LIMITES) -> Response:
+def arrondissements(
+    db: Db, zone: CodeZone = None, tolerance: Tolerance = gj.TOLERANCE_LIMITES
+) -> Response:
     sql = gj.collection(
         "SELECT json_build_object('type', 'Feature', "  # noqa: S608 (constantes SQL, valeurs en paramètres liés)
         f"'geometry', {gj.geometrie('a.geom')}, "
-        "'properties', json_build_object('id', a.id, 'code', a.code, 'nom', a.nom)) AS feature "
-        "FROM arrondissement a ORDER BY a.code"
+        "'properties', json_build_object('id', a.id, 'code', a.code, 'nom', a.nom, "
+        "'zone', z.code)) AS feature "
+        "FROM arrondissement a JOIN zone z ON z.id = a.zone_id "
+        "WHERE (CAST(:zone AS bigint) IS NULL OR a.zone_id = :zone) ORDER BY a.code"
     )
-    return gj.reponse_geojson(db, sql, {"tolerance": tolerance})
+    return gj.reponse_geojson(db, sql, {"tolerance": tolerance, "zone": id_zone(db, zone)})
 
 
 @router.get("/quartiers", response_class=Response, responses=REPONSE_GEOJSON)
 def quartiers(
     db: Db,
+    zone: CodeZone = None,
     arrondissement_id: Annotated[int | None, Query(gt=0)] = None,
     tolerance: Tolerance = gj.TOLERANCE_LIMITES,
 ) -> Response:
@@ -41,15 +47,19 @@ def quartiers(
         "SELECT json_build_object('type', 'Feature', "  # noqa: S608 (constantes SQL, valeurs en paramètres liés)
         f"'geometry', {gj.geometrie('q.geom')}, "
         "'properties', json_build_object('id', q.id, 'nom', q.nom, "
-        "'arrondissement_id', a.id, 'arrondissement', a.nom, 'population', q.population, "
+        "'arrondissement_id', a.id, 'arrondissement', a.nom, 'zone', z.code, "
+        "'population', q.population, "
         "'score_vulnerabilite', iv.score)) AS feature "
         "FROM quartier q JOIN arrondissement a ON a.id = q.arrondissement_id "
+        "JOIN zone z ON z.id = a.zone_id "
         "LEFT JOIN LATERAL (SELECT score FROM indice_vulnerabilite i "
         "  WHERE i.quartier_id = q.id ORDER BY i.date_calcul DESC LIMIT 1) iv ON true "
         "WHERE (CAST(:arr AS bigint) IS NULL OR q.arrondissement_id = :arr) "
+        "AND (CAST(:zone AS bigint) IS NULL OR a.zone_id = :zone) "
         "ORDER BY a.code, q.nom"
     )
-    return gj.reponse_geojson(db, sql, {"tolerance": tolerance, "arr": arrondissement_id})
+    params = {"tolerance": tolerance, "arr": arrondissement_id, "zone": id_zone(db, zone)}
+    return gj.reponse_geojson(db, sql, params)
 
 
 @router.get("/quartiers/{quartier_id}", response_model=FicheQuartier)
@@ -57,9 +67,11 @@ def fiche_quartier(db: Db, quartier_id: Annotated[int, Path(gt=0)]) -> FicheQuar
     q = (
         db.execute(
             text(
-                "SELECT q.id, q.nom, a.id AS arr_id, a.nom AS arr_nom, q.population, "
-                "q.hand_moyen_m, q.altitude_moyenne_m, q.taux_bati, q.mangrove_perdue_ha "
-                "FROM quartier q JOIN arrondissement a ON a.id = q.arrondissement_id "
+                "SELECT q.id, q.nom, a.id AS arr_id, a.nom AS arr_nom, z.code AS zone, "
+                "q.population, q.hand_moyen_m, q.altitude_moyenne_m, q.taux_bati, "
+                "q.mangrove_perdue_ha FROM quartier q "
+                "JOIN arrondissement a ON a.id = q.arrondissement_id "
+                "JOIN zone z ON z.id = a.zone_id "
                 "WHERE q.id = :id"
             ),
             {"id": quartier_id},

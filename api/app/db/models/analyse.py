@@ -55,10 +55,14 @@ class Modele(Horodatage, Base):
         CheckConstraint("algorithme IN ('LightGBM', 'logistique', 'seuils')", name="algorithme"),
         CheckConstraint("sha256 ~ '^[0-9a-f]{64}$'", name="sha256_format"),
         # Un seul modèle actif à un instant donné (section 8.9).
-        Index("uq_modele_un_seul_actif", "actif", unique=True, postgresql_where=text("actif")),
+        # Un seul modèle actif par zone (section 8.9, adaptée aux deux zones).
+        Index(
+            "uq_modele_un_actif_par_zone", "zone_id", unique=True, postgresql_where=text("actif")
+        ),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    zone_id: Mapped[int] = mapped_column(ForeignKey("zone.id"))
     nom: Mapped[str] = mapped_column(String(100))
     version: Mapped[str] = mapped_column(String(20))
     algorithme: Mapped[str] = mapped_column(String(50))
@@ -99,6 +103,7 @@ class FenetreCritique(Base):
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    zone_id: Mapped[int] = mapped_column(ForeignKey("zone.id"), index=True)
     debut: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     fin: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     pluie_prevue_mm: Mapped[Decimal | None] = mapped_column(Numeric(7, 2))

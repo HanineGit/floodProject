@@ -22,7 +22,7 @@ from app.db.models.evenements import (
     ReferenceImpact,
     StatQuartierEvenement,
 )
-from app.db.models.referentiel import Arrondissement, Quartier, SourceDonnee
+from app.db.models.referentiel import Arrondissement, Quartier, SourceDonnee, Zone
 
 __all__ = [
     "Acquisition",
@@ -46,4 +46,5 @@ __all__ = [
     "SourceDonnee",
     "StatQuartierEvenement",
     "Utilisateur",
+    "Zone",
 ]

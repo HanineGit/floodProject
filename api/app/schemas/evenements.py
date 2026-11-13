@@ -6,6 +6,7 @@ from pydantic import BaseModel
 
 class EvenementResume(BaseModel):
     id: int
+    zone: str
     nom: str
     date_debut: datetime
     date_fin: datetime | None

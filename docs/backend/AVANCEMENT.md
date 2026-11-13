@@ -1,7 +1,7 @@
 # Backend - Avancement, reste à faire, décisions
 
 Document de pilotage du backend : à mettre à jour à chaque étape.
-Dernière mise à jour : **13/11/2026, 22 h**.
+Dernière mise à jour : **13/11/2026, 23 h 30**.
 
 ## ✅ Fait
 
@@ -11,12 +11,9 @@ Dernière mise à jour : **13/11/2026, 22 h**.
 | 0. API | squelette FastAPI : configuration validée, erreurs RFC 9457, en-têtes, journaux JSON, `/health` | `feat(api): socle FastAPI sécurisé` |
 | 0. Base | 20 tables de la section 9 + corrections bloquantes, migrations, droits par rôle, journal en ajout seul | `feat(db): modèle de données…` |
 | 1. API publique | 18 routes de la section 10.2, cache ETag, export CSV sécurisé, jeu d'exemple, `docs/openapi.json`, 59 tests | `feat(api): 18 routes publiques…` |
+| Zones | table `zone` (DLA, EXN), migration 0004, `GET /zones`, `?zone=`, un modèle actif par zone, jeu d'exemple Extrême-Nord, 66 tests | `feat(api): zones d'étude…` |
 
 ## 🔜 Reste à faire
-
-### Décision en attente : changement de zone (voir « Questions ouvertes »)
-- [ ] Table `zone` + paramètre `?zone=` sur les routes publiques (environ 1 h)
-- [ ] Jeu d'exemple pour l'Extrême-Nord
 
 ### Lot 4. Exposition (prioritaire : débloque le frontend)
 - [ ] `nginx/nginx.conf` : reverse proxy `/api/` vers `api:8000`, fichiers statiques `/static/`, frontend `/`
@@ -53,14 +50,21 @@ Dernière mise à jour : **13/11/2026, 22 h**.
 | 13/11 | Statistiques par quartier calculées en PostGIS par le backend | retire une dépendance à R3 |
 | 13/11 | Jeu de données d'exemple fictif pour débloquer le frontend | les vraies données ne sont pas encore livrées |
 | 13/11 | Tout le périmètre est maintenu, sécurité comprise | décision du chef de groupe |
+| 13/11 | **Deux zones** : Extrême-Nord pour Observer, Douala pour Prévoir et 2050 | aucun passage radar le 11/09 au matin à Douala (seul passage : S1D le 12/09 à 17 h 35 UTC, 40 h après, trop tard pour une crue éclair). Validé par le chef de groupe. |
+| 13/11 | Un modèle de prévision actif par zone | physique différente : pluie locale + marée à Douala, pluie du bassin du Logone dans l'Extrême-Nord |
+| 13/11 | Image « avant » de l'Extrême-Nord prise à la même saison d'une année normale | ne pas confondre la crue saisonnière des plaines du Logone avec une inondation |
 
 ## ❓ Questions ouvertes
 
-1. **Zone de démonstration.** Le radar n'a pas capté la crue éclair de Douala (nuit du 10 au
-   11/09/2026) : l'eau s'est évacuée avant le passage du satellite. Proposition : **deux zones**.
-   L'Extrême-Nord (crues du Logone, persistantes, bien vues par le radar) pour « Observer », et
-   Douala pour « Prévoir » et « Douala 2050 ». À valider par l'équipe, après une vérification de
-   30 min d'un éventuel passage Sentinel-1 le 11/09 au matin.
-2. **Prévision dans l'Extrême-Nord** : ajouter la pluie cumulée sur le bassin du Logone (7 à 30 jours), car les crues de fleuve ne dépendent pas que de la pluie locale.
-3. **Formats réels des livrables** de R2, R3 et de la collecte (voir `CONTRAT_DONNEES.md`).
-4. **Origine du serveur de dev du frontend**, pour le CORS.
+1. **Épisode de l'Extrême-Nord** : 2024 (très documenté par l'OCHA, couvert par DSWx-S1) ou 2026 ?
+2. **Emprise exacte de l'Extrême-Nord** : provisoirement le couloir du Logone (14,60-15,60 E / 10,20-12,20 N). À confirmer avec R2.
+3. **Variable « pluie du bassin du Logone »** pour la prévision de l'Extrême-Nord (R3).
+4. **Formats réels des livrables** de R2, R3 et de la collecte (voir `CONTRAT_DONNEES.md`).
+5. **Origine du serveur de dev du frontend**, pour le CORS.
+
+### Argument préparé pour le jury : « pourquoi pas Douala pour le radar ? »
+À Douala, les crues sont des crues éclair : l'eau monte et repart en quelques heures. Le satellite
+radar passe au mieux toutes les 6 à 12 heures, et le premier passage après la crue du 11/09 a eu
+lieu 40 h plus tard. En ville, le radar voit en plus mal l'eau (réflexions sur les bâtiments).
+C'est pour cela que Douala a besoin de prévision : l'observation arrive trop tard. Dans
+l'Extrême-Nord, les crues du Logone durent des semaines, et c'est là que le radar excelle.

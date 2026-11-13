@@ -20,11 +20,17 @@ from app.schemas.analyse import (
 )
 from app.schemas.commun import REPONSE_GEOJSON
 from app.services import geojson as gj
+from app.services.zones import CodeZone, id_zone
 
 router = APIRouter(tags=["Analyses"])
 
 Db = Annotated[Session, Depends(get_db)]
 DUREE_MAX_SERIE = timedelta(days=366)
+
+# Zone obligatoire pour les modules propres à une zone (un modèle actif par zone).
+ZoneRequise = Annotated[
+    str, Query(pattern=r"^[A-Z]{3}$", description="Code de zone (DLA, EXN). Voir GET /zones")
+]
 
 
 class Horizon(IntEnum):
@@ -58,22 +64,32 @@ class Annee(IntEnum):
 @router.get("/vulnerabilite", response_model=Vulnerabilite)
 def vulnerabilite(
     db: Db,
+    zone: CodeZone = None,
     version: Annotated[str | None, Query(max_length=20, pattern=r"^[\w.-]+$")] = None,
 ) -> Vulnerabilite:
+    p: dict[str, object] = {"zone": id_zone(db, zone)}
+    filtre_zone = (
+        "(CAST(:zone AS bigint) IS NULL OR q.arrondissement_id IN "
+        "(SELECT id FROM arrondissement WHERE zone_id = :zone))"
+    )
     if version is None:
         version = db.execute(
-            text("SELECT version FROM indice_vulnerabilite ORDER BY date_calcul DESC LIMIT 1")
+            text(
+                "SELECT i.version FROM indice_vulnerabilite i JOIN quartier q "  # noqa: S608 (constantes SQL)
+                f"ON q.id = i.quartier_id WHERE {filtre_zone} ORDER BY i.date_calcul DESC LIMIT 1"
+            ),
+            p,
         ).scalar()
         if version is None:
             raise HTTPException(404, "Aucun indice de vulnérabilité calculé")
     lignes = list(
         db.execute(
             text(
-                "SELECT i.quartier_id, q.nom AS quartier, i.score, i.composantes, i.date_calcul "
+                "SELECT i.quartier_id, q.nom AS quartier, i.score, i.composantes, i.date_calcul "  # noqa: S608 (constantes SQL)
                 "FROM indice_vulnerabilite i JOIN quartier q ON q.id = i.quartier_id "
-                "WHERE i.version = :v ORDER BY i.score DESC"
+                f"WHERE i.version = :v AND {filtre_zone} ORDER BY i.score DESC"
             ),
-            {"v": version},
+            {**p, "v": version},
         ).mappings()
     )
     if not lignes:
@@ -120,57 +136,66 @@ def pluie(
     )
 
 
-def _emission(db: Session, date_emission: datetime | None, quartier_id: int | None) -> datetime:
+def _modele_actif(db: Session, zone_id: int) -> tuple[int, ModeleResume]:
+    m = (
+        db.execute(
+            text("SELECT id, nom, version, algorithme FROM modele WHERE actif AND zone_id = :z"),
+            {"z": zone_id},
+        )
+        .mappings()
+        .first()
+    )
+    if m is None:
+        raise HTTPException(404, "Aucun modèle actif pour cette zone")
+    return int(m["id"]), ModeleResume.model_validate(dict(m))
+
+
+def _emission(
+    db: Session, modele_id: int, date_emission: datetime | None, quartier_id: int | None
+) -> datetime:
     """Émission demandée (rejeu d'une prévision passée) ou la plus récente du modèle actif."""
     if date_emission is not None:
         return date_emission
     trouvee = db.execute(
         text(
-            "SELECT max(pr.date_emission) FROM prevision_risque pr "
-            "JOIN modele m ON m.id = pr.modele_id AND m.actif "
-            "WHERE CAST(:q AS bigint) IS NULL OR pr.quartier_id = :q"
+            "SELECT max(date_emission) FROM prevision_risque WHERE modele_id = :m "
+            "AND (CAST(:q AS bigint) IS NULL OR quartier_id = :q)"
         ),
-        {"q": quartier_id},
+        {"m": modele_id, "q": quartier_id},
     ).scalar()
     if trouvee is None:
         raise HTTPException(404, "Aucune prévision disponible")
     return trouvee  # type: ignore[no-any-return]
 
 
-_MODELE_ACTIF = "SELECT nom, version, algorithme FROM modele WHERE actif"
-
-
-def _modele_actif(db: Session) -> ModeleResume:
-    m = db.execute(text(_MODELE_ACTIF)).mappings().first()
-    if m is None:
-        raise HTTPException(404, "Aucun modèle actif")
-    return ModeleResume.model_validate(dict(m))
-
-
 @router.get("/previsions", response_model=Previsions)
 def previsions(
     db: Db,
+    zone: ZoneRequise = "DLA",
     horizon: Horizon = Horizon.H24,
     date_emission: Annotated[
         datetime | None, Query(description="Rejouer une émission passée (ISO 8601)")
     ] = None,
 ) -> Previsions:
-    modele = _modele_actif(db)
-    emission = _emission(db, date_emission, None)
+    zone_id = id_zone(db, zone, "prevoir")
+    assert zone_id is not None  # noqa: S101 (zone toujours fournie ici)
+    modele_id, modele = _modele_actif(db, zone_id)
+    emission = _emission(db, modele_id, date_emission, None)
     lignes = list(
         db.execute(
             text(
                 "SELECT pr.quartier_id, q.nom AS quartier, pr.date_cible, pr.probabilite, "
                 "pr.niveau FROM prevision_risque pr JOIN quartier q ON q.id = pr.quartier_id "
-                "JOIN modele m ON m.id = pr.modele_id AND m.actif "
-                "WHERE pr.date_emission = :e AND pr.horizon_h = :h ORDER BY pr.probabilite DESC"
+                "WHERE pr.modele_id = :m AND pr.date_emission = :e AND pr.horizon_h = :h "
+                "ORDER BY pr.probabilite DESC"
             ),
-            {"e": emission, "h": int(horizon)},
+            {"m": modele_id, "e": emission, "h": int(horizon)},
         ).mappings()
     )
     if not lignes:
         raise HTTPException(404, "Aucune prévision pour cette émission et cet horizon")
     return Previsions(
+        zone=zone,
         date_emission=emission,
         horizon_h=int(horizon),
         modele=modele,
@@ -184,23 +209,29 @@ def previsions_quartier(
     quartier_id: Annotated[int, Path(gt=0)],
     date_emission: datetime | None = None,
 ) -> PrevisionsQuartier:
-    nom = db.execute(text("SELECT nom FROM quartier WHERE id = :id"), {"id": quartier_id}).scalar()
-    if nom is None:
+    q = db.execute(
+        text(
+            "SELECT q.nom, a.zone_id FROM quartier q "
+            "JOIN arrondissement a ON a.id = q.arrondissement_id WHERE q.id = :id"
+        ),
+        {"id": quartier_id},
+    ).first()
+    if q is None:
         raise HTTPException(404, "Quartier introuvable")
-    modele = _modele_actif(db)
-    emission = _emission(db, date_emission, quartier_id)
+    modele_id, modele = _modele_actif(db, int(q.zone_id))
+    emission = _emission(db, modele_id, date_emission, quartier_id)
     lignes = db.execute(
         text(
-            "SELECT pr.horizon_h, pr.date_cible, pr.probabilite, pr.niveau, pr.facteurs "
-            "FROM prevision_risque pr JOIN modele m ON m.id = pr.modele_id AND m.actif "
-            "WHERE pr.quartier_id = :q AND pr.date_emission = :e ORDER BY pr.horizon_h"
+            "SELECT horizon_h, date_cible, probabilite, niveau, facteurs FROM prevision_risque "
+            "WHERE modele_id = :m AND quartier_id = :q AND date_emission = :e "
+            "ORDER BY horizon_h"
         ),
-        {"q": quartier_id, "e": emission},
+        {"m": modele_id, "q": quartier_id, "e": emission},
     ).mappings()
     return PrevisionsQuartier.model_validate(
         {
             "quartier_id": quartier_id,
-            "quartier": nom,
+            "quartier": q.nom,
             "date_emission": emission,
             "modele": modele,
             "previsions": [dict(x) for x in lignes],
@@ -211,6 +242,7 @@ def previsions_quartier(
 @router.get("/fenetres-critiques", response_model=list[FenetreCritique])
 def fenetres_critiques(
     db: Db,
+    zone: ZoneRequise = "DLA",
     depuis: Annotated[
         datetime | None, Query(description="Par défaut : maintenant (rejeu possible)")
     ] = None,
@@ -219,9 +251,13 @@ def fenetres_critiques(
     lignes = db.execute(
         text(
             "SELECT debut, fin, pluie_prevue_mm, maree_max_m, niveau FROM fenetre_critique "
-            "WHERE fin >= :depuis ORDER BY debut LIMIT :limit"
+            "WHERE zone_id = :z AND fin >= :depuis ORDER BY debut LIMIT :limit"
         ),
-        {"depuis": depuis or datetime.now(UTC), "limit": limit},
+        {
+            "z": id_zone(db, zone, "prevoir"),
+            "depuis": depuis or datetime.now(UTC),
+            "limit": limit,
+        },
     ).mappings()
     return [FenetreCritique.model_validate(dict(x)) for x in lignes]
 
@@ -229,12 +265,15 @@ def fenetres_critiques(
 @router.get("/projections", response_class=Response, responses=REPONSE_GEOJSON)
 def projections(
     db: Db,
+    zone: ZoneRequise = "DLA",
     annee: Annee = Annee.A2050,
     ssp: Ssp = Ssp.SSP2_45,
     borne: Borne = Borne.MEDIANE,
     scenario_mangrove: ScenarioMangrove = ScenarioMangrove.TENDANCE,
     tolerance: Annotated[float, Query(ge=0, le=1e-3)] = gj.TOLERANCE_EMPRISE,
 ) -> Response:
+    # Montée du niveau de la mer : uniquement dans une zone côtière (module « projeter »).
+    id_zone(db, zone, "projeter")
     sql = gj.collection(
         "SELECT json_build_object('type', 'Feature', "  # noqa: S608 (constantes SQL, valeurs en paramètres liés)
         f"'geometry', {gj.geometrie('p.geom')}, "

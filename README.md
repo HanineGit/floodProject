@@ -47,7 +47,7 @@ Le fichier `.env` n'est **jamais** commité (il est dans `.gitignore`).
 ```bash
 docker compose up -d --build db migrate api
 docker compose ps                # db et api doivent être "healthy"
-docker compose logs migrate      # doit finir par "Running upgrade 0002 -> 0003"
+docker compose logs migrate      # doit finir par "Running upgrade 0003 -> 0004"
 ```
 
 ### 3. Charger le jeu de données d'exemple (FICTIF, développement uniquement)

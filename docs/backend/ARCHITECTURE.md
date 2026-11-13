@@ -35,14 +35,31 @@ Référence : cahier des charges, sections 5, 9, 10 et 12.
 L'API démarre seulement après le succès de `migrate`. Chaque service ne reçoit **que ses propres
 variables** : aucun conteneur applicatif ne connaît le mot de passe du superutilisateur.
 
+## Zones d'étude (décision du 13/11)
+
+Le radar ne capte pas les crues éclair urbaines de Douala : l'eau s'évacue avant le passage du
+satellite (premier passage 40 h après la crue du 10-11/09/2026). La plateforme gère donc
+**deux zones**, chacune avec les modules adaptés à son type d'inondation.
+
+| Code | Zone | Modules | Pourquoi |
+|---|---|---|---|
+| `DLA` | Douala | `prevoir`, `projeter` | crues éclair urbaines, marée, montée de la mer |
+| `EXN` | Extrême-Nord, couloir du Logone (Yagoua - Kousséri) | `observer`, `prevoir` | crues de fleuve persistantes, bien vues au radar |
+
+- Les tables `arrondissement`, `evenement_inondation`, `fenetre_critique` et `modele` portent un `zone_id`.
+- Dans l'Extrême-Nord, « arrondissement » désigne un département et « quartier » une commune ou un village (noms techniques inchangés).
+- **Un modèle actif par zone.** Les crues du Logone dépendent de la pluie cumulée sur le bassin (7 à 30 jours), celles de Douala de la pluie locale et de la marée.
+- **Année de référence (Extrême-Nord)** : les plaines du Logone sont inondées chaque année. L'image « avant » doit être prise à la même saison d'une année normale, et non en saison sèche.
+
 ## Base de données
 
-- Schéma `flood`, **21 tables** : les 20 de la section 9, plus `image_evenement`.
+- Schéma `flood`, **22 tables** : les 20 de la section 9, plus `image_evenement` et `zone`.
 - Index spatiaux GIST sur toutes les géométries, en EPSG:4326.
 - Migrations : `api/alembic/versions/`
   - `0001` : schéma initial
   - `0002` : droits par rôle, journal en ajout seul, maintien de `updated_at`
   - `0003` : table `image_evenement`
+  - `0004` : zones d'étude, `zone_id` (données existantes rattachées à Douala), un modèle actif par zone
 
 ### Écarts par rapport à la section 9
 
@@ -53,7 +70,8 @@ variables** : aucun conteneur applicatif ne connaît le mot de passe du superuti
 | `carte_inondation_acquisition` remplace `acquisitions bigint[]` | intégrité référentielle |
 | `acquisition` : produits `GRD` et capteur `S1B` ajoutés | historique Sentinel-1 avant OPERA (point bloquant n°1) |
 | `image_evenement` ajoutée | la route `/evenements/{id}/images` n'avait pas de table |
-| `modele` : un seul modèle actif (index unique partiel) | section 8.9 |
+| `modele` : un seul modèle actif **par zone** (index unique partiel) | section 8.9, adaptée aux deux zones |
+| `zone` ajoutée, `zone_id` sur 4 tables | décision du 13/11 : Douala + Extrême-Nord |
 
 ### Rôles PostgreSQL (section 12.6)
 
@@ -85,21 +103,22 @@ insensibles à la casse (`citext`).
 - Préfixe `/api/v1`, documentation interactive sur `/api/v1/docs` (désactivée en production).
 - Contrat exporté dans `docs/openapi.json` : `python -m app.outils.exporter_openapi`.
 
-### Routes publiques (section 10.2) - 18 routes
+### Routes publiques (section 10.2) - 19 routes
 
 | Route | Remarque |
 |---|---|
 | `GET /health` | jamais mise en cache |
-| `GET /arrondissements`, `GET /quartiers` | GeoJSON, `?tolerance=` pour la simplification |
+| `GET /zones` | **ajoutée** : zones, modules proposés, emprise pour centrer la carte |
+| `GET /arrondissements`, `GET /quartiers` | GeoJSON, `?zone=`, `?tolerance=` pour la simplification |
 | `GET /quartiers/{id}` | champs de la section 10.6 |
 | `GET /sources` | 14 sources, licences et attributions |
-| `GET /evenements` | épisodes **validés uniquement**, pagination `limit` (≤ 200) / `offset` |
+| `GET /evenements` | épisodes **validés uniquement**, `?zone=`, pagination `limit` (≤ 200) / `offset` |
 | `GET /evenements/{id}` (+ `/emprise`, `/statistiques`, `/images`, `/validation`) | brouillon = 404 |
-| `GET /vulnerabilite` | `?version=`, dernière version par défaut |
+| `GET /vulnerabilite` | `?zone=`, `?version=` (dernière version par défaut) |
 | `GET /pluie` | `quartier_id`, `debut`, `fin` (avec fuseau, 366 jours maximum) |
-| `GET /previsions`, `GET /previsions/quartiers/{id}` | `?date_emission=` pour **rejouer** une prévision passée |
-| `GET /fenetres-critiques` | `?depuis=` pour le rejeu |
-| `GET /projections` | `annee`, `ssp`, `borne`, `scenario_mangrove` |
+| `GET /previsions`, `GET /previsions/quartiers/{id}` | `?zone=` (DLA par défaut), `?date_emission=` pour **rejouer** une prévision passée |
+| `GET /fenetres-critiques` | `?zone=` (DLA par défaut), `?depuis=` pour le rejeu |
+| `GET /projections` | `?zone=` (zone côtière uniquement, sinon 422), `annee`, `ssp`, `borne`, `scenario_mangrove` |
 | `GET /export/statistiques.csv` | `?evenement_id=`, protégé contre l'injection de formules |
 
 **Validation (F-18)** : seules les références d'impact vérifiées par une seconde personne entrent
@@ -130,7 +149,7 @@ est approximée en supposant la population répartie uniformément dans le quart
 api/tests/
   test_config.py, test_sante.py, test_csv_securise.py    tests unitaires (sans base)
   integration/test_schema_securite.py                    droits et contraintes, rôle par rôle
-  integration/test_api_publique.py                       les 18 routes sur le jeu d'exemple
+  integration/test_api_publique.py                       les 19 routes sur le jeu d'exemple (2 zones)
 ```
 
 - Tests unitaires, en local (Python 3.12) :
@@ -144,4 +163,4 @@ api/tests/
   `TEST_API_URL`, `TEST_PIPELINE_URL` et `TEST_MIGRATOR_URL`. Sans ces variables, ils sont
   ignorés. Un service de test Docker est prévu avec la CI (voir `AVANCEMENT.md`).
 
-État au 13/11, 21 h 45 : **59 tests passent**, ruff (avec les règles de sécurité Bandit) et mypy en mode strict sans erreur.
+État au 13/11, 23 h 30 : **66 tests passent**, ruff (avec les règles de sécurité Bandit) et mypy en mode strict sans erreur.

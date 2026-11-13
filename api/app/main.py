@@ -8,7 +8,7 @@ from app.core.config import get_settings
 from app.core.errors import enregistrer_gestionnaires
 from app.core.logging import configurer_logging
 from app.core.middleware import ContexteRequete, LimiteTailleCorps
-from app.routers.public import analyse, evenements, export, referentiel, sante
+from app.routers.public import analyse, evenements, export, referentiel, sante, zones
 
 PREFIXE = "/api/v1"
 
@@ -38,7 +38,7 @@ def creer_app() -> FastAPI:
     app.add_middleware(LimiteTailleCorps)
 
     enregistrer_gestionnaires(app)
-    for module in (sante, referentiel, evenements, analyse, export):
+    for module in (sante, zones, referentiel, evenements, analyse, export):
         app.include_router(module.router, prefix=PREFIXE)
     return app
 

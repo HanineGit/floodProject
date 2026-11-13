@@ -18,6 +18,7 @@ from app.schemas.evenements import (
     Validation,
 )
 from app.services import geojson as gj
+from app.services.zones import CodeZone, id_zone
 
 router = APIRouter(prefix="/evenements", tags=["Épisodes"])
 
@@ -48,25 +49,30 @@ def _verifier_episode_public(db: Session, evenement_id: int) -> None:
 
 
 _COLONNES_RESUME = (
-    "e.id, e.nom, e.date_debut, e.date_fin, e.pluie_24h_mm, e.pluie_72h_mm, e.surface_inondee_ha"
+    "e.id, (SELECT code FROM zone z WHERE z.id = e.zone_id) AS zone, e.nom, e.date_debut, "
+    "e.date_fin, e.pluie_24h_mm, e.pluie_72h_mm, e.surface_inondee_ha"
 )
 
 
 @router.get("", response_model=Page[EvenementResume])
 def liste(
     db: Db,
+    zone: CodeZone = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> Page[EvenementResume]:
+    filtre = {"zone": id_zone(db, zone)}
+    condition = "e.statut = 'valide' AND (CAST(:zone AS bigint) IS NULL OR e.zone_id = :zone)"
     total = db.execute(
-        text("SELECT count(*) FROM evenement_inondation WHERE statut = 'valide'")
+        text(f"SELECT count(*) FROM evenement_inondation e WHERE {condition}"),  # noqa: S608 (constantes SQL)
+        filtre,
     ).scalar_one()
     lignes = db.execute(
         text(
-            f"SELECT {_COLONNES_RESUME} FROM evenement_inondation e WHERE e.statut = 'valide' "  # noqa: S608 (constantes SQL, valeurs en paramètres liés)
+            f"SELECT {_COLONNES_RESUME} FROM evenement_inondation e WHERE {condition} "  # noqa: S608 (constantes SQL, valeurs en paramètres liés)
             "ORDER BY e.date_debut DESC LIMIT :limit OFFSET :offset"
         ),
-        {"limit": limit, "offset": offset},
+        {"limit": limit, "offset": offset, **filtre},
     ).mappings()
     return Page[EvenementResume](
         total=total,

@@ -109,7 +109,8 @@ def test_deux_previsions_de_pluie_coexistent(migrator: Connection) -> None:
     )
     m.execute(
         text(
-            "INSERT INTO flood.arrondissement (code, nom, geom) VALUES ('TEST', 'Test', "
+            "INSERT INTO flood.arrondissement (zone_id, code, nom, geom) VALUES ("
+            "(SELECT id FROM flood.zone WHERE code = 'DLA'), 'TEST', 'Test', "
             "ST_Multi(ST_MakeEnvelope(9.7, 4.0, 9.8, 4.1, 4326)))"
         )
     )
@@ -139,16 +140,18 @@ def test_deux_previsions_de_pluie_coexistent(migrator: Connection) -> None:
     assert nb == 2
 
 
-def test_un_seul_modele_actif(migrator: Connection) -> None:
+def test_un_seul_modele_actif_par_zone(migrator: Connection) -> None:
     migrator.execute(text("UPDATE flood.modele SET actif = false"))  # annulé en fin de test
     sql = text(
-        "INSERT INTO flood.modele (nom, version, algorithme, variables, metriques, "
-        "periode_apprentissage, chemin_artefact, sha256, actif) VALUES (:n, '1', 'seuils', "
+        "INSERT INTO flood.modele (zone_id, nom, version, algorithme, variables, metriques, "
+        "periode_apprentissage, chemin_artefact, sha256, actif) VALUES ("
+        "(SELECT id FROM flood.zone WHERE code = :z), :n, '1', 'seuils', "
         "'[]', '{}', '[2024-01-01,2026-01-01)', 'm.txt', repeat('a', 64), true)"
     )
-    migrator.execute(sql, {"n": "a"})
+    migrator.execute(sql, {"z": "DLA", "n": "a"})
+    migrator.execute(sql, {"z": "EXN", "n": "b"})  # une autre zone : autorisé
     with pytest.raises(IntegrityError):
-        migrator.execute(sql, {"n": "b"})
+        migrator.execute(sql, {"z": "DLA", "n": "c"})
 
 
 def test_reference_verifiee_par_une_autre_personne(api: Connection) -> None:

@@ -14,6 +14,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
 )
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, Horodatage
@@ -32,10 +33,42 @@ class SourceDonnee(Horodatage, Base):
     attribution: Mapped[str | None] = mapped_column(Text)
 
 
+MODULES = ("observer", "prevoir", "projeter")
+
+
+class Zone(Horodatage, Base):
+    """Zone d'étude et modules proposés (décision du 13/11 : Douala et Extrême-Nord).
+
+    - Douala (DLA) : prevoir + projeter (crues éclair urbaines, marée, montée de la mer)
+    - Extrême-Nord (EXN) : observer + prevoir (crues du Logone, persistantes, vues au radar)
+    """
+
+    __tablename__ = "zone"
+    __table_args__ = (
+        CheckConstraint("code ~ '^[A-Z]{3}$'", name="code_format"),
+        CheckConstraint(
+            "cardinality(modules) > 0 AND modules <@ ARRAY['observer', 'prevoir', 'projeter']"
+            "::varchar[]",
+            name="modules_valides",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    code: Mapped[str] = mapped_column(String(3), unique=True)
+    nom: Mapped[str] = mapped_column(String(100))
+    emprise: Mapped[WKBElement] = mapped_column(Geometry("POLYGON", srid=4326), nullable=False)
+    modules: Mapped[list[str]] = mapped_column(ARRAY(String(10)))
+    description: Mapped[str | None] = mapped_column(Text)
+
+
 class Arrondissement(Horodatage, Base):
+    """Découpage administratif de niveau 1 d'une zone (arrondissement à Douala, département
+    dans l'Extrême-Nord)."""
+
     __tablename__ = "arrondissement"
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    zone_id: Mapped[int] = mapped_column(ForeignKey("zone.id"), index=True)
     code: Mapped[str] = mapped_column(String(20), unique=True)
     nom: Mapped[str] = mapped_column(String(100))
     geom: Mapped[WKBElement] = mapped_column(Geometry("MULTIPOLYGON", srid=4326), nullable=False)
@@ -43,6 +76,8 @@ class Arrondissement(Horodatage, Base):
 
 
 class Quartier(Horodatage, Base):
+    """Unité d'analyse : quartier à Douala, commune ou village dans l'Extrême-Nord."""
+
     __tablename__ = "quartier"
     __table_args__ = (
         UniqueConstraint("nom", "arrondissement_id"),
