@@ -1,0 +1,41 @@
+# Secrets
+.env
+.env.*
+!.env.example
+.netrc
+*.pem
+*.key
+
+# Données et modèles (jamais dans Git)
+data/*
+!data/.gitkeep
+*.tif
+*.tiff
+*.h5
+*.nc
+*.nc4
+*.parquet
+*.pkl
+*.joblib
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# Frontend (compilé par R5)
+node_modules/
+frontend/dist/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

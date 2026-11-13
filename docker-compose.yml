@@ -1,0 +1,68 @@
+name: floodproject
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: flood
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+      FLOOD_MIGRATOR_PASSWORD: ${FLOOD_MIGRATOR_PASSWORD:?}
+      FLOOD_PIPELINE_PASSWORD: ${FLOOD_PIPELINE_PASSWORD:?}
+      FLOOD_API_PASSWORD: ${FLOOD_API_PASSWORD:?}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d flood"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: ./api
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://flood_api:${FLOOD_API_PASSWORD}@db:5432/flood
+      MIGRATOR_DATABASE_URL: postgresql+psycopg://flood_migrator:${FLOOD_MIGRATOR_PASSWORD}@db:5432/flood
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [internal]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
+      interval: 15s
+      retries: 3
+
+  web:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports: ["80:80"]
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./frontend/dist:/usr/share/nginx/html:ro
+      - ./data/processed/web:/usr/share/nginx/html/static:ro
+    depends_on: [api]
+    networks: [internal, public]
+
+  pipeline:
+    build: ./pipeline
+    profiles: ["pipeline"]
+    env_file: .env
+    environment:
+      PIPELINE_DATABASE_URL: postgresql+psycopg://flood_pipeline:${FLOOD_PIPELINE_PASSWORD}@db:5432/flood
+      DATA_DIR: /data
+    volumes:
+      - ./data:/data
+    networks: [internal, egress]
+
+networks:
+  internal: { internal: true }   # db + api : aucun accès à internet
+  public: {}                     # seul web est exposé
+  egress: {}                     # seul le pipeline sort vers les sources
+
+volumes:
+  db_data:
