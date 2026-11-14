@@ -1,0 +1,14 @@
+# Configuration gitleaks : règles par défaut + exceptions documentées.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Valeurs de test non secrètes et fichiers de référence"
+paths = [
+  '''api/requirements(-dev)?\.txt''',          # empreintes SHA-256 des paquets, pas des secrets
+  '''api/app/securite/mots_de_passe_courants\.txt''',
+]
+regexes = [
+  '''test-uniquement''',                       # base de test éphémère (docker-compose.yml)
+  '''test-(migrator|pipeline|api)''',
+]

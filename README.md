@@ -1,5 +1,7 @@
 # floodProject
 
+[![CI](https://github.com/HanineGit/floodProject/actions/workflows/ci.yml/badge.svg)](https://github.com/HanineGit/floodProject/actions/workflows/ci.yml)
+
 Plateforme de suivi, de prévision et de projection des inondations au Cameroun à partir de
 données satellitaires radar (NASA OPERA, NISAR, Sentinel-1) et de données ouvertes.
 Projet réalisé lors du hackathon des 14 et 15 novembre 2026.
@@ -95,6 +97,16 @@ export default {
 Dans le code, appeler des chemins relatifs : `fetch("/api/v1/zones")`.
 En production, `npm run build` produit `frontend/dist/`, servi directement par nginx.
 
+## Lancer les tests
+
+```bash
+docker compose --profile tests run --rm tests
+```
+
+Base de test **jetable** (en mémoire, recréée à chaque fois, jamais votre base de développement),
+puis : migrations → jeu d'exemple → ruff → mypy → tous les tests. La CI GitHub exécute exactement
+la même commande à chaque push, plus un audit des dépendances et une recherche de secrets.
+
 ## Démo en local (pas de déploiement)
 
 La plateforme tourne entièrement sur un PC avec Docker. Trois règles pour la démo :
@@ -130,6 +142,8 @@ data/           Données (jamais dans Git, partagées sur le Drive)
 - [`docs/openapi.json`](docs/openapi.json) : contrat de l'API (fait foi pour le frontend)
 
 ## Règles de travail
+
+Procédure complète de fusion : [`docs/FUSION.md`](docs/FUSION.md).
 
 - On ne travaille jamais sur `main` : une branche par tâche (`feature/…`, `fix/…`, `data/…`), puis pull request relue.
 - Aucun secret ni aucune donnée dans Git.

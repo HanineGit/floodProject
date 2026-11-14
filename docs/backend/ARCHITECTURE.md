@@ -229,8 +229,13 @@ api/tests/
   pip install -r requirements.txt pytest httpx
   pytest
   ```
-- Tests d'intégration : ils demandent une base migrée, le jeu d'exemple et les variables
-  `TEST_API_URL`, `TEST_PIPELINE_URL` et `TEST_MIGRATOR_URL`. Sans ces variables, ils sont
-  ignorés. Un service de test Docker est prévu avec la CI (voir `AVANCEMENT.md`).
+- **Tous les tests, en une commande** : `docker compose --profile tests run --rm tests`.
+  Services `db_test` (PostGIS en mémoire, réseau isolé) et `tests` (image `Dockerfile.tests` :
+  dépendances de production + `requirements-dev.txt`, toutes verrouillées par empreinte). Le
+  script `api/tests/executer.sh` enchaîne migrations, `alembic check`, jeu d'exemple, ruff, mypy
+  et pytest.
+- **CI GitHub Actions** (`.github/workflows/ci.yml`) à chaque push et PR vers `main` : la même
+  commande, `pip-audit` sur `requirements.txt`, gitleaks sur tout l'historique
+  (exceptions documentées dans `.gitleaks.toml`).
 
 État au 14/11, 13 h 30 : **112 tests passent**, configuration nginx testée devant l'API (routage, limitation de débit, en-têtes, gzip, 304), ruff (avec les règles de sécurité Bandit) et mypy en mode strict sans erreur.

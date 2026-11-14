@@ -89,7 +89,50 @@ services:
       - ./data:/data
     networks: [internal, egress]
 
+  # --- Tests : base jetable en mémoire, jamais la base de développement ---------------------
+  #   docker compose --profile tests run --rm tests
+  db_test:
+    image: postgis/postgis:16-3.4
+    profiles: ["tests"]
+    environment:
+      POSTGRES_DB: flood
+      POSTGRES_USER: postgres
+      # Valeurs de test uniquement : base éphémère, sans port exposé, détruite après usage.
+      POSTGRES_PASSWORD: test-uniquement
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+      FLOOD_MIGRATOR_PASSWORD: test-migrator
+      FLOOD_PIPELINE_PASSWORD: test-pipeline
+      FLOOD_API_PASSWORD: test-api
+    tmpfs: [/var/lib/postgresql/data]
+    volumes:
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    networks: [tests]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d flood"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  tests:
+    build:
+      context: ./api
+      dockerfile: Dockerfile.tests
+    profiles: ["tests"]
+    environment:
+      ENV: dev
+      JWT_SECRET: test-uniquement-jamais-en-production-0123456789
+      CORS_ORIGINS: http://localhost
+      DATABASE_URL: postgresql+psycopg://flood_api:test-api@db_test:5432/flood
+      MIGRATOR_DATABASE_URL: postgresql+psycopg://flood_migrator:test-migrator@db_test:5432/flood
+      TEST_API_URL: postgresql+psycopg://flood_api:test-api@db_test:5432/flood
+      TEST_PIPELINE_URL: postgresql+psycopg://flood_pipeline:test-pipeline@db_test:5432/flood
+      TEST_MIGRATOR_URL: postgresql+psycopg://flood_migrator:test-migrator@db_test:5432/flood
+    depends_on:
+      db_test: { condition: service_healthy }
+    networks: [tests]
+
 networks:
+  tests: { internal: true }      # tests isolés : ni internet, ni accès à la base de dev
   internal: { internal: true }   # db + api + migrate : aucun accès à internet
   public: {}                     # seul web est exposé
   egress: {}                     # seul le pipeline sort vers les sources

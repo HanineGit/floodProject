@@ -1,7 +1,7 @@
 # Backend - Avancement, reste à faire, décisions
 
 Document de pilotage du backend : à mettre à jour à chaque étape.
-Dernière mise à jour : **14/11/2026, 13 h 45**.
+Dernière mise à jour : **14/11/2026, 14 h**.
 
 ## ✅ Fait
 
@@ -15,6 +15,7 @@ Dernière mise à jour : **14/11/2026, 13 h 45**.
 | 4. Exposition | nginx : reverse proxy, limitation de débit, en-têtes et CSP, `/static/` sécurisé, gzip, conteneur en lecture seule ; ETag faibles gérés par l'API ; proxy Vite documenté pour R5 | `feat(nginx): point d'entrée…` |
 | 2. Authentification et administration | Argon2id + politique de mot de passe, JWT 15 min, rafraîchissement par cookie avec rotation et détection de réutilisation, verrouillage, rôles relus en base, 8 routes d'administration, contrôle à deux personnes, audit, commande de création de compte, migration 0005 ; limite publique nginx ramenée à 60/min (CDC 12.7) ; 108 tests | `feat(auth): …` |
 | Remarques collecte | migration 0006 : `date_observation` des cartes (pic de crue par défaut, observations datées dans la fiche), unité « Manoka (île entière) » ; jeu d'exemple enrichi (octobre à confiance 60, Douala VI) ; 112 tests | `feat(db): cartes datées…` |
+| 5. Tests et CI | `docker compose --profile tests run --rm tests` (base jetable), GitHub Actions (tests, pip-audit, gitleaks), `docs/FUSION.md` (procédure de fusion), badge CI | `ci: …` |
 
 ## 🔜 Reste à faire
 
@@ -31,9 +32,8 @@ Dernière mise à jour : **14/11/2026, 13 h 45**.
 - [ ] Chargeur références D14
 - [ ] Chaque chargement : transaction, idempotent, tracé dans `pipeline_run`
 
-### Lot 5. Industrialisation (réduit : démo en local)
-- [ ] Service Docker de tests (dépendances de dev + base de test)
-- [ ] CI GitHub Actions : ruff, mypy, pytest, `pip-audit`, gitleaks
+### Lot 5. Industrialisation - reste
+- [ ] **Fusionner `feature/socle-backend` dans `main`** (voir `docs/FUSION.md`), puis les autres branches
 - [ ] Prévision quotidienne déclenchée par le pipeline
 - [ ] Service pipeline : exécuter les demandes `en_attente` créées depuis l'administration
 

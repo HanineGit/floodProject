@@ -1,0 +1,58 @@
+# Intégration continue : à chaque push et à chaque pull request vers main.
+# Une pull request ne se fusionne que si les trois contrôles sont au vert.
+name: CI
+
+on:
+  push:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend - migrations, style, typage, tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fichier .env de CI (secrets aléatoires, jamais commité)
+        run: |
+          cp .env.example .env
+          for v in POSTGRES_PASSWORD FLOOD_MIGRATOR_PASSWORD FLOOD_PIPELINE_PASSWORD FLOOD_API_PASSWORD JWT_SECRET; do
+            sed -i "s|^$v=.*|$v=$(python3 -c 'import secrets; print(secrets.token_urlsafe(48))')|" .env
+          done
+      - name: Chaîne de vérification (identique au local)
+        run: docker compose --profile tests run --rm tests
+      - name: Nettoyage
+        if: always()
+        run: docker compose --profile tests down -v
+
+  dependances:
+    name: Vulnérabilités connues des dépendances
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pip-audit==2.10.1
+      - run: pip-audit --strict -r api/requirements.txt
+
+  secrets:
+    name: Aucun secret dans l'historique Git
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
