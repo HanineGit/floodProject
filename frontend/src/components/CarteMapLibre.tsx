@@ -25,14 +25,29 @@ type Props = {
   libelle?: string
 }
 
-// Fond de carte : OpenFreeMap (gratuit, sans clé). À autoriser dans la CSP.
-const STYLE = 'https://tiles.openfreemap.org/styles/positron'
-
-// Fond de secours (NF-04) : utilisé si le fond distant est injoignable, pour que les contours s'affichent quand même.
-const STYLE_SECOURS: StyleSpecification = {
+// Style intégré au code : aucune dépendance à un fichier de style distant (sprites, glyphes).
+// Les contours s'affichent immédiatement ; le fond raster (CARTO « Positron », données OpenStreetMap)
+// se charge derrière. À autoriser dans la CSP : img-src https://*.basemaps.cartocdn.com
+const STYLE: StyleSpecification = {
   version: 8,
-  sources: {},
-  layers: [{ id: 'fond', type: 'background', paint: { 'background-color': '#E8EEF4' } }],
+  sources: {
+    fond: {
+      type: 'raster',
+      tiles: [
+        'https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',
+        'https://b.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',
+        'https://c.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',
+      ],
+      tileSize: 256,
+      maxzoom: 19,
+      attribution:
+        '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors © <a href="https://carto.com/attributions">CARTO</a>',
+    },
+  },
+  layers: [
+    { id: 'fond-uni', type: 'background', paint: { 'background-color': '#E8EEF4' } },
+    { id: 'fond', type: 'raster', source: 'fond' },
+  ],
 }
 
 // Rampe bleue en 5 classes de 20 points (système de design)
@@ -125,18 +140,8 @@ export default function CarteMapLibre({
     map.addControl(new NavigationControl({ showCompass: false }), 'top-left')
     map.addControl(new ScaleControl({ unit: 'metric' }), 'bottom-left')
 
-    let styleCharge = false
-    let enSecours = false
-    const passerEnSecours = () => {
-      if (styleCharge || enSecours) return
-      enSecours = true
-      setSecours(true)
-      map.setStyle(STYLE_SECOURS)
-    }
-
     // Les couches sont (ré)installées à chaque chargement de style, sans attendre les tuiles du fond
     const installer = () => {
-      styleCharge = true
       if (map.getSource('quartiers')) return
       const d = dernier.current
       const vide: FeatureCollection = { type: 'FeatureCollection', features: [] }
@@ -204,6 +209,9 @@ export default function CarteMapLibre({
         source: 'overlay',
         paint: { 'line-color': d.overlayColor ?? '#38BDF8', 'line-width': 1.5 },
       })
+      if (import.meta.env.DEV) {
+        console.info('[carte] couches installées,', d.quartiers?.features.length ?? 0, 'quartier(s)')
+      }
       // Le conteneur peut avoir changé de taille depuis la création : on recadre sur la zone
       map.resize()
       map.fitBounds(d.emprise, { padding: 20, duration: 0 })
@@ -211,8 +219,10 @@ export default function CarteMapLibre({
     }
 
     map.on('style.load', installer)
-    map.on('error', passerEnSecours) // échec de lecture du style distant
-    const delai = window.setTimeout(passerEnSecours, 8000) // réseau qui ne répond pas
+    // Tuiles du fond injoignables : on le signale, les contours restent affichés
+    map.on('error', (e) => {
+      if ((e as unknown as { sourceId?: string }).sourceId === 'fond') setSecours(true)
+    })
 
     map.on('click', 'q-fill', (e: MapLayerMouseEvent) => {
       const id = e.features?.[0]?.properties?.id as number | undefined
@@ -231,7 +241,6 @@ export default function CarteMapLibre({
 
     mapRef.current = map
     return () => {
-      window.clearTimeout(delai)
       observateur.disconnect()
       map.remove()
       mapRef.current = null

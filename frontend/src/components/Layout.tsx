@@ -201,7 +201,7 @@ export default function Layout() {
 
         <footer className="border-t border-brand-line bg-white px-4 py-4 text-[11px] leading-relaxed text-brand-ink3 sm:px-6">
           <div className="mx-auto max-w-[1520px]">
-            Fond de carte © OpenFreeMap, © OpenMapTiles, données © OpenStreetMap contributors (ODbL).
+            Fond de carte © CARTO, données © OpenStreetMap contributors (ODbL).
             Données : NASA (GPM IMERG, OPERA, NISAR, Sea Level Projection Tool), Copernicus (Sentinel-1,
             DEM GLO-30), ASF, WorldPop, ESA WorldCover, Open-Meteo (CC BY 4.0). Données d’exemple
             fictives tant que les données réelles ne sont pas chargées.
