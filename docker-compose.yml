@@ -1,0 +1,98 @@
+name: floodproject
+
+# Chaque service ne reçoit que les variables dont il a besoin (moindre privilège, section 12.1) :
+# aucun conteneur applicatif ne voit le mot de passe du superutilisateur ni celui des autres rôles.
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: flood
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+      FLOOD_MIGRATOR_PASSWORD: ${FLOOD_MIGRATOR_PASSWORD:?}
+      FLOOD_PIPELINE_PASSWORD: ${FLOOD_PIPELINE_PASSWORD:?}
+      FLOOD_API_PASSWORD: ${FLOOD_API_PASSWORD:?}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d flood"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Applique les migrations Alembic puis s'arrête. L'API ne démarre qu'après son succès.
+  migrate:
+    build: ./api
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      MIGRATOR_DATABASE_URL: postgresql+psycopg://flood_migrator:${FLOOD_MIGRATOR_PASSWORD:?}@db:5432/flood
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [internal]
+
+  api:
+    build: ./api
+    restart: unless-stopped
+    environment:
+      ENV: ${ENV:-dev}
+      DATABASE_URL: postgresql+psycopg://flood_api:${FLOOD_API_PASSWORD:?}@db:5432/flood
+      JWT_SECRET: ${JWT_SECRET:?}
+      JWT_ACCESS_TTL_MIN: ${JWT_ACCESS_TTL_MIN:-15}
+      JWT_REFRESH_TTL_DAYS: ${JWT_REFRESH_TTL_DAYS:-7}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    depends_on:
+      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    networks: [internal]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
+      interval: 15s
+      retries: 3
+
+  # Point d'entrée unique : frontend, fichiers statiques et reverse proxy de l'API.
+  web:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports: ["80:80"]
+    read_only: true                 # système de fichiers en lecture seule
+    tmpfs: [/var/cache/nginx, /var/run, /tmp]
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./nginx/snippets:/etc/nginx/snippets:ro
+      - ./frontend/dist:/usr/share/nginx/html:ro
+      - ./data/processed/web:/usr/share/nginx/static:ro
+    depends_on:
+      api: { condition: service_healthy }
+    networks: [internal, public]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/api/v1/health"]
+      interval: 15s
+      retries: 3
+
+  pipeline:
+    build: ./pipeline
+    profiles: ["pipeline"]
+    environment:
+      ENV: ${ENV:-dev}
+      PIPELINE_DATABASE_URL: postgresql+psycopg://flood_pipeline:${FLOOD_PIPELINE_PASSWORD:?}@db:5432/flood
+      EARTHDATA_USERNAME: ${EARTHDATA_USERNAME:-}
+      EARTHDATA_PASSWORD: ${EARTHDATA_PASSWORD:-}
+      DATA_DIR: /data
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    volumes:
+      - ./data:/data
+    networks: [internal, egress]
+
+networks:
+  internal: { internal: true }   # db + api + migrate : aucun accès à internet
+  public: {}                     # seul web est exposé
+  egress: {}                     # seul le pipeline sort vers les sources
+
+volumes:
+  db_data:

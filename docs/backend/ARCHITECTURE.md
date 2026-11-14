@@ -1,0 +1,191 @@
+# Backend - Architecture
+
+Référence : cahier des charges, sections 5, 9, 10 et 12.
+
+## Vue d'ensemble
+
+```
+                 navigateur
+                     │  :80 (seul port exposé)
+              ┌──────▼──────┐
+  réseau      │    web      │  nginx : reverse proxy, fichiers statiques
+  public      └──────┬──────┘
+ ─────────────────────┼──────────────────────────────────────────
+  réseau      ┌──────▼──────┐        ┌─────────────┐
+  internal    │    api      │───────▶│     db      │  PostgreSQL 16 + PostGIS 3.4
+  (sans       │  FastAPI    │        └──────▲──────┘
+  internet)   └─────────────┘               │
+              ┌─────────────┐               │
+              │  migrate    │───────────────┤  Alembic, s'exécute puis s'arrête
+              └─────────────┘               │
+ ───────────────────────────────────────────┼────────────────────
+  réseau      ┌─────────────┐               │
+  egress      │  pipeline   │───────────────┘  seul service qui sort sur internet
+              └─────────────┘
+```
+
+| Service | Rôle | Réseaux | Secrets reçus |
+|---|---|---|---|
+| `db` | PostgreSQL + PostGIS | internal | tous (initialisation uniquement) |
+| `migrate` | `alembic upgrade head`, puis arrêt | internal | `flood_migrator` |
+| `api` | API REST | internal | `flood_api`, `JWT_SECRET` |
+| `web` | nginx | internal, public | aucun |
+| `pipeline` | collecte et traitements (profil `pipeline`) | internal, egress | `flood_pipeline`, Earthdata |
+
+L'API démarre seulement après le succès de `migrate`. Chaque service ne reçoit **que ses propres
+variables** : aucun conteneur applicatif ne connaît le mot de passe du superutilisateur.
+
+## nginx (point d'entrée unique)
+
+Configuration : `nginx/conf.d/default.conf` et `nginx/snippets/` (en-têtes de sécurité, proxy).
+
+| Chemin | Rôle | Protections |
+|---|---|---|
+| `/api/` | reverse proxy vers `api:8000` | 120 requêtes/min par IP (rafale de 40), IP réelle transmise |
+| `/api/v1/auth/login` | connexion | **5 requêtes/min par IP** (force brute) |
+| `/static/` | images avant/après, fichiers du pipeline (`data/processed/web/`) | GET seul, `.html`/`.js`/`.svg` refusés, pas de listing |
+| `/assets/` | fichiers compilés du frontend | cache 7 jours (noms versionnés par Vite) |
+| `/` | application React (repli sur `index.html`) | CSP stricte, `X-Frame-Options: DENY`, `Permissions-Policy` |
+| `/.…` | fichiers cachés (`.env`, `.git`) | toujours 404 |
+
+Également : méthodes limitées à GET, HEAD, POST, PATCH et OPTIONS (sinon 405), corps limité à
+1 Mo (413), compression gzip du JSON, GeoJSON et CSV, pas de numéro de version de nginx,
+conteneur en lecture seule.
+
+La CSP autorise les tuiles `*.tile.openstreetmap.org` pour le fond de carte : à ajuster si R5
+utilise un autre fournisseur. HTTPS et HSTS sont à activer au déploiement (ligne prête en
+commentaire).
+
+**Point corrigé pendant les tests** : nginx transforme l'`ETag` en ETag faible (`W/"…"`)
+quand il compresse. L'API compare désormais les ETag en mode faible (RFC 9110), sinon les
+réponses 304 ne fonctionnaient plus derrière le proxy.
+
+## Zones d'étude (décision du 13/11)
+
+Le radar ne capte pas les crues éclair urbaines de Douala : l'eau s'évacue avant le passage du
+satellite (premier passage 40 h après la crue du 10-11/09/2026). La plateforme gère donc
+**deux zones**, chacune avec les modules adaptés à son type d'inondation.
+
+| Code | Zone | Modules | Pourquoi |
+|---|---|---|---|
+| `DLA` | Douala | `prevoir`, `projeter` | crues éclair urbaines, marée, montée de la mer |
+| `EXN` | Extrême-Nord, couloir du Logone (Yagoua - Kousséri) | `observer`, `prevoir` | crues de fleuve persistantes, bien vues au radar |
+
+- Les tables `arrondissement`, `evenement_inondation`, `fenetre_critique` et `modele` portent un `zone_id`.
+- Dans l'Extrême-Nord, « arrondissement » désigne un département et « quartier » une commune ou un village (noms techniques inchangés).
+- **Un modèle actif par zone.** Les crues du Logone dépendent de la pluie cumulée sur le bassin (7 à 30 jours), celles de Douala de la pluie locale et de la marée.
+- **Année de référence (Extrême-Nord)** : les plaines du Logone sont inondées chaque année. L'image « avant » doit être prise à la même saison d'une année normale, et non en saison sèche.
+
+## Base de données
+
+- Schéma `flood`, **22 tables** : les 20 de la section 9, plus `image_evenement` et `zone`.
+- Index spatiaux GIST sur toutes les géométries, en EPSG:4326.
+- Migrations : `api/alembic/versions/`
+  - `0001` : schéma initial
+  - `0002` : droits par rôle, journal en ajout seul, maintien de `updated_at`
+  - `0003` : table `image_evenement`
+  - `0004` : zones d'étude, `zone_id` (données existantes rattachées à Douala), un modèle actif par zone
+
+### Écarts par rapport à la section 9
+
+| Changement | Raison |
+|---|---|
+| `serie_pluie` : `date_emission` dans la clé primaire | sinon chaque prévision écrase la précédente (point bloquant n°6) |
+| `prevision_risque` : unicité (quartier, émission, horizon, modèle) | pas de doublons de prévision |
+| `carte_inondation_acquisition` remplace `acquisitions bigint[]` | intégrité référentielle |
+| `acquisition` : produits `GRD` et capteur `S1B` ajoutés | historique Sentinel-1 avant OPERA (point bloquant n°1) |
+| `image_evenement` ajoutée | la route `/evenements/{id}/images` n'avait pas de table |
+| `modele` : un seul modèle actif **par zone** (index unique partiel) | section 8.9, adaptée aux deux zones |
+| `zone` ajoutée, `zone_id` sur 4 tables | décision du 13/11 : Douala + Extrême-Nord |
+
+### Rôles PostgreSQL (section 12.6)
+
+| Rôle | Droits |
+|---|---|
+| `flood_migrator` | propriétaire du schéma, utilisé uniquement par les migrations |
+| `flood_pipeline` | lecture et écriture des données ; **aucun accès** aux comptes et au journal ; ne peut pas modifier `reference_impact` |
+| `flood_api` | lecture ; écriture limitée aux tables d'administration ; **INSERT seul** sur `journal_audit` |
+
+Le journal d'audit est protégé par un trigger qui bloque `UPDATE`, `DELETE` et `TRUNCATE`.
+Les rôles applicatifs n'ont aucun moyen de le modifier. Un superutilisateur pourrait désactiver
+le trigger, mais cela demande une action explicite et visible.
+
+Contraintes de sécurité en base : contrôle à deux personnes sur les références
+(`verifie_par <> saisi_par`), liens `http(s)://` uniquement (pas de `javascript:`), emails
+insensibles à la casse (`citext`).
+
+## API
+
+- Code : `api/app/`, organisé par domaine.
+  ```
+  core/        configuration, journaux, erreurs, middlewares
+  db/          session, modèles (models/ par domaine)
+  routers/     public/ (lecture) et admin/ (à venir)
+  schemas/     réponses Pydantic par domaine
+  services/    GeoJSON, CSV sécurisé
+  outils/      sources, statistiques PostGIS, jeu d'exemple, export OpenAPI
+  ```
+- Préfixe `/api/v1`, documentation interactive sur `/api/v1/docs` (désactivée en production).
+- Contrat exporté dans `docs/openapi.json` : `python -m app.outils.exporter_openapi`.
+
+### Routes publiques (section 10.2) - 19 routes
+
+| Route | Remarque |
+|---|---|
+| `GET /health` | jamais mise en cache |
+| `GET /zones` | **ajoutée** : zones, modules proposés, emprise pour centrer la carte |
+| `GET /arrondissements`, `GET /quartiers` | GeoJSON, `?zone=`, `?tolerance=` pour la simplification |
+| `GET /quartiers/{id}` | champs de la section 10.6 |
+| `GET /sources` | 14 sources, licences et attributions |
+| `GET /evenements` | épisodes **validés uniquement**, `?zone=`, pagination `limit` (≤ 200) / `offset` |
+| `GET /evenements/{id}` (+ `/emprise`, `/statistiques`, `/images`, `/validation`) | brouillon = 404 |
+| `GET /vulnerabilite` | `?zone=`, `?version=` (dernière version par défaut) |
+| `GET /pluie` | `quartier_id`, `debut`, `fin` (avec fuseau, 366 jours maximum) |
+| `GET /previsions`, `GET /previsions/quartiers/{id}` | `?zone=` (DLA par défaut), `?date_emission=` pour **rejouer** une prévision passée |
+| `GET /fenetres-critiques` | `?zone=` (DLA par défaut), `?depuis=` pour le rejeu |
+| `GET /projections` | `?zone=` (zone côtière uniquement, sinon 422), `annee`, `ssp`, `borne`, `scenario_mangrove` |
+| `GET /export/statistiques.csv` | `?evenement_id=`, protégé contre l'injection de formules |
+
+**Validation (F-18)** : seules les références d'impact vérifiées par une seconde personne entrent
+dans le taux de concordance. Un quartier est « détecté » au-delà de 1 % de surface inondée.
+
+**Statistiques par quartier** : calculées en PostGIS à partir de l'emprise et des quartiers
+(`app/outils/statistiques.py`), avec des surfaces géodésiques en hectares. La population exposée
+est approximée en supposant la population répartie uniformément dans le quartier.
+
+## Sécurité en place
+
+| Exigence | Mise en œuvre |
+|---|---|
+| 12.2 Secrets | `SecretStr` ; refus de démarrer si `JWT_SECRET` fait moins de 32 octets |
+| 12.3 Dépendances | versions figées, `pip install --require-hashes` |
+| 12.6 Base | 3 rôles, moindre privilège, SCRAM-SHA-256, `statement_timeout` de 5 s |
+| 12.7 API | CORS en liste blanche (`*` refusé), en-têtes de sécurité, corps limité à 1 Mo, docs coupées en prod |
+| 12.7 Entrées | validation de tous les paramètres avant toute requête SQL ; SQL uniquement en paramètres liés |
+| 12.9 Conteneurs | utilisateur sans privilège (uid 10001), réseaux isolés, pas d'en-tête `Server` |
+| 10.1 Erreurs | `application/problem+json`, aucune trace technique |
+| 10.4 Cache | `Cache-Control: public, max-age=300` + `ETag` / 304 sur les lectures publiques ; `no-store` ailleurs |
+| NF-13 Journaux | JSON, identifiant de requête, aucun en-tête ni secret journalisé |
+| Export CSV | neutralisation des cellules commençant par `= + - @` (injection de formules) |
+
+## Tests
+
+```
+api/tests/
+  test_config.py, test_sante.py, test_csv_securise.py    tests unitaires (sans base)
+  integration/test_schema_securite.py                    droits et contraintes, rôle par rôle
+  integration/test_api_publique.py                       les 19 routes sur le jeu d'exemple (2 zones)
+```
+
+- Tests unitaires, en local (Python 3.12) :
+  ```bash
+  cd api
+  python -m venv .venv && .venv\Scripts\activate      # Windows
+  pip install -r requirements.txt pytest httpx
+  pytest
+  ```
+- Tests d'intégration : ils demandent une base migrée, le jeu d'exemple et les variables
+  `TEST_API_URL`, `TEST_PIPELINE_URL` et `TEST_MIGRATOR_URL`. Sans ces variables, ils sont
+  ignorés. Un service de test Docker est prévu avec la CI (voir `AVANCEMENT.md`).
+
+État au 13/11, minuit : **67 tests passent**, configuration nginx testée devant l'API (routage, limitation de débit, en-têtes, gzip, 304), ruff (avec les règles de sécurité Bandit) et mypy en mode strict sans erreur.

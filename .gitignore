@@ -1,16 +1,45 @@
-# Environnements et secrets
-.venv/
+# Secrets
 .env
+.env.*
+!.env.example
 .netrc
-_netrc
+*.pem
+*.key
+
+# Données et modèles (jamais dans Git)
+data/*
+!data/.gitkeep
+*.tif
+*.tiff
+*.h5
+*.nc
+*.nc4
+*.parquet
+*.pkl
+*.joblib
+
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
 
-# Données et modèles (jamais versionnés, voir cahier des charges section 6)
-data/raw/
-data/interim/
-data/processed/
-data/models/
+# Frontend (compilé par R5)
+node_modules/
+frontend/dist/
 
-# Fichiers temporaires Office
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+*.pdf
 ~$*
+_netrc

@@ -1,0 +1,108 @@
+# floodProject
+
+Plateforme de suivi, de prévision et de projection des inondations au Cameroun à partir de
+données satellitaires radar (NASA OPERA, NISAR, Sentinel-1) et de données ouvertes.
+Projet réalisé lors du hackathon des 14 et 15 novembre 2026.
+
+> Le cahier des charges est la référence fonctionnelle. Les écarts décidés pendant le
+> hackathon sont tracés dans [`docs/backend/AVANCEMENT.md`](docs/backend/AVANCEMENT.md).
+
+## Démarrage rapide
+
+Prérequis : Docker Desktop démarré, Git.
+
+```bash
+git clone https://github.com/HanineGit/floodProject.git
+cd floodProject
+git checkout feature/socle-backend
+```
+
+### 1. Créer le fichier `.env`
+
+```bash
+copy .env.example .env          # Windows
+# cp .env.example .env          # Linux / macOS
+```
+
+Générer une valeur pour chaque secret (lancer la commande une fois par ligne) :
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+| Variable | Valeur |
+|---|---|
+| `POSTGRES_PASSWORD` | valeur générée |
+| `FLOOD_MIGRATOR_PASSWORD` | valeur générée |
+| `FLOOD_PIPELINE_PASSWORD` | valeur générée |
+| `FLOOD_API_PASSWORD` | valeur générée |
+| `JWT_SECRET` | valeur générée avec `token_urlsafe(48)` |
+| `EARTHDATA_USERNAME` / `EARTHDATA_PASSWORD` | identifiants NASA Earthdata (pipeline uniquement) |
+
+Les autres variables ont des valeurs par défaut correctes pour le développement.
+Le fichier `.env` n'est **jamais** commité (il est dans `.gitignore`).
+
+### 2. Lancer la plateforme
+
+```bash
+docker compose up -d --build db migrate api web
+docker compose ps                # db, api et web doivent être "healthy"
+docker compose logs migrate      # doit finir par "Running upgrade 0003 -> 0004"
+```
+
+### 3. Charger le jeu de données d'exemple (FICTIF, développement uniquement)
+
+```bash
+docker compose run --rm migrate python -m app.outils.donnees_exemple
+# pour recharger par-dessus des données existantes : ajouter --remplacer
+```
+
+### 4. Ouvrir l'API dans le navigateur
+
+| Adresse | Contenu |
+|---|---|
+| http://localhost/api/v1/health | état du service (`"base_de_donnees":"ok"`) |
+| http://localhost/api/v1/docs | **documentation interactive** (Swagger), tester chaque route |
+| http://localhost/api/v1/zones | les deux zones d'étude |
+
+Tout passe par nginx (port 80). L'API elle-même n'est pas exposée : elle reste isolée sur le
+réseau interne Docker.
+
+### 5. Brancher le frontend en développement (R5)
+
+Le serveur Vite renvoie les appels `/api` vers nginx : même origine, donc **pas de CORS à gérer**.
+
+```js
+// frontend/vite.config.js
+export default {
+  server: { proxy: { "/api": "http://localhost", "/static": "http://localhost" } },
+};
+```
+
+Dans le code, appeler des chemins relatifs : `fetch("/api/v1/zones")`.
+En production, `npm run build` produit `frontend/dist/`, servi directement par nginx.
+
+## Organisation du dépôt
+
+```
+api/            API FastAPI, modèles, migrations Alembic, tests      (R4 Backend)
+pipeline/       Collecte et traitements                                (R2, R3, collecte)
+frontend/       Application React                                      (R5)
+db/init/        Création des rôles PostgreSQL au premier démarrage
+nginx/          Reverse proxy
+docs/           Documentation, contrat OpenAPI
+data/           Données (jamais dans Git, partagées sur le Drive)
+```
+
+## Documentation
+
+- [`docs/backend/ARCHITECTURE.md`](docs/backend/ARCHITECTURE.md) : architecture, sécurité, base de données, API
+- [`docs/backend/AVANCEMENT.md`](docs/backend/AVANCEMENT.md) : ce qui est fait, ce qui reste, décisions, questions ouvertes
+- [`docs/backend/CONTRAT_DONNEES.md`](docs/backend/CONTRAT_DONNEES.md) : formats des fichiers à livrer au backend
+- [`docs/openapi.json`](docs/openapi.json) : contrat de l'API (fait foi pour le frontend)
+
+## Règles de travail
+
+- On ne travaille jamais sur `main` : une branche par tâche (`feature/…`, `fix/…`, `data/…`), puis pull request relue.
+- Aucun secret ni aucune donnée dans Git.
+- Messages de commit : `type(portée): description` (`feat`, `fix`, `docs`, `chore`, `test`).
