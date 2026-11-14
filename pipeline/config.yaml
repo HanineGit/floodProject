@@ -1,0 +1,104 @@
+# Configuration du pipeline floodProject. Aucune valeur n'est codée en dur dans le programme.
+
+aoi:
+  code: douala
+  fichier: pipeline/aoi_douala.geojson
+  bbox: [9.60, 3.95, 9.85, 4.15]   # ouest, sud, est, nord (EPSG:4326)
+  point_centre: [9.70, 4.05]        # longitude, latitude
+  point_maree: [9.68, 4.03]
+
+crs:
+  travail: "EPSG:32632"
+  stockage: "EPSG:4326"
+
+grille:
+  resolution_m: 30
+  tuile_mgrs: T32NNK
+  cellule_apprentissage_m: 250
+
+chemins:
+  data: data
+  catalogue: data/catalog.csv
+
+reseau:
+  delai_s: 120
+  tentatives: 3
+  taille_max_mo: 2000
+
+# Périodes de collecte
+periodes:
+  pluie_imerg: ["2015-01-01", "2026-11-08"]
+  pluie_power: ["1981-01-01", "2026-11-08"]
+  radar_historique: ["2017-01-01", "2026-11-08"]
+  mois_saison_pluies: [6, 7, 8, 9, 10]
+  nisar: ["2026-06-17", "2026-11-08"]
+
+# Prétraitement (section 7.3)
+preprocess:
+  mois_saison_seche: [12, 1, 2, 3]
+  seuil_eau_permanente: 0.8
+  taille_filtre_lee: 5
+
+# Détection de l'eau (section 7.4)
+detection:
+  hand_max_m: 15
+  surface_min_ha: 0.5
+  seuil_baisse_db: -3.0
+  frequence_habituelle_max: 0.2   # au-delà, le pixel est habituellement en eau (marée, mangrove)
+  fenetre_max_h: 72
+  paires_radar:            # avant, après (même orbite)
+    "Douala, épisode 2": ["20260907T050000", "20260913T050000"]
+    "Douala, Banya": ["20260515T050000", "20260520T170000"]
+
+# Épisodes de référence (section 6.5)
+episodes:
+  - nom: "Douala, Banya"
+    debut: "2026-05-18"
+    fin: "2026-05-18"
+  - nom: "Douala, épisode 1"
+    debut: "2026-09-10T18:00:00Z"
+    fin: "2026-09-11T12:00:00Z"
+  - nom: "Douala, épisode 2"
+    debut: "2026-09-12T18:00:00Z"
+    fin: "2026-09-13T12:00:00Z"
+
+# Sources (codes D01 à D15 du cahier des charges)
+sources:
+  D01: { nom: "NISAR L2 GCOV", collection: NISAR_L2_GCOV_PROVISIONAL_V1, licence: "Données ouvertes NASA" }
+  D02: { nom: "OPERA DSWx-S1", collection: OPERA_L3_DSWX-S1_V1, licence: "Données ouvertes NASA" }
+  D03: { nom: "OPERA RTC-S1", collection: OPERA_L2_RTC-S1_V1, licence: "Données ouvertes NASA et Copernicus" }
+  D04: { nom: "GPM IMERG", collection: GPM_3IMERGDL, version: "07", licence: "Données ouvertes NASA" }
+  D05: { nom: "NASA POWER", licence: "Données ouvertes NASA" }
+  D06: { nom: "Copernicus DEM GLO-30", licence: "Licence Copernicus" }
+  D07: { nom: "HAND GLO-30", licence: "Données ouvertes ASF" }
+  D08: { nom: "Global Mangrove Watch v3", annees: [1996, 2020], licence: "CC BY 4.0" }
+  D09: { nom: "WorldPop 2025", licence: "CC BY 4.0" }
+  D10: { nom: "OpenStreetMap", licence: "ODbL" }
+  D11: { nom: "Open-Meteo Forecast", licence: "CC BY 4.0" }
+  D12: { nom: "Open-Meteo Marine", licence: "CC BY 4.0" }
+  D13: { nom: "NASA Sea Level Projection Tool", licence: "Données ouvertes NASA" }
+  D14: { nom: "Références d'impact", licence: "Citation des sources" }
+  D15: { nom: "ESA WorldCover 2021", licence: "CC BY 4.0" }
+
+# NISAR 2026 : paires de même orbite, référence puis épisodes de septembre (lecture à distance, section 7.3)
+nisar_dates: ["2026-08-26", "2026-08-29", "2026-09-07", "2026-09-10", "2026-09-19", "2026-09-22"]
+nisar_paires:
+  "descendante, référence": ["20260826T174754", "20260907T174754"]
+  "descendante, épisodes": ["20260907T174754", "20260919T174754"]
+  "ascendante, référence": ["20260829T045713", "20260910T045713"]
+  "ascendante, épisodes": ["20260910T045713", "20260922T045713"]
+
+# Agrégation par quartier et indice de vulnérabilité (sections 7.6 et 7.7)
+aggregate:
+  prefixe_arrondissements: "Douala"
+  points_ajoutes: []        # quartiers absents d'OpenStreetMap, à compléter avec leur source
+  couloir_m: 50             # bâti à moins de 50 m d'un cours d'eau ou d'un drain = construit dans le lit
+  # La fréquence d'inondation observée par satellite n'est pas exploitable à Douala (crues éclair).
+  # Poids fixés d'après Bruckmann et al. (2019) : l'altitude compte peu, la densité hydrographique,
+  # l'occupation des lits et la densité de population comptent beaucoup. Validation contre D14.
+  poids:
+    densite_cours_eau: 0.30
+    bati_en_couloir: 0.25
+    densite_population: 0.20
+    hauteur_basse: 0.15
+    taux_bati: 0.10

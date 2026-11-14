@@ -1,0 +1,16 @@
+# Environnements et secrets
+.venv/
+.env
+.netrc
+_netrc
+__pycache__/
+*.pyc
+
+# Données et modèles (jamais versionnés, voir cahier des charges section 6)
+data/raw/
+data/interim/
+data/processed/
+data/models/
+
+# Fichiers temporaires Office
+~$*

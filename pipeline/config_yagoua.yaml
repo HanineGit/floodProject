@@ -1,0 +1,89 @@
+# Configuration de la zone de démonstration radar : plaine du Logone autour de Yagoua (Mayo-Danay, Extrême-Nord).
+# Les crues du Logone durent plusieurs semaines : elles sont visibles par radar, contrairement aux crues éclair de Douala.
+
+aoi:
+  code: yagoua
+  fichier: pipeline/aoi_yagoua.geojson
+  bbox: [15.05, 10.00, 15.45, 10.40]   # ouest, sud, est, nord (EPSG:4326) : 89 km² inondés le 24/10/2024 selon Copernicus EMS
+  point_centre: [15.24, 10.34]          # Yagoua
+  point_maree: [15.24, 10.34]           # sans objet (zone continentale)
+
+crs:
+  travail: "EPSG:32633"
+  stockage: "EPSG:4326"
+
+grille:
+  resolution_m: 30
+  cellule_apprentissage_m: 250
+
+chemins:
+  data: data/yagoua
+  catalogue: data/yagoua/catalog.csv
+
+reseau:
+  delai_s: 120
+  tentatives: 3
+  taille_max_mo: 2000
+
+periodes:
+  pluie_imerg: ["2015-01-01", "2026-11-13"]
+  pluie_power: ["1981-01-01", "2026-11-13"]
+  radar_historique: ["2024-07-01", "2026-11-13"]
+  mois_saison_pluies: [6, 7, 8, 9, 10]
+  nisar: ["2026-06-17", "2026-11-13"]
+
+preprocess:
+  mois_saison_seche: [1, 2, 3, 4, 5]
+  seuil_eau_permanente: 0.8
+  taille_filtre_lee: 5
+  # Sur le Logone, la crue est saisonnière : la référence « habituelle » est la saison sèche, pas toute la série.
+  reference_habituelle: saison_seche
+
+detection:
+  hand_max_m: 15
+  surface_min_ha: 0.5
+  seuil_baisse_db: -3.0
+  frequence_habituelle_max: 0.2
+  fenetre_max_h: 72
+  # Référence = même saison, année sans grande crue (2025), même orbite : les champs secs et récoltés
+  # se ressemblent d'une année à l'autre, seule l'eau de crue diffère. Une référence de juillet (champs
+  # en végétation) confondait les sols nus de novembre avec de l'eau.
+  paires_radar:            # référence (année normale), crue (même orbite, passage du matin)
+    "Crue du Logone, octobre 2024": ["20251019T040000", "20241018T040000"]
+    "Crue du Logone, novembre 2024": ["20251124T040000", "20241123T040000"]
+
+# Dates radar supplémentaires à télécharger (D03) : référence 2025 et passage le plus proche de la carte du 24 octobre
+dates_radar: ["2024-07-14", "2024-10-18", "2025-10-19", "2025-11-24"]
+
+# Dates des cartes officielles Copernicus EMS (validation)
+episodes:
+  - nom: "Crue du Logone, octobre 2024"
+    debut: "2024-10-22T00:00:00Z"
+    fin: "2024-10-25T00:00:00Z"
+  - nom: "Crue du Logone, novembre 2024"
+    debut: "2024-11-21T00:00:00Z"
+    fin: "2024-11-24T00:00:00Z"
+
+copernicus_ems:
+  - { activation: EMSR772, aoi: AOI01, url: "https://rapidmapping.emergency.copernicus.eu/backend/EMSR772/AOI01/DEL_PRODUCT/EMSR772_AOI01_DEL_PRODUCT_v2.zip", image: "2024-10-24T09:19:00" }
+  - { activation: EMSR779, aoi: AOI01, url: "https://rapidmapping.emergency.copernicus.eu/backend/EMSR779/AOI01/DEL_PRODUCT/EMSR779_AOI01_DEL_PRODUCT_v1.zip", image: "2024-11-23T09:22:00" }
+
+sources:
+  D01: { nom: "NISAR L2 GCOV", collection: NISAR_L2_GCOV_PROVISIONAL_V1, licence: "Données ouvertes NASA" }
+  D02: { nom: "OPERA DSWx-S1", collection: OPERA_L3_DSWX-S1_V1, licence: "Données ouvertes NASA" }
+  D03: { nom: "OPERA RTC-S1", collection: OPERA_L2_RTC-S1_V1, licence: "Données ouvertes NASA et Copernicus" }
+  D04: { nom: "GPM IMERG", collection: GPM_3IMERGDL, version: "07", licence: "Données ouvertes NASA" }
+  D05: { nom: "NASA POWER", licence: "Données ouvertes NASA" }
+  D06: { nom: "Copernicus DEM GLO-30", licence: "Licence Copernicus" }
+  D07: { nom: "HAND GLO-30", licence: "Données ouvertes ASF" }
+  D09: { nom: "WorldPop 2025", licence: "CC BY 4.0" }
+  D10: { nom: "OpenStreetMap", licence: "ODbL" }
+  D11: { nom: "Open-Meteo Forecast", licence: "CC BY 4.0" }
+  D15: { nom: "ESA WorldCover 2021", licence: "CC BY 4.0" }
+  D16: { nom: "Copernicus EMS Rapid Mapping", licence: "Copernicus, attribution requise" }
+
+# NISAR 2026, trace 101 ascendante (passage tous les 12 jours) : avant la crue, puis période habituelle du pic du Logone
+nisar_dates: ["2026-06-21", "2026-09-25", "2026-10-19"]
+nisar_paires:
+  "avant / septembre 2026": ["20260621T043300", "20260925T043300"]
+  "avant / octobre 2026": ["20260621T043300", "20261019T043300"]
