@@ -90,7 +90,8 @@ def fiche(db: Db, evenement_id: IdEvenement) -> FicheEvenement:
     e = (
         db.execute(
             text(
-                f"SELECT {_COLONNES_RESUME}, e.description FROM evenement_inondation e "  # noqa: S608 (constantes SQL, valeurs en paramètres liés)
+                f"SELECT {_COLONNES_RESUME}, e.description, e.capteur, e.reference_sans_crue, "  # noqa: S608 (constantes SQL, valeurs en paramètres liés)
+                "e.surfaces_ha FROM evenement_inondation e "
                 "WHERE e.id = :id"
             ),
             p,
@@ -266,10 +267,18 @@ def validation(db: Db, evenement_id: IdEvenement) -> Validation:
         }
         for x in lignes
     ]
+    satellite = db.execute(
+        text(
+            "SELECT validation_carte, comparaison_capteurs FROM evenement_inondation WHERE id = :id"
+        ),
+        p,
+    ).one()
     nb_ok = sum(d["detecte"] for d in details)
     taux = (Decimal(nb_ok) / len(details) * 100).quantize(Decimal("0.1")) if details else None
     return Validation.model_validate(
         {
+            "carte_officielle": satellite.validation_carte,
+            "comparaison_capteurs": satellite.comparaison_capteurs,
             "seuil_pct": SEUIL_DETECTION_PCT,
             "nb_references": len(details),
             "nb_concordantes": nb_ok,

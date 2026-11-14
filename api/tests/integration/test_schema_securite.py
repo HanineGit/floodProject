@@ -182,6 +182,16 @@ def test_zone_exn_couvre_le_sud_de_yagoua(api: Connection, lon: float, lat: floa
     assert dedans
 
 
+def test_validation_d_episode_doit_etre_un_objet(pipeline: Connection) -> None:
+    with pytest.raises(IntegrityError, match="validation_carte_objet"):
+        pipeline.execute(
+            text(
+                "INSERT INTO evenement_inondation (zone_id, nom, date_debut, validation_carte) "
+                "VALUES ((SELECT id FROM zone WHERE code = 'EXN'), 'x', now(), '[1, 2]')"
+            )
+        )
+
+
 def test_annees_de_projection_du_contrat(migrator: Connection) -> None:
     contrainte = migrator.execute(
         text(

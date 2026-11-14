@@ -1,7 +1,7 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class EvenementResume(BaseModel):
@@ -29,8 +29,16 @@ class Observation(BaseModel):
     confiance_moyenne: Decimal | None
 
 
+class SurfacesParType(BaseModel):
+    eau_libre_ha: float | None = None
+    vegetation_inondee_ha: float | None = None
+
+
 class FicheEvenement(EvenementResume):
     description: str | None
+    capteur: str | None = Field(description="Capteur principal (ex. NISAR) ; null si Sentinel-1")
+    reference_sans_crue: date | None = Field(description="Date de l'image de référence sans crue")
+    surfaces_ha: SurfacesParType | None
     methodes_disponibles: list[str]
     observations: list[Observation]
     nb_quartiers_touches: int
@@ -63,7 +71,37 @@ class DetailValidation(BaseModel):
     pct_inonde: Decimal | None
 
 
+class ValidationCarte(BaseModel):
+    """Comparaison pixel à pixel avec la carte officielle (Copernicus EMS)."""
+
+    reference: str
+    zone_comparee_km2: float | None = None
+    surface_officielle_km2: float | None = None
+    surface_detectee_km2: float | None = None
+    surface_commune_km2: float | None = None
+    precision: float | None = None
+    rappel: float | None = None
+    f1: float | None = None
+    iou: float | None = None
+
+
+class ComparaisonCapteurs(BaseModel):
+    """Contrôle croisé NISAR / OPERA DSWx : deux capteurs, deux dates, pas une validation."""
+
+    image: str | None = None
+    ecart_jours: float | None = None
+    eau_dswx_ha: float | None = None
+    eau_nisar_confirmee_pct: float | None = None
+    eau_dswx_retrouvee_pct: float | None = None
+    f1: float | None = None
+    vegetation_nisar_confirmee_pct: float | None = None
+
+
 class Validation(BaseModel):
+    carte_officielle: ValidationCarte | None = Field(
+        description="null si aucune carte officielle n'existe (épisodes NISAR de 2026)"
+    )
+    comparaison_capteurs: ComparaisonCapteurs | None
     seuil_pct: Decimal
     nb_references: int
     nb_concordantes: int

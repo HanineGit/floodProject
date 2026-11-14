@@ -100,9 +100,30 @@ def vulnerabilite(
         {
             "version": version,
             "date_calcul": max(x["date_calcul"] for x in lignes),
+            "modele": _modele_exposition(db, int(lignes[0]["quartier_id"])),
             "quartiers": [dict(x) for x in lignes],
         }
     )
+
+
+def _modele_exposition(db: Session, quartier_id: int) -> dict[str, object] | None:
+    """Modèle d'exposition actif de la zone du quartier, avec l'AUC à afficher."""
+    m = (
+        db.execute(
+            text(
+                "SELECT m.nom, m.version, m.algorithme, CASE WHEN "
+                "jsonb_typeof(m.metriques -> 'auc_quartier_cache') = 'number' "
+                "THEN (m.metriques ->> 'auc_quartier_cache')::float END AS auc "
+                "FROM modele m JOIN arrondissement a ON a.zone_id = m.zone_id "
+                "JOIN quartier q ON q.arrondissement_id = a.id "
+                "WHERE q.id = :q AND m.actif AND m.usage = 'exposition'"
+            ),
+            {"q": quartier_id},
+        )
+        .mappings()
+        .first()
+    )
+    return dict(m) if m is not None else None
 
 
 @router.get("/pluie", response_model=SeriePluie)

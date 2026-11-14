@@ -1,7 +1,7 @@
 # Backend - Avancement, reste à faire, décisions
 
 Document de pilotage du backend : à mettre à jour à chaque étape.
-Dernière mise à jour : **14/11/2026, 20 h**.
+Dernière mise à jour : **14/11/2026, 20 h 30**.
 
 ## ✅ Fait
 
@@ -17,6 +17,7 @@ Dernière mise à jour : **14/11/2026, 20 h**.
 | Remarques collecte | migration 0006 : `date_observation` des cartes (pic de crue par défaut, observations datées dans la fiche), unité « Manoka (île entière) » ; jeu d'exemple enrichi (octobre à confiance 60, Douala VI) ; 112 tests | `feat(db): cartes datées…` |
 | 5. Tests et CI | `docker compose --profile tests run --rm tests` (base jetable), GitHub Actions (tests, pip-audit, gitleaks), `docs/FUSION.md` (procédure de fusion), badge CI | `ci: …` |
 | Contrat livré (0007) | migration 0007 : zone EXN étendue à 9,95 N, `modele.usage` (un actif par zone et par usage), années 2020 et 2070, type d'impact `menages_touches` ; énumérations de l'API alignées ; 130 tests | `feat(db): migration 0007…` |
+| API pour le frontend (2.10) | migration 0008 (validation des épisodes) ; `/validation` renvoie `carte_officielle` (précision, rappel, F1, IoU) et `comparaison_capteurs` (NISAR) ; fiche : `capteur`, `reference_sans_crue`, `surfaces_ha` ; `/vulnerabilite` renvoie `modele.auc` ; `GET /admin/references` ; OpenAPI sans `$defs` ; images d'exemple servies (`nginx/exemples`) ; 138 tests | `feat(api): …` |
 | 3. Socle des chargeurs | `app/chargeurs/` (transaction, idempotence, `pipeline_run` séparé, contrôles, `--verifier`), service Compose `charger`, chargeur du référentiel OSM (zone déduite, unité « arrondissement entier »), 123 tests | `feat(chargeurs): …` |
 
 ## 🔜 Reste à faire
@@ -27,7 +28,7 @@ Dernière mise à jour : **14/11/2026, 20 h**.
 
 ### Document de la collecte du 14/11 (formats livrés) - plan
 1. [x] Migration 0007 (zone EXN, usage du modèle, années, `menages_touches`)
-2. [ ] API : bloc validation de l'épisode (et NISAR), AUC du modèle dans la vulnérabilité, `GET /admin/references`, `$defs` dans `components/schemas`, observations et acquisitions toujours présentes, images d'exemple servies
+2. [x] API : bloc validation de l'épisode (et NISAR), AUC du modèle dans la vulnérabilité, `GET /admin/references`, `$defs` dans `components/schemas`, observations et acquisitions toujours présentes, images d'exemple servies
 3. [ ] Chargeur `evenements` (4 épisodes : 305, 265, 63, 244 polygones ; précision 74,8 %, rappel 55,6 % en octobre 2024)
 4. [ ] Chargeurs `vulnerabilite` (92 scores, Bonadouma 91,6 en tête) et `previsions` (276 lignes, émission la plus récente)
 5. [ ] Chargeurs `projections` (30 couches ; 2050 SSP2-4.5 médiane : 826 ha, 8 036 hab.), `references` (45, statut « à vérifier », `verifie_par` du fichier ignoré) et pluie journalière (route par zone)

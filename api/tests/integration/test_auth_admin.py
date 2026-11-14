@@ -183,6 +183,7 @@ def test_deconnexion_exige_authentification(client: TestClient) -> None:
         ("get", "/admin/evenements"),
         ("post", "/admin/evenements"),
         ("post", "/admin/references"),
+        ("get", "/admin/references"),
         ("get", "/admin/pipeline/runs"),
         ("get", "/admin/audit"),
     ],
@@ -327,6 +328,26 @@ def test_verification_par_une_autre_personne(client: TestClient) -> None:
     autre = client.post(chemin, headers=entete(client, "analyste"))
     assert autre.status_code == 200 and autre.json()["verifie_par"] is not None
     assert client.post(chemin, headers=entete(client, "analyste")).status_code == 409
+
+
+def test_liste_des_references_a_verifier(client: TestClient) -> None:
+    saisie = entete(client, "analyste")
+    rid = _ajouter_reference(client, saisie).json()["id"]
+    a_verifier = client.get(
+        V1 + "/admin/references", headers=saisie, params={"statut": "a_verifier", "limit": 200}
+    ).json()
+    assert rid in {r["id"] for r in a_verifier["elements"]}
+    assert all(r["statut"] == "a_verifier" for r in a_verifier["elements"])
+    client.post(V1 + f"/admin/references/{rid}/verification", headers=entete(client, "analyste"))
+    verifiees = client.get(
+        V1 + "/admin/references", headers=saisie, params={"statut": "verifiee", "limit": 200}
+    ).json()
+    assert rid in {r["id"] for r in verifiees["elements"]}
+    assert all(r["verifie_par"] for r in verifiees["elements"])
+    assert (
+        client.get(V1 + "/admin/references", headers=saisie, params={"statut": "autre"}).status_code
+        == 422
+    )
 
 
 @pytest.mark.parametrize("url", ["javascript:alert(1)", "ftp://exemple.cm/x", "pas-une-url"])

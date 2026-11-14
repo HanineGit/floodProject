@@ -28,6 +28,16 @@ class FeatureCollection(BaseModel):
 REPONSE_GEOJSON: dict[int | str, dict[str, Any]] = {
     200: {
         "description": "FeatureCollection GeoJSON (EPSG:4326)",
-        "content": {"application/geo+json": {"schema": FeatureCollection.model_json_schema()}},
+        "content": {
+            "application/geo+json": {"schema": {"$ref": "#/components/schemas/FeatureCollection"}}
+        },
     }
 }
+
+
+def schemas_geojson() -> dict[str, Any]:
+    """Schémas Feature et FeatureCollection pour components/schemas (pas de $defs locaux)."""
+    schema = FeatureCollection.model_json_schema(ref_template="#/components/schemas/{model}")
+    composants: dict[str, Any] = schema.pop("$defs", {})
+    composants["FeatureCollection"] = schema
+    return composants

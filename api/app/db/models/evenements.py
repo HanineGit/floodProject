@@ -3,6 +3,7 @@
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Any
 
 from geoalchemy2 import Geometry, WKBElement
 from sqlalchemy import (
@@ -21,7 +22,7 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, Horodatage
@@ -32,6 +33,10 @@ class EvenementInondation(Horodatage, Base):
     __table_args__ = (
         CheckConstraint("statut IN ('brouillon', 'valide', 'archive')", name="statut"),
         CheckConstraint("date_fin IS NULL OR date_fin >= date_debut", name="dates"),
+        *(
+            CheckConstraint(f"{c} IS NULL OR jsonb_typeof({c}) = 'object'", name=f"{c}_objet")
+            for c in ("surfaces_ha", "validation_carte", "comparaison_capteurs")
+        ),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
@@ -44,6 +49,12 @@ class EvenementInondation(Horodatage, Base):
     surface_inondee_ha: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
     statut: Mapped[str] = mapped_column(String(20), server_default=text("'brouillon'"))
     description: Mapped[str | None] = mapped_column(Text)
+    # evenement.json (collecte) : capteur, comparaison à la carte officielle, contrôle croisé.
+    capteur: Mapped[str | None] = mapped_column(String(30))
+    reference_sans_crue: Mapped[date | None] = mapped_column(Date)
+    surfaces_ha: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    validation_carte: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    comparaison_capteurs: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
 
 
 class CarteInondation(Horodatage, Base):

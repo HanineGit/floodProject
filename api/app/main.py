@@ -1,5 +1,7 @@
 """Point d'entrée de l'API floodProject."""
 
+from typing import Any
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -14,6 +16,7 @@ from app.routers.admin import pipeline as admin_pipeline
 from app.routers.admin import references as admin_references
 from app.routers.auth import connexion
 from app.routers.public import analyse, evenements, export, referentiel, sante, zones
+from app.schemas.commun import schemas_geojson
 
 PREFIXE = "/api/v1"
 
@@ -57,6 +60,19 @@ def creer_app() -> FastAPI:
         admin_audit,
     ):
         app.include_router(module.router, prefix=PREFIXE)
+
+    generer = app.openapi
+
+    def openapi() -> dict[str, Any]:
+        # Schémas GeoJSON déclarés dans components/schemas : les générateurs de types
+        # (openapi-typescript) ne savent pas résoudre des $defs locaux.
+        if app.openapi_schema is None:
+            schema = generer()  # mémorise aussi le schéma dans app.openapi_schema
+            schema.setdefault("components", {}).setdefault("schemas", {}).update(schemas_geojson())
+            app.openapi_schema = schema
+        return app.openapi_schema
+
+    app.openapi = openapi  # type: ignore[method-assign]
     return app
 
 

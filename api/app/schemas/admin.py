@@ -17,6 +17,11 @@ class StatutEpisode(StrEnum):
     ARCHIVE = "archive"
 
 
+class StatutReference(StrEnum):
+    A_VERIFIER = "a_verifier"
+    VERIFIEE = "verifiee"
+
+
 class TypeImpact(StrEnum):
     INONDATION = "inondation"
     DECES = "deces"
@@ -120,6 +125,7 @@ class Reference(BaseModel):
     date_consultation: date | None
     saisi_par: str
     verifie_par: str | None
+    statut: StatutReference
 
 
 class DemandeExecution(Strict):

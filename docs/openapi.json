@@ -99,59 +99,7 @@
             "content": {
               "application/geo+json": {
                 "schema": {
-                  "$defs": {
-                    "Feature": {
-                      "properties": {
-                        "type": {
-                          "const": "Feature",
-                          "default": "Feature",
-                          "title": "Type",
-                          "type": "string"
-                        },
-                        "geometry": {
-                          "anyOf": [
-                            {
-                              "additionalProperties": true,
-                              "type": "object"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ],
-                          "title": "Geometry"
-                        },
-                        "properties": {
-                          "type": "object",
-                          "additionalProperties": true,
-                          "title": "Properties"
-                        }
-                      },
-                      "required": [
-                        "geometry",
-                        "properties"
-                      ],
-                      "title": "Feature",
-                      "type": "object"
-                    }
-                  },
-                  "description": "Réponse GeoJSON en EPSG:4326 (section 10.1), produite directement par PostGIS.",
-                  "properties": {
-                    "type": {
-                      "const": "FeatureCollection",
-                      "default": "FeatureCollection",
-                      "title": "Type",
-                      "type": "string"
-                    },
-                    "features": {
-                      "items": {
-                        "$ref": "#/$defs/Feature"
-                      },
-                      "title": "Features",
-                      "type": "array"
-                    }
-                  },
-                  "title": "FeatureCollection",
-                  "type": "object"
+                  "$ref": "#/components/schemas/FeatureCollection"
                 }
               }
             }
@@ -234,59 +182,7 @@
             "content": {
               "application/geo+json": {
                 "schema": {
-                  "$defs": {
-                    "Feature": {
-                      "properties": {
-                        "type": {
-                          "const": "Feature",
-                          "default": "Feature",
-                          "title": "Type",
-                          "type": "string"
-                        },
-                        "geometry": {
-                          "anyOf": [
-                            {
-                              "additionalProperties": true,
-                              "type": "object"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ],
-                          "title": "Geometry"
-                        },
-                        "properties": {
-                          "type": "object",
-                          "additionalProperties": true,
-                          "title": "Properties"
-                        }
-                      },
-                      "required": [
-                        "geometry",
-                        "properties"
-                      ],
-                      "title": "Feature",
-                      "type": "object"
-                    }
-                  },
-                  "description": "Réponse GeoJSON en EPSG:4326 (section 10.1), produite directement par PostGIS.",
-                  "properties": {
-                    "type": {
-                      "const": "FeatureCollection",
-                      "default": "FeatureCollection",
-                      "title": "Type",
-                      "type": "string"
-                    },
-                    "features": {
-                      "items": {
-                        "$ref": "#/$defs/Feature"
-                      },
-                      "title": "Features",
-                      "type": "array"
-                    }
-                  },
-                  "title": "FeatureCollection",
-                  "type": "object"
+                  "$ref": "#/components/schemas/FeatureCollection"
                 }
               }
             }
@@ -564,59 +460,7 @@
             "content": {
               "application/geo+json": {
                 "schema": {
-                  "$defs": {
-                    "Feature": {
-                      "properties": {
-                        "type": {
-                          "const": "Feature",
-                          "default": "Feature",
-                          "title": "Type",
-                          "type": "string"
-                        },
-                        "geometry": {
-                          "anyOf": [
-                            {
-                              "additionalProperties": true,
-                              "type": "object"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ],
-                          "title": "Geometry"
-                        },
-                        "properties": {
-                          "type": "object",
-                          "additionalProperties": true,
-                          "title": "Properties"
-                        }
-                      },
-                      "required": [
-                        "geometry",
-                        "properties"
-                      ],
-                      "title": "Feature",
-                      "type": "object"
-                    }
-                  },
-                  "description": "Réponse GeoJSON en EPSG:4326 (section 10.1), produite directement par PostGIS.",
-                  "properties": {
-                    "type": {
-                      "const": "FeatureCollection",
-                      "default": "FeatureCollection",
-                      "title": "Type",
-                      "type": "string"
-                    },
-                    "features": {
-                      "items": {
-                        "$ref": "#/$defs/Feature"
-                      },
-                      "title": "Features",
-                      "type": "array"
-                    }
-                  },
-                  "title": "FeatureCollection",
-                  "type": "object"
+                  "$ref": "#/components/schemas/FeatureCollection"
                 }
               }
             }
@@ -1197,59 +1041,7 @@
             "content": {
               "application/geo+json": {
                 "schema": {
-                  "$defs": {
-                    "Feature": {
-                      "properties": {
-                        "type": {
-                          "const": "Feature",
-                          "default": "Feature",
-                          "title": "Type",
-                          "type": "string"
-                        },
-                        "geometry": {
-                          "anyOf": [
-                            {
-                              "additionalProperties": true,
-                              "type": "object"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ],
-                          "title": "Geometry"
-                        },
-                        "properties": {
-                          "type": "object",
-                          "additionalProperties": true,
-                          "title": "Properties"
-                        }
-                      },
-                      "required": [
-                        "geometry",
-                        "properties"
-                      ],
-                      "title": "Feature",
-                      "type": "object"
-                    }
-                  },
-                  "description": "Réponse GeoJSON en EPSG:4326 (section 10.1), produite directement par PostGIS.",
-                  "properties": {
-                    "type": {
-                      "const": "FeatureCollection",
-                      "default": "FeatureCollection",
-                      "title": "Type",
-                      "type": "string"
-                    },
-                    "features": {
-                      "items": {
-                        "$ref": "#/$defs/Feature"
-                      },
-                      "title": "Features",
-                      "type": "array"
-                    }
-                  },
-                  "title": "FeatureCollection",
-                  "type": "object"
+                  "$ref": "#/components/schemas/FeatureCollection"
                 }
               }
             }
@@ -1645,21 +1437,119 @@
       }
     },
     "/api/v1/admin/references": {
+      "get": {
+        "tags": [
+          "Administration - références"
+        ],
+        "summary": "Liste",
+        "description": "Références à vérifier (ou vérifiées) : écran de la seconde personne (section 12.5).",
+        "operationId": "liste_api_v1_admin_references_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "statut",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/StatutReference"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Statut"
+            }
+          },
+          {
+            "name": "evenement_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Evenement Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Reference_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "tags": [
           "Administration - références"
         ],
         "summary": "Ajouter",
         "operationId": "ajouter_api_v1_admin_references_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CreationReference"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "201": {
@@ -1682,12 +1572,7 @@
               }
             }
           }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
+        }
       }
     },
     "/api/v1/admin/references/{reference_id}/verification": {
@@ -2014,6 +1899,90 @@
           "haute"
         ],
         "title": "Borne"
+      },
+      "ComparaisonCapteurs": {
+        "properties": {
+          "image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image"
+          },
+          "ecart_jours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ecart Jours"
+          },
+          "eau_dswx_ha": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eau Dswx Ha"
+          },
+          "eau_nisar_confirmee_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eau Nisar Confirmee Pct"
+          },
+          "eau_dswx_retrouvee_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eau Dswx Retrouvee Pct"
+          },
+          "f1": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "F1"
+          },
+          "vegetation_nisar_confirmee_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vegetation Nisar Confirmee Pct"
+          }
+        },
+        "type": "object",
+        "title": "ComparaisonCapteurs",
+        "description": "Contrôle croisé NISAR / OPERA DSWx : deux capteurs, deux dates, pas une validation."
       },
       "Connexion": {
         "properties": {
@@ -2856,6 +2825,41 @@
             ],
             "title": "Description"
           },
+          "capteur": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capteur",
+            "description": "Capteur principal (ex. NISAR) ; null si Sentinel-1"
+          },
+          "reference_sans_crue": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Sans Crue",
+            "description": "Date de l'image de référence sans crue"
+          },
+          "surfaces_ha": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SurfacesParType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "methodes_disponibles": {
             "items": {
               "type": "string"
@@ -2893,6 +2897,9 @@
           "pluie_72h_mm",
           "surface_inondee_ha",
           "description",
+          "capteur",
+          "reference_sans_crue",
+          "surfaces_ha",
           "methodes_disponibles",
           "observations",
           "nb_quartiers_touches",
@@ -3198,6 +3205,42 @@
         ],
         "title": "Methode"
       },
+      "ModeleExposition": {
+        "properties": {
+          "nom": {
+            "type": "string",
+            "title": "Nom"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "algorithme": {
+            "type": "string",
+            "title": "Algorithme"
+          },
+          "auc": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auc",
+            "description": "AUC sur quartiers jamais vus à l'apprentissage (auc_quartier_cache)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nom",
+          "version",
+          "algorithme",
+          "auc"
+        ],
+        "title": "ModeleExposition"
+      },
       "ModeleResume": {
         "properties": {
           "nom": {
@@ -3493,6 +3536,37 @@
           "elements"
         ],
         "title": "Page[Execution]"
+      },
+      "Page_Reference_": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "elements": {
+            "items": {
+              "$ref": "#/components/schemas/Reference"
+            },
+            "type": "array",
+            "title": "Elements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "elements"
+        ],
+        "title": "Page[Reference]"
       },
       "PointPluie": {
         "properties": {
@@ -3796,6 +3870,9 @@
               }
             ],
             "title": "Verifie Par"
+          },
+          "statut": {
+            "$ref": "#/components/schemas/StatutReference"
           }
         },
         "type": "object",
@@ -3811,7 +3888,8 @@
           "url",
           "date_consultation",
           "saisi_par",
-          "verifie_par"
+          "verifie_par",
+          "statut"
         ],
         "title": "Reference"
       },
@@ -4016,6 +4094,42 @@
         ],
         "title": "StatutEpisode"
       },
+      "StatutReference": {
+        "type": "string",
+        "enum": [
+          "a_verifier",
+          "verifiee"
+        ],
+        "title": "StatutReference"
+      },
+      "SurfacesParType": {
+        "properties": {
+          "eau_libre_ha": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eau Libre Ha"
+          },
+          "vegetation_inondee_ha": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vegetation Inondee Ha"
+          }
+        },
+        "type": "object",
+        "title": "SurfacesParType"
+      },
       "TypeImpact": {
         "type": "string",
         "enum": [
@@ -4046,6 +4160,27 @@
       },
       "Validation": {
         "properties": {
+          "carte_officielle": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValidationCarte"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null si aucune carte officielle n'existe (épisodes NISAR de 2026)"
+          },
+          "comparaison_capteurs": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComparaisonCapteurs"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "seuil_pct": {
             "type": "string",
             "title": "Seuil Pct"
@@ -4083,6 +4218,8 @@
         },
         "type": "object",
         "required": [
+          "carte_officielle",
+          "comparaison_capteurs",
           "seuil_pct",
           "nb_references",
           "nb_concordantes",
@@ -4091,6 +4228,108 @@
           "details"
         ],
         "title": "Validation"
+      },
+      "ValidationCarte": {
+        "properties": {
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "zone_comparee_km2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone Comparee Km2"
+          },
+          "surface_officielle_km2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Surface Officielle Km2"
+          },
+          "surface_detectee_km2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Surface Detectee Km2"
+          },
+          "surface_commune_km2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Surface Commune Km2"
+          },
+          "precision": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precision"
+          },
+          "rappel": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rappel"
+          },
+          "f1": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "F1"
+          },
+          "iou": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iou"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reference"
+        ],
+        "title": "ValidationCarte",
+        "description": "Comparaison pixel à pixel avec la carte officielle (Copernicus EMS)."
       },
       "ValidationError": {
         "properties": {
@@ -4143,6 +4382,16 @@
             "format": "date-time",
             "title": "Date Calcul"
           },
+          "modele": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ModeleExposition"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "quartiers": {
             "items": {
               "$ref": "#/components/schemas/IndiceQuartier"
@@ -4155,6 +4404,7 @@
         "required": [
           "version",
           "date_calcul",
+          "modele",
           "quartiers"
         ],
         "title": "Vulnerabilite"
@@ -4217,6 +4467,59 @@
           "emprise"
         ],
         "title": "Zone"
+      },
+      "Feature": {
+        "properties": {
+          "type": {
+            "const": "Feature",
+            "default": "Feature",
+            "title": "Type",
+            "type": "string"
+          },
+          "geometry": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Geometry"
+          },
+          "properties": {
+            "type": "object",
+            "additionalProperties": true,
+            "title": "Properties"
+          }
+        },
+        "required": [
+          "geometry",
+          "properties"
+        ],
+        "title": "Feature",
+        "type": "object"
+      },
+      "FeatureCollection": {
+        "description": "Réponse GeoJSON en EPSG:4326 (section 10.1), produite directement par PostGIS.",
+        "properties": {
+          "type": {
+            "const": "FeatureCollection",
+            "default": "FeatureCollection",
+            "title": "Type",
+            "type": "string"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/Feature"
+            },
+            "title": "Features",
+            "type": "array"
+          }
+        },
+        "title": "FeatureCollection",
+        "type": "object"
       }
     },
     "securitySchemes": {

@@ -2,7 +2,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class IndiceQuartier(BaseModel):
@@ -12,9 +12,19 @@ class IndiceQuartier(BaseModel):
     composantes: dict[str, Any]
 
 
+class ModeleExposition(BaseModel):
+    nom: str
+    version: str
+    algorithme: str
+    auc: float | None = Field(
+        description="AUC sur quartiers jamais vus à l'apprentissage (auc_quartier_cache)"
+    )
+
+
 class Vulnerabilite(BaseModel):
     version: str
     date_calcul: datetime
+    modele: ModeleExposition | None
     quartiers: list[IndiceQuartier]
 
 

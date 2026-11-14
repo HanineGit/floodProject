@@ -85,6 +85,7 @@ Code : `app/securite/` (mots de passe, jetons, dépendances, audit), `app/router
 | `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout` | public / cookie / authentifié | |
 | `GET /admin/evenements` | analyste | brouillons compris, `?zone=`, `?statut=` |
 | `POST /admin/evenements`, `PATCH /admin/evenements/{id}` | admin | brouillon par défaut ; colonnes modifiables en liste fermée |
+| `GET /admin/references?statut=a_verifier\|verifiee&evenement_id=` | analyste | liste paginée pour l'écran de vérification |
 | `POST /admin/references` | analyste | lien `http(s)` uniquement |
 | `POST /admin/references/{id}/verification` | analyste | **par une autre personne** que celle qui a saisi (aussi garanti en base) |
 | `GET /admin/pipeline/runs` | analyste | |
@@ -262,4 +263,4 @@ api/tests/
   commande, `pip-audit` sur `requirements.txt`, gitleaks sur tout l'historique
   (exceptions documentées dans `.gitleaks.toml`).
 
-État au 14/11, 20 h : **130 tests passent**, configuration nginx testée devant l'API (routage, limitation de débit, en-têtes, gzip, 304), ruff (avec les règles de sécurité Bandit) et mypy en mode strict sans erreur.
+État au 14/11, 20 h 30 : **138 tests passent**, configuration nginx testée devant l'API (routage, limitation de débit, en-têtes, gzip, 304), ruff (avec les règles de sécurité Bandit) et mypy en mode strict sans erreur.

@@ -3,6 +3,9 @@
 Prérequis : base migrée + `python -m app.outils.donnees_exemple --remplacer`, et TEST_API_URL.
 """
 
+import json
+import re
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -147,7 +150,34 @@ def test_statistiques_triees(client: TestClient) -> None:
 def test_images(client: TestClient) -> None:
     images = _get(client, f"/evenements/{_id_episode(client)}/images")
     assert {i["moment"] for i in images} == {"avant", "apres"}
-    assert all(i["url"].startswith("/static/") and len(i["emprise"]) == 4 for i in images)
+    assert all(i["url"].startswith("/static/exemples/") and len(i["emprise"]) == 4 for i in images)
+
+
+def test_images_d_exemple_versionnees() -> None:
+    """Les URL du jeu d'exemple pointent vers des PNG présents dans nginx/exemples."""
+    racine = Path(__file__).resolve().parents[3] / "nginx" / "exemples"
+    if not racine.is_dir():  # image de test : seul le dossier api/ est copié
+        pytest.skip("nginx/exemples absent de ce contexte")
+    for nom in ("douala/avant.png", "douala/apres.png", "logone/avant.png", "logone/apres.png"):
+        assert (racine / nom).read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+def test_fiche_episode_champs_toujours_presents(client: TestClient) -> None:
+    for zone in ("DLA", "EXN"):
+        ev = _get(client, "/evenements", zone=zone)["elements"][0]["id"]
+        fiche = _get(client, f"/evenements/{ev}")
+        assert isinstance(fiche["observations"], list)
+        assert isinstance(fiche["acquisitions"], list)
+        assert {"capteur", "reference_sans_crue", "surfaces_ha"} <= fiche.keys()
+
+
+def test_validation_carte_officielle(client: TestClient) -> None:
+    exn = _get(client, "/evenements", zone="EXN")["elements"][0]["id"]
+    v = _get(client, f"/evenements/{exn}/validation")
+    assert v["carte_officielle"]["f1"] == 0.667 and v["carte_officielle"]["rappel"] == 0.6
+    assert v["comparaison_capteurs"] is None
+    dla = _get(client, f"/evenements/{_id_episode(client)}/validation")
+    assert dla["carte_officielle"] is None  # pas de carte officielle : null, pas d'erreur
 
 
 def test_validation_references_verifiees_seulement(client: TestClient) -> None:
@@ -163,6 +193,23 @@ def test_validation_references_verifiees_seulement(client: TestClient) -> None:
 def test_vulnerabilite_derniere_version(client: TestClient) -> None:
     v = _get(client, "/vulnerabilite", zone="DLA")
     assert v["version"] == "exemple-v1" and len(v["quartiers"]) == 6
+
+
+def test_vulnerabilite_avec_auc_du_modele_d_exposition(client: TestClient) -> None:
+    modele = _get(client, "/vulnerabilite", zone="DLA")["modele"]
+    assert modele["nom"] == "exposition-exemple" and modele["auc"] == 0.7
+    # Les prévisions gardent leur propre modèle actif (usage « prevision »).
+    assert _get(client, "/previsions", zone="DLA")["modele"]["nom"] == "seuils-exemple"
+
+
+def test_openapi_sans_defs_locaux(client: TestClient) -> None:
+    """openapi-typescript ne résout pas les $defs : tout passe par components/schemas."""
+    schema = client.get(V1 + "/openapi.json").json()
+    texte = json.dumps(schema)
+    assert "$defs" not in texte
+    composants = schema["components"]["schemas"]
+    for ref in re.findall(r'"\$ref": "#/components/schemas/([^"]+)"', texte):
+        assert ref in composants, ref
 
 
 def test_vulnerabilite_version_inconnue(client: TestClient) -> None:

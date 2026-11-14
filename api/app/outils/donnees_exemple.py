@@ -219,7 +219,7 @@ def charger(c: Connection) -> None:
             {
                 "ev": ev,
                 "m": moment,
-                "chemin": f"evenements/exemple/{moment}.png",
+                "chemin": f"exemples/douala/{moment}.png",  # servi par nginx (nginx/exemples)
                 "d": datetime(2026, 9, 13, 5, 5, tzinfo=UTC) + timedelta(days=jours),
                 "a": acq if moment == "apres" else None,
             },
@@ -269,6 +269,17 @@ def charger(c: Connection) -> None:
                 ),
             },
         )
+    # Modèle d'exposition (vulnérabilité) : actif en même temps que celui de prévision.
+    c.execute(
+        text(
+            "INSERT INTO flood.modele (zone_id, nom, usage, version, algorithme, variables, "
+            "metriques, periode_apprentissage, chemin_artefact, sha256, actif) VALUES (:zdla, "
+            "'exposition-exemple', 'exposition', '0.1', 'logistique', '[\"hand\", \"taux_bati\"]', "
+            '\'{"auc_quartier_cache": 0.7, "note": "fictif"}\', '
+            "'[2015-01-01,2026-09-01)', 'models/exposition_exemple.json', :sha, true)"
+        ),
+        {"zdla": dla, "sha": _sha("modele-exposition-exemple")},
+    )
     modele = c.execute(
         text(
             "INSERT INTO flood.modele (zone_id, nom, usage, version, algorithme, variables, "
@@ -422,11 +433,29 @@ def charger_extreme_nord(c: Connection, src: dict[str, int], saisie: int, verif:
     ev = c.execute(
         text(
             "INSERT INTO flood.evenement_inondation (zone_id, nom, date_debut, date_fin, "
-            "pluie_72h_mm, statut, description) VALUES (:z, 'Crue d''exemple du Logone "
-            "(données fictives)', :d, :f, 96.0, 'valide', 'Jeu fictif. Comparaison avec la même "
-            "saison d''une année normale (2023) pour exclure la crue saisonnière.') RETURNING id"
+            "pluie_72h_mm, statut, description, validation_carte) VALUES (:z, 'Crue d''exemple "
+            "du Logone (données fictives)', :d, :f, 96.0, 'valide', 'Jeu fictif. Comparaison "
+            "avec la même saison d''une année normale (2023) pour exclure la crue saisonnière.', "
+            ":validation) RETURNING id"
         ),
-        {"z": zone, "d": CRUE_EXN_DEBUT, "f": CRUE_EXN_DEBUT + timedelta(days=25)},
+        {
+            "z": zone,
+            "d": CRUE_EXN_DEBUT,
+            "f": CRUE_EXN_DEBUT + timedelta(days=25),
+            "validation": json.dumps(
+                {
+                    "reference": "Carte officielle fictive (exemple)",
+                    "zone_comparee_km2": 400.0,
+                    "surface_officielle_km2": 80.0,
+                    "surface_detectee_km2": 64.0,
+                    "surface_commune_km2": 48.0,
+                    "precision": 0.75,
+                    "rappel": 0.6,
+                    "f1": 0.667,
+                    "iou": 0.5,
+                }
+            ),
+        },
     ).scalar_one()
     acq = c.execute(
         text(
@@ -495,7 +524,7 @@ def charger_extreme_nord(c: Connection, src: dict[str, int], saisie: int, verif:
             {
                 "ev": ev,
                 "m": moment,
-                "chemin": f"evenements/exemple_logone/{moment}.png",
+                "chemin": f"exemples/logone/{moment}.png",
                 "d": date_image,
             },
         )
