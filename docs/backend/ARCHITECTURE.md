@@ -41,7 +41,7 @@ Configuration : `nginx/conf.d/default.conf` et `nginx/snippets/` (en-têtes de s
 
 | Chemin | Rôle | Protections |
 |---|---|---|
-| `/api/` | reverse proxy vers `api:8000` | 120 requêtes/min par IP (rafale de 40), IP réelle transmise |
+| `/api/` | reverse proxy vers `api:8000` | 60 requêtes/min par IP (section 12.7, rafale de 30), IP réelle transmise |
 | `/api/v1/auth/login` | connexion | **5 requêtes/min par IP** (force brute) |
 | `/static/` | images avant/après, fichiers du pipeline (`data/processed/web/`) | GET seul, `.html`/`.js`/`.svg` refusés, pas de listing |
 | `/assets/` | fichiers compilés du frontend | cache 7 jours (noms versionnés par Vite) |
@@ -59,6 +59,39 @@ commentaire).
 **Point corrigé pendant les tests** : nginx transforme l'`ETag` en ETag faible (`W/"…"`)
 quand il compresse. L'API compare désormais les ETag en mode faible (RFC 9110), sinon les
 réponses 304 ne fonctionnaient plus derrière le proxy.
+
+## Authentification et administration (sections 10.3, 10.5, 12.7)
+
+Code : `app/securite/` (mots de passe, jetons, dépendances, audit), `app/routers/auth/` et
+`app/routers/admin/`.
+
+| Mécanisme | Mise en œuvre |
+|---|---|
+| Mots de passe | Argon2id (RFC 9106) ; 12 à 128 caractères ; refus des 1 259 mots de passe courants (SecLists) et de l'identifiant de l'email ; rehachage automatique si les paramètres évoluent |
+| Jeton d'accès | JWT HS256 de 15 min (algorithme figé côté serveur), émetteur, audience, `jti` ; gardé **en mémoire** par le frontend |
+| Jeton de rafraîchissement | aléatoire (256 bits), 7 jours, cookie `HttpOnly`, `Secure`, `SameSite=Strict`, limité à `/api/v1/auth` ; **seule son empreinte SHA-256 est en base** |
+| Rotation | nouveau jeton à chaque `/auth/refresh` ; **un jeton déjà utilisé qui revient révoque toute la session** (vol détecté, action `reutilisation_jeton`) |
+| Force brute | 5 tentatives/min par IP (nginx) ; verrouillage 15 min après 10 échecs consécutifs (et révocation des sessions) ; compteur protégé par `SELECT … FOR UPDATE` |
+| Découverte des comptes | même message et **même durée** de réponse que le compte existe ou non (vérification d'un hachage factice) |
+| CSRF | `SameSite=Strict` + refus des requêtes d'une origine hors liste blanche sur `/auth/*` |
+| Rôles | `analyste` < `admin`, contrôlés par dépendance FastAPI ; **rôle et état du compte relus en base à chaque requête** (un compte désactivé perd ses droits immédiatement) |
+| Entrées | schémas Pydantic stricts, **champs inconnus refusés**, liste fermée pour les statuts, types d'impact et étapes du pipeline |
+| Audit | connexions, échecs, verrouillages, déconnexions, réutilisations de jeton, créations, modifications, vérifications, déclenchements ; jamais de mot de passe ni de jeton ; adresse IP validée |
+
+### Routes (section 10.3)
+
+| Route | Rôle | Remarque |
+|---|---|---|
+| `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout` | public / cookie / authentifié | |
+| `GET /admin/evenements` | analyste | brouillons compris, `?zone=`, `?statut=` |
+| `POST /admin/evenements`, `PATCH /admin/evenements/{id}` | admin | brouillon par défaut ; colonnes modifiables en liste fermée |
+| `POST /admin/references` | analyste | lien `http(s)` uniquement |
+| `POST /admin/references/{id}/verification` | analyste | **par une autre personne** que celle qui a saisi (aussi garanti en base) |
+| `GET /admin/pipeline/runs` | analyste | |
+| `POST /admin/pipeline/runs` | admin | étape en **liste fermée** ; enregistrée `en_attente`, exécutée par le service pipeline (l'API n'exécute rien) |
+| `GET /admin/audit` | admin | filtres `action`, `depuis` |
+
+Création des comptes : `python -m app.outils.creer_utilisateur` (mot de passe saisi masqué, deux fois).
 
 ## Zones d'étude (décision du 13/11)
 
@@ -85,6 +118,7 @@ satellite (premier passage 40 h après la crue du 10-11/09/2026). La plateforme 
   - `0002` : droits par rôle, journal en ajout seul, maintien de `updated_at`
   - `0003` : table `image_evenement`
   - `0004` : zones d'étude, `zone_id` (données existantes rattachées à Douala), un modèle actif par zone
+  - `0005` : actions d'audit `reutilisation_jeton` et `verification`, statut `en_attente` du pipeline
 
 ### Écarts par rapport à la section 9
 
@@ -174,7 +208,9 @@ est approximée en supposant la population répartie uniformément dans le quart
 api/tests/
   test_config.py, test_sante.py, test_csv_securise.py    tests unitaires (sans base)
   integration/test_schema_securite.py                    droits et contraintes, rôle par rôle
+  test_securite_unitaire.py                              mots de passe, JWT (expiré, falsifié, « alg: none »)
   integration/test_api_publique.py                       les 19 routes sur le jeu d'exemple (2 zones)
+  integration/test_auth_admin.py                         authentification, rôles, administration, scénarios d'attaque
 ```
 
 - Tests unitaires, en local (Python 3.12) :
@@ -188,4 +224,4 @@ api/tests/
   `TEST_API_URL`, `TEST_PIPELINE_URL` et `TEST_MIGRATOR_URL`. Sans ces variables, ils sont
   ignorés. Un service de test Docker est prévu avec la CI (voir `AVANCEMENT.md`).
 
-État au 13/11, minuit : **67 tests passent**, configuration nginx testée devant l'API (routage, limitation de débit, en-têtes, gzip, 304), ruff (avec les règles de sécurité Bandit) et mypy en mode strict sans erreur.
+État au 14/11, 13 h : **108 tests passent**, configuration nginx testée devant l'API (routage, limitation de débit, en-têtes, gzip, 304), ruff (avec les règles de sécurité Bandit) et mypy en mode strict sans erreur.

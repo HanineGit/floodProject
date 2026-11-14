@@ -1,7 +1,7 @@
 # Backend - Avancement, reste à faire, décisions
 
 Document de pilotage du backend : à mettre à jour à chaque étape.
-Dernière mise à jour : **14/11/2026, minuit**.
+Dernière mise à jour : **14/11/2026, 13 h**.
 
 ## ✅ Fait
 
@@ -12,7 +12,8 @@ Dernière mise à jour : **14/11/2026, minuit**.
 | 0. Base | 20 tables de la section 9 + corrections bloquantes, migrations, droits par rôle, journal en ajout seul | `feat(db): modèle de données…` |
 | 1. API publique | 18 routes de la section 10.2, cache ETag, export CSV sécurisé, jeu d'exemple, `docs/openapi.json`, 59 tests | `feat(api): 18 routes publiques…` |
 | Zones | table `zone` (DLA, EXN), migration 0004, `GET /zones`, `?zone=`, un modèle actif par zone, jeu d'exemple Extrême-Nord, 66 tests | `feat(api): zones d'étude…` |
-| 4. Exposition | nginx : reverse proxy, limitation de débit (120/min public, 5/min connexion), en-têtes et CSP, `/static/` sécurisé, gzip, conteneur en lecture seule ; ETag faibles gérés par l'API ; proxy Vite documenté pour R5 | `feat(nginx): point d'entrée…` |
+| 4. Exposition | nginx : reverse proxy, limitation de débit, en-têtes et CSP, `/static/` sécurisé, gzip, conteneur en lecture seule ; ETag faibles gérés par l'API ; proxy Vite documenté pour R5 | `feat(nginx): point d'entrée…` |
+| 2. Authentification et administration | Argon2id + politique de mot de passe, JWT 15 min, rafraîchissement par cookie avec rotation et détection de réutilisation, verrouillage, rôles relus en base, 8 routes d'administration, contrôle à deux personnes, audit, commande de création de compte, migration 0005 ; limite publique nginx ramenée à 60/min (CDC 12.7) ; 108 tests | `feat(auth): …` |
 
 ## 🔜 Reste à faire
 
@@ -20,15 +21,10 @@ Dernière mise à jour : **14/11/2026, minuit**.
 - [ ] HTTPS + HSTS au déploiement (Oracle Cloud ou autre hébergeur)
 - [ ] Ajuster la CSP au fournisseur de fond de carte choisi par R5
 
-### Lot 2. Authentification et administration (section 10.3)
-- [ ] `POST /auth/login` : Argon2id, JWT d'accès de 15 min, jeton de rafraîchissement en cookie HttpOnly, Secure, SameSite=Strict
-- [ ] `POST /auth/refresh` avec rotation et détection de réutilisation ; `POST /auth/logout`
-- [ ] Verrouillage après 10 échecs en 15 min, limitation de débit sur la connexion
-- [ ] Dépendance de rôle (`admin` / `analyste`), journal d'audit sur chaque action
-- [ ] Routes `/admin/evenements`, `/admin/references` (+ vérification par une seconde personne), `/admin/pipeline/runs`, `/admin/audit`
-- [ ] Commande de création du premier administrateur (mot de passe saisi, jamais en argument)
-
 ### Lot 3. Chargeurs ETL (étape 10)
+- [ ] Migration : `date_observation` sur `carte_inondation` (un épisode peut avoir des cartes en septembre ET en octobre)
+- [ ] Migration : `methode_contour = 'arrondissement'` pour Douala VI (Manoka), sans point de quartier dans OSM → une unité « île entière »
+- [ ] Lire `evenement.json` (zone, dates, validation) fourni par la collecte, en priorité sur toute déduction
 - [ ] Chargeur référentiel : arrondissements et quartiers (OSM)
 - [ ] Chargeur épisode : emprises, rasters, images, acquisitions, puis calcul des statistiques
 - [ ] Chargeurs R3 : indicateurs, vulnérabilité, modèle, prévisions, fenêtres, projections
@@ -40,6 +36,7 @@ Dernière mise à jour : **14/11/2026, minuit**.
 - [ ] CI GitHub Actions : ruff, mypy, pytest, `pip-audit`, gitleaks
 - [ ] `.pre-commit-config.yaml`
 - [ ] Prévision quotidienne déclenchée par le pipeline
+- [ ] Service pipeline : exécuter les demandes `en_attente` créées depuis l'administration
 
 ## 🧭 Décisions prises
 
@@ -53,10 +50,14 @@ Dernière mise à jour : **14/11/2026, minuit**.
 | 13/11 | **Deux zones** : Extrême-Nord pour Observer, Douala pour Prévoir et 2050 | aucun passage radar le 11/09 au matin à Douala (seul passage : S1D le 12/09 à 17 h 35 UTC, 40 h après, trop tard pour une crue éclair). Validé par le chef de groupe. |
 | 13/11 | Un modèle de prévision actif par zone | physique différente : pluie locale + marée à Douala, pluie du bassin du Logone dans l'Extrême-Nord |
 | 13/11 | Image « avant » de l'Extrême-Nord prise à la même saison d'une année normale | ne pas confondre la crue saisonnière des plaines du Logone avec une inondation |
+| 14/11 | **Épisode de l'Extrême-Nord : 2024** | décision d'équipe (très documenté par l'OCHA, couvert par DSWx-S1) |
+| 14/11 | Confiance de 60 à Yagoua (octobre) présentée telle quelle | détection Sentinel-1 seule, non confirmée par DSWx ce jour-là : on l'affiche honnêtement |
+| 14/11 | Limite publique nginx : 60 requêtes/min | conformité à la section 12.7 du CDC (120 auparavant, par erreur) |
+| 14/11 | Le déclenchement d'une étape crée une demande `en_attente` ; l'API n'exécute rien | l'API n'a ni internet ni accès aux conteneurs : séparation des privilèges |
 
 ## ❓ Questions ouvertes
 
-1. **Épisode de l'Extrême-Nord** : 2024 (très documenté par l'OCHA, couvert par DSWx-S1) ou 2026 ?
+1. **Un dossier d'épisode réel complet** (avec `evenement.json`) pour écrire les chargeurs sur la vraie structure.
 2. **Emprise exacte de l'Extrême-Nord** : provisoirement le couloir du Logone (14,60-15,60 E / 10,20-12,20 N). À confirmer avec R2.
 3. **Variable « pluie du bassin du Logone »** pour la prévision de l'Extrême-Nord (R3).
 4. **Formats réels des livrables** de R2, R3 et de la collecte (voir `CONTRAT_DONNEES.md`).

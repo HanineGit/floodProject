@@ -68,7 +68,20 @@ docker compose run --rm migrate python -m app.outils.donnees_exemple
 Tout passe par nginx (port 80). L'API elle-même n'est pas exposée : elle reste isolée sur le
 réseau interne Docker.
 
-### 5. Brancher le frontend en développement (R5)
+### 5. Créer un compte d'administration
+
+```bash
+docker compose run --rm api python -m app.outils.creer_utilisateur --email prenom.nom@exemple.cm --role admin
+```
+
+Le mot de passe est demandé deux fois, sans s'afficher : 12 caractères minimum, et il ne doit pas
+figurer dans la liste des mots de passe courants. Rôles : `admin` (tout) ou `analyste` (consultation,
+saisie et vérification des références d'impact).
+
+Pour tester la connexion : http://localhost/api/v1/docs → `POST /auth/login` → copier
+`access_token` → bouton « Authorize ».
+
+### 6. Brancher le frontend en développement (R5)
 
 Le serveur Vite renvoie les appels `/api` vers nginx : même origine, donc **pas de CORS à gérer**.
 

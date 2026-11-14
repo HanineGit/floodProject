@@ -12,6 +12,7 @@ Dépôt sur le Drive partagé, **jamais dans Git**.
 - `quartiers.geojson` : `nom`, `arrondissement_code`, `methode_contour` (`voronoi` ou `saisie_manuelle`), géométrie (Multi)Polygon
 
 ## R2 Radar → `data/processed/evenements/{AAAAMMJJ}/`
+- `evenement.json` *(proposé par la collecte, adopté)* : zone (`EXN`, `DLA`), dates, validation. Lu en priorité par le chargeur.
 - `emprise_{methode}.geojson` : eau d'inondation (eau permanente déjà retirée), propriété `confiance` (0-100). Méthodes : `DSWX`, `LOG_RATIO`, `VEG_INONDEE`, `FUSION`
 - `carte_{methode}.tif` : raster COG
 - `avant.png`, `apres.png` + `images.json` (emprise ouest, sud, est, nord de chaque image)

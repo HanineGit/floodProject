@@ -62,7 +62,8 @@ class JournalAudit(Base):
     __table_args__ = (
         CheckConstraint(
             "action IN ('connexion', 'echec_connexion', 'verrouillage', 'deconnexion', "
-            "'creation', 'modification', 'suppression', 'declenchement')",
+            "'reutilisation_jeton', 'creation', 'modification', 'verification', 'suppression', "
+            "'declenchement')",
             name="action",
         ),
     )
@@ -81,8 +82,12 @@ class JournalAudit(Base):
 class PipelineRun(Base):
     __tablename__ = "pipeline_run"
     __table_args__ = (
-        CheckConstraint("statut IN ('en_cours', 'succes', 'echec')", name="statut"),
+        # en_attente : demandé depuis l'administration, exécuté ensuite par le pipeline.
+        CheckConstraint("statut IN ('en_attente', 'en_cours', 'succes', 'echec')", name="statut"),
         CheckConstraint("version_code ~ '^[0-9a-f]{40}$'", name="version_code_format"),
+        CheckConstraint(
+            "statut = 'en_attente' OR version_code IS NOT NULL", name="version_code_requise"
+        ),
         CheckConstraint("fin IS NULL OR fin >= debut", name="fin_apres_debut"),
     )
 
@@ -94,5 +99,5 @@ class PipelineRun(Base):
     debut: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     fin: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     parametres: Mapped[dict[str, Any]] = mapped_column(JSONB)
-    version_code: Mapped[str] = mapped_column(CHAR(40))
+    version_code: Mapped[str | None] = mapped_column(CHAR(40))
     declenche_par: Mapped[int | None] = mapped_column(ForeignKey("utilisateur.id"))
