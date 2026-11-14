@@ -10,7 +10,6 @@ export default function Quartiers() {
   const qQuartiers = useQuartiers()
   const [selectedId, setSelectedId] = useState<number | null>(null)
 
-  // Liste triée par score de vulnérabilité décroissant
   const quartiersTries = useMemo<QuartierFeature[]>(() => {
     if (!qQuartiers.data?.features) return []
     return [...qQuartiers.data.features]
@@ -22,8 +21,7 @@ export default function Quartiers() {
       )
   }, [qQuartiers.data])
 
-  // Le quartier sélectionné (ou le premier de la liste par défaut)
-  const selected: QuartierFeature | null = useMemo(() => {
+  const selected = useMemo<QuartierFeature | null>(() => {
     if (selectedId !== null) {
       return qQuartiers.data?.features.find((f) => f.properties.id === selectedId) ?? null
     }
@@ -40,8 +38,7 @@ export default function Quartiers() {
           </span>
           <h1 className="text-2xl font-bold tracking-tight mt-0.5">Quartiers</h1>
           <p className="text-xs text-[#5E6E81] max-w-3xl mt-1">
-            Le score (0 à 100) est la probabilité, apprise sur les épisodes documentés, qu'un
-            quartier soit touché lors d'un épisode de fortes pluies.
+            Le score (0 à 100) est la probabilité, apprise sur les épisodes documentés, qu'un quartier soit touché lors d'un épisode de fortes pluies.
           </p>
         </div>
         <div className="flex items-end gap-3">
@@ -60,7 +57,6 @@ export default function Quartiers() {
 
       {/* Carte + Fiche */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Carte (7 colonnes) */}
         <div className="lg:col-span-7 bg-white rounded-md border border-[#E2E7ED] p-4 flex flex-col">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
             <h2 className="text-xs font-bold uppercase tracking-wider">Carte des scores</h2>
@@ -90,13 +86,10 @@ export default function Quartiers() {
             <div className="h-2.5 w-32 rounded-sm bg-gradient-to-r from-[#E6EEF7] via-[#7EA2CB] to-[#17457E] border border-slate-300"></div>
             <span className="font-mono text-[10px]">100</span>
             <span className="ml-1 text-slate-600">Classes de 20 points</span>
-            <span className="text-slate-400 ml-auto">
-              Contours (Voronoï) à partir d'OpenStreetMap
-            </span>
           </div>
         </div>
 
-        {/* Fiche quartier (5 colonnes) */}
+        {/* Fiche quartier */}
         <div className="lg:col-span-5 bg-white rounded-md border border-[#E2E7ED] p-5 flex flex-col">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
             <h2 className="text-xs font-bold uppercase tracking-wider">Fiche du quartier</h2>
@@ -141,9 +134,7 @@ export default function Quartiers() {
                   <span className="text-[11px] text-slate-500 block">
                     {selected.properties.arrondissement}
                   </span>
-                  <h3 className="text-xl font-bold tracking-tight">
-                    {selected.properties.nom}
-                  </h3>
+                  <h3 className="text-xl font-bold tracking-tight">{selected.properties.nom}</h3>
                   <span className="text-[10px] font-semibold text-[#3A4A5C] uppercase tracking-wider">
                     Score d'exposition
                   </span>
@@ -182,12 +173,18 @@ export default function Quartiers() {
         </div>
       </section>
 
-      {/* Tableau de classement */}
+      {/* Tableau */}
       <section className="bg-white rounded-md border border-[#E2E7ED] p-5">
         <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-          <h2 className="text-base font-bold tracking-tight">
-            Classement des {quartiersTries.length} quartiers
-          </h2>
+          // Remplace :
+<h2 className="text-base font-bold tracking-tight">
+  Classement des {quartiersTries.length} quartiers
+</h2>
+
+// Par :
+<h2 className="text-base font-bold tracking-tight">
+  Classement des quartiers
+</h2>
           <span className="text-xs text-slate-400">{quartiersTries.length} quartiers</span>
         </div>
         <div className="overflow-x-auto mt-2">
@@ -213,12 +210,8 @@ export default function Quartiers() {
                   }`}
                 >
                   <td className="py-2.5 px-3 text-slate-500 font-mono">{i + 1}</td>
-                  <td className="py-2.5 px-3 font-medium text-[#0F1E2E]">
-                    {d.properties.nom}
-                  </td>
-                  <td className="py-2.5 px-3 text-slate-600">
-                    {d.properties.arrondissement}
-                  </td>
+                  <td className="py-2.5 px-3 font-medium text-[#0F1E2E]">{d.properties.nom}</td>
+                  <td className="py-2.5 px-3 text-slate-600">{d.properties.arrondissement}</td>
                   <td className="py-2.5 px-3">
                     <div className="flex items-center gap-2">
                       <div className="w-24 bg-slate-100 rounded h-2 overflow-hidden">

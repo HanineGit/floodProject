@@ -109,9 +109,31 @@ export default function CarteMapLibre({
   }, [pret, quartiers])
 
   // Recentrage quand on change de zone
-  useEffect(() => {
-    mapRef.current?.fitBounds(emprise, { padding: 20, duration: 800 })
-  }, [emprise])
+  // Dans le useEffect de mise à jour des données :
+useEffect(() => {
+  if (!pret || !mapRef.current || !quartiers || quartiers.features.length === 0) return
+  const src = mapRef.current.getSource('quartiers') as maplibregl.GeoJSONSource | undefined
+  src?.setData(quartiers as unknown as GeoJSON.FeatureCollection)
+
+  // 🔥 NOUVEAU : On zoome sur les quartiers au lieu de l'emprise globale
+  const bounds = new maplibregl.LngLatBounds()
+  quartiers.features.forEach((f) => {
+    if (f.geometry.type === 'MultiPolygon') {
+      f.geometry.coordinates.forEach((poly) => {
+        poly.forEach((ring) => {
+          ring.forEach((coord) => bounds.extend(coord as [number, number]))
+        })
+      })
+    } else if (f.geometry.type === 'Polygon') {
+      f.geometry.coordinates.forEach((ring) => {
+        ring.forEach((coord) => bounds.extend(coord as [number, number]))
+      })
+    }
+  })
+  if (!bounds.isEmpty()) {
+    mapRef.current.fitBounds(bounds, { padding: 40, duration: 800 })
+  }
+}, [pret, quartiers])
 
   // Surlignage du quartier sélectionné
   useEffect(() => {
@@ -127,4 +149,4 @@ export default function CarteMapLibre({
       style={{ width: '100%', height: '100%', minHeight: 360 }}
     />
   )
-}
+}²
