@@ -12,7 +12,12 @@ type Props = {
 
 const STYLE = 'https://tiles.openfreemap.org/styles/positron'
 
-export default function CarteMapLibre({ emprise, quartiers, selectedId, onSelect }: Props) {
+export default function CarteMapLibre({
+  emprise,
+  quartiers,
+  selectedId,
+  onSelect,
+}: Props) {
   const conteneur = useRef<HTMLDivElement>(null)
   const mapRef = useRef<maplibregl.Map | null>(null)
   const onSelectRef = useRef(onSelect)
@@ -47,31 +52,43 @@ export default function CarteMapLibre({ emprise, quartiers, selectedId, onSelect
             'case',
             ['==', ['get', 'score_vulnerabilite'], null],
             '#cccccc',
-            ['interpolate', ['linear'], ['get', 'score_vulnerabilite'],
-              0, '#fee8c8', 50, '#fdae61', 100, '#b30000'],
+            [
+              'interpolate',
+              ['linear'],
+              ['get', 'score_vulnerabilite'],
+              0, '#E6EEF7',
+              25, '#B7CCE4',
+              50, '#7EA2CB',
+              75, '#3E71AC',
+              100, '#17457E',
+            ],
           ],
-          'fill-opacity': 0.65,
+          'fill-opacity': 0.7,
         },
       })
       map.addLayer({
         id: 'q-line',
         type: 'line',
         source: 'quartiers',
-        paint: { 'line-color': '#333', 'line-width': 1 },
+        paint: { 'line-color': '#ffffff', 'line-width': 1, 'line-opacity': 0.6 },
       })
       map.addLayer({
         id: 'q-selected',
         type: 'line',
         source: 'quartiers',
         filter: ['==', ['get', 'id'], -1],
-        paint: { 'line-color': '#1f4e79', 'line-width': 4 },
+        paint: { 'line-color': '#FF9900', 'line-width': 3 },
       })
       map.on('click', 'q-fill', (e) => {
         const id = e.features?.[0]?.properties?.id as number | undefined
         if (id !== undefined) onSelectRef.current?.(id)
       })
-      map.on('mouseenter', 'q-fill', () => (map.getCanvas().style.cursor = 'pointer'))
-      map.on('mouseleave', 'q-fill', () => (map.getCanvas().style.cursor = ''))
+      map.on('mouseenter', 'q-fill', () => {
+        map.getCanvas().style.cursor = 'pointer'
+      })
+      map.on('mouseleave', 'q-fill', () => {
+        map.getCanvas().style.cursor = ''
+      })
       setPret(true)
     })
 
@@ -84,19 +101,19 @@ export default function CarteMapLibre({ emprise, quartiers, selectedId, onSelect
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Mise à jour des données
+  // Mise à jour des données quand elles arrivent
   useEffect(() => {
     if (!pret || !mapRef.current || !quartiers) return
     const src = mapRef.current.getSource('quartiers') as maplibregl.GeoJSONSource | undefined
     src?.setData(quartiers as unknown as GeoJSON.FeatureCollection)
   }, [pret, quartiers])
 
-  // Recentrage quand la zone change
+  // Recentrage quand on change de zone
   useEffect(() => {
     mapRef.current?.fitBounds(emprise, { padding: 20, duration: 800 })
   }, [emprise])
 
-  // Surlignage de la sélection
+  // Surlignage du quartier sélectionné
   useEffect(() => {
     if (!pret || !mapRef.current) return
     mapRef.current.setFilter('q-selected', ['==', ['get', 'id'], selectedId ?? -1])
@@ -106,7 +123,7 @@ export default function CarteMapLibre({ emprise, quartiers, selectedId, onSelect
     <div
       ref={conteneur}
       role="application"
-      aria-label="Carte des quartiers"
+      aria-label="Carte des quartiers de Douala"
       style={{ width: '100%', height: '100%', minHeight: 360 }}
     />
   )
