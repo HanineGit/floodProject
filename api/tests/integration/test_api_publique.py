@@ -40,7 +40,7 @@ def test_arrondissements_geojson(client: TestClient) -> None:
     r = client.get(V1 + "/arrondissements", params={"zone": "DLA"})
     assert r.headers["content-type"] == "application/geo+json"
     fc = r.json()
-    assert fc["type"] == "FeatureCollection" and len(fc["features"]) == 3
+    assert fc["type"] == "FeatureCollection" and len(fc["features"]) == 4
     assert {f["properties"]["zone"] for f in fc["features"]} == {"DLA"}
     assert fc["features"][0]["geometry"]["type"] == "MultiPolygon"
 
@@ -120,6 +120,7 @@ def test_pagination(client: TestClient) -> None:
 def test_fiche_episode(client: TestClient) -> None:
     fiche = _get(client, f"/evenements/{_id_episode(client)}")
     assert fiche["methodes_disponibles"] == ["FUSION", "DSWX"]
+    assert {o["methode"] for o in fiche["observations"]} == {"FUSION", "DSWX"}
     assert fiche["nb_quartiers_touches"] == 5
     assert fiche["acquisitions"][0]["produit"] == "DSWx-S1"
 
@@ -315,3 +316,44 @@ def test_projections_refusees_hors_zone_cotiere(client: TestClient) -> None:
 def test_zone_inconnue_et_invalide(client: TestClient) -> None:
     assert client.get(V1 + "/quartiers", params={"zone": "XYZ"}).status_code == 404
     assert client.get(V1 + "/quartiers", params={"zone": "dla"}).status_code == 422
+
+
+# --- Remarques de la collecte du 14/11 : cartes datées, Manoka -------------------------------
+
+
+def _episode_exn(client: TestClient) -> int:
+    return int(_get(client, "/evenements", zone="EXN")["elements"][0]["id"])
+
+
+def test_fiche_episode_observations_datees(client: TestClient) -> None:
+    obs = _get(client, f"/evenements/{_episode_exn(client)}")["observations"]
+    octobre = [o for o in obs if o["methode"] == "LOG_RATIO"]
+    assert len(obs) == 3 and octobre[0]["date_observation"].startswith("2024-10-14")
+    assert float(octobre[0]["confiance_moyenne"]) == 60  # Sentinel-1 seul, non confirmé par DSWx
+
+
+def test_emprise_par_defaut_au_pic_de_crue(client: TestClient) -> None:
+    feature = _get(client, f"/evenements/{_episode_exn(client)}/emprise")["features"][0]
+    assert feature["properties"]["date_observation"].startswith("2024-09-20")
+
+
+def test_emprise_a_une_date_donnee(client: TestClient) -> None:
+    ev = _episode_exn(client)
+    octobre = _get(
+        client, f"/evenements/{ev}/emprise", methode="LOG_RATIO", date_observation="2024-10-14"
+    )["features"]
+    assert len(octobre) == 1 and float(octobre[0]["properties"]["confiance_moyenne"]) == 60
+    rien = _get(
+        client, f"/evenements/{ev}/emprise", methode="FUSION", date_observation="2024-08-01"
+    )
+    assert rien["features"] == []
+
+
+def test_manoka_unite_arrondissement(client: TestClient) -> None:
+    manoka = [
+        f["properties"]
+        for f in _get(client, "/quartiers", zone="DLA")["features"]
+        if f["properties"]["nom"].startswith("Manoka")
+    ]
+    assert len(manoka) == 1 and manoka[0]["methode_contour"] == "arrondissement"
+    assert manoka[0]["arrondissement"] == "Douala VI (exemple)"

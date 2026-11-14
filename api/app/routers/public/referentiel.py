@@ -48,7 +48,7 @@ def quartiers(
         f"'geometry', {gj.geometrie('q.geom')}, "
         "'properties', json_build_object('id', q.id, 'nom', q.nom, "
         "'arrondissement_id', a.id, 'arrondissement', a.nom, 'zone', z.code, "
-        "'population', q.population, "
+        "'population', q.population, 'methode_contour', q.methode_contour, "
         "'score_vulnerabilite', iv.score)) AS feature "
         "FROM quartier q JOIN arrondissement a ON a.id = q.arrondissement_id "
         "JOIN zone z ON z.id = a.zone_id "

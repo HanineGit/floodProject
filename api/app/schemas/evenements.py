@@ -22,9 +22,17 @@ class AcquisitionResume(BaseModel):
     direction: str | None
 
 
+class Observation(BaseModel):
+    methode: str
+    date_observation: datetime | None
+    surface_ha: Decimal | None
+    confiance_moyenne: Decimal | None
+
+
 class FicheEvenement(EvenementResume):
     description: str | None
     methodes_disponibles: list[str]
+    observations: list[Observation]
     nb_quartiers_touches: int
     acquisitions: list[AcquisitionResume]
 

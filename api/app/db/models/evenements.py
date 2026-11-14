@@ -13,6 +13,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Identity,
+    Index,
     Integer,
     Numeric,
     String,
@@ -48,6 +49,7 @@ class EvenementInondation(Horodatage, Base):
 class CarteInondation(Horodatage, Base):
     __tablename__ = "carte_inondation"
     __table_args__ = (
+        Index("ix_carte_inondation_episode_date", "evenement_id", "date_observation"),
         CheckConstraint(
             "methode IN ('DSWX', 'LOG_RATIO', 'VEG_INONDEE', 'FUSION')", name="methode"
         ),
@@ -57,6 +59,8 @@ class CarteInondation(Horodatage, Base):
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
     evenement_id: Mapped[int] = mapped_column(ForeignKey("evenement_inondation.id"), index=True)
     methode: Mapped[str] = mapped_column(String(20))
+    # Un épisode peut avoir plusieurs cartes dans le temps (ex. septembre puis octobre 2024).
+    date_observation: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     chemin_raster: Mapped[str] = mapped_column(Text)
     geom: Mapped[WKBElement | None] = mapped_column(Geometry("MULTIPOLYGON", srid=4326))
     surface_ha: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))

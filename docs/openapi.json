@@ -527,6 +527,25 @@
             "description": "Par défaut : la meilleure"
           },
           {
+            "name": "date_observation",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Jour d'observation (UTC). Par défaut : le pic de crue",
+              "title": "Date Observation"
+            },
+            "description": "Jour d'observation (UTC). Par défaut : le pic de crue"
+          },
+          {
             "name": "tolerance",
             "in": "query",
             "required": false,
@@ -2842,6 +2861,13 @@
             "type": "array",
             "title": "Methodes Disponibles"
           },
+          "observations": {
+            "items": {
+              "$ref": "#/components/schemas/Observation"
+            },
+            "type": "array",
+            "title": "Observations"
+          },
           "nb_quartiers_touches": {
             "type": "integer",
             "title": "Nb Quartiers Touches"
@@ -2866,6 +2892,7 @@
           "surface_inondee_ha",
           "description",
           "methodes_disponibles",
+          "observations",
           "nb_quartiers_touches",
           "acquisitions"
         ],
@@ -3290,6 +3317,56 @@
         "type": "object",
         "title": "ModificationEpisode",
         "description": "Tous les champs sont facultatifs ; seuls ceux envoyés sont modifiés."
+      },
+      "Observation": {
+        "properties": {
+          "methode": {
+            "type": "string",
+            "title": "Methode"
+          },
+          "date_observation": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Observation"
+          },
+          "surface_ha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Surface Ha"
+          },
+          "confiance_moyenne": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confiance Moyenne"
+          }
+        },
+        "type": "object",
+        "required": [
+          "methode",
+          "date_observation",
+          "surface_ha",
+          "confiance_moyenne"
+        ],
+        "title": "Observation"
       },
       "Page_EntreeAudit_": {
         "properties": {

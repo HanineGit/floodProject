@@ -119,6 +119,7 @@ satellite (premier passage 40 h après la crue du 10-11/09/2026). La plateforme 
   - `0003` : table `image_evenement`
   - `0004` : zones d'étude, `zone_id` (données existantes rattachées à Douala), un modèle actif par zone
   - `0005` : actions d'audit `reutilisation_jeton` et `verification`, statut `en_attente` du pipeline
+  - `0006` : `date_observation` des cartes (plusieurs dates par épisode), unité `methode_contour = 'arrondissement'` (Manoka)
 
 ### Écarts par rapport à la section 9
 
@@ -172,7 +173,7 @@ insensibles à la casse (`citext`).
 | `GET /quartiers/{id}` | champs de la section 10.6 |
 | `GET /sources` | 14 sources, licences et attributions |
 | `GET /evenements` | épisodes **validés uniquement**, `?zone=`, pagination `limit` (≤ 200) / `offset` |
-| `GET /evenements/{id}` (+ `/emprise`, `/statistiques`, `/images`, `/validation`) | brouillon = 404 |
+| `GET /evenements/{id}` (+ `/emprise`, `/statistiques`, `/images`, `/validation`) | brouillon = 404 ; la fiche liste les `observations` datées ; `/emprise?methode=&date_observation=` (par défaut : **pic de crue**) |
 | `GET /vulnerabilite` | `?zone=`, `?version=` (dernière version par défaut) |
 | `GET /pluie` | `quartier_id`, `debut`, `fin` (avec fuseau, 366 jours maximum) |
 | `GET /previsions`, `GET /previsions/quartiers/{id}` | `?zone=` (DLA par défaut), `?date_emission=` pour **rejouer** une prévision passée |
@@ -182,6 +183,14 @@ insensibles à la casse (`citext`).
 
 **Validation (F-18)** : seules les références d'impact vérifiées par une seconde personne entrent
 dans le taux de concordance. Un quartier est « détecté » au-delà de 1 % de surface inondée.
+
+**Plusieurs dates par épisode** : une carte par méthode et par date d'observation (ex. Yagoua :
+septembre confirmé par DSWx, octobre vu par Sentinel-1 seul avec une confiance de 60). Les
+statistiques portent sur l'**étendue maximale** de l'épisode (union des dates).
+
+**Unité « arrondissement entier »** : quand OSM n'a aucun point de quartier (Douala VI, île de
+Manoka), une unité unique couvre l'arrondissement (`methode_contour = 'arrondissement'`, exposé
+dans `/quartiers` pour que le frontend puisse l'indiquer).
 
 **Statistiques par quartier** : calculées en PostGIS à partir de l'emprise et des quartiers
 (`app/outils/statistiques.py`), avec des surfaces géodésiques en hectares. La population exposée
@@ -224,4 +233,4 @@ api/tests/
   `TEST_API_URL`, `TEST_PIPELINE_URL` et `TEST_MIGRATOR_URL`. Sans ces variables, ils sont
   ignorés. Un service de test Docker est prévu avec la CI (voir `AVANCEMENT.md`).
 
-État au 14/11, 13 h : **108 tests passent**, configuration nginx testée devant l'API (routage, limitation de débit, en-têtes, gzip, 304), ruff (avec les règles de sécurité Bandit) et mypy en mode strict sans erreur.
+État au 14/11, 13 h 30 : **112 tests passent**, configuration nginx testée devant l'API (routage, limitation de débit, en-têtes, gzip, 304), ruff (avec les règles de sécurité Bandit) et mypy en mode strict sans erreur.

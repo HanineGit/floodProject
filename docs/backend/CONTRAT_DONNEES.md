@@ -13,7 +13,7 @@ Dépôt sur le Drive partagé, **jamais dans Git**.
 
 ## R2 Radar → `data/processed/evenements/{AAAAMMJJ}/`
 - `evenement.json` *(proposé par la collecte, adopté)* : zone (`EXN`, `DLA`), dates, validation. Lu en priorité par le chargeur.
-- `emprise_{methode}.geojson` : eau d'inondation (eau permanente déjà retirée), propriété `confiance` (0-100). Méthodes : `DSWX`, `LOG_RATIO`, `VEG_INONDEE`, `FUSION`
+- `emprise_{METHODE}_{AAAAMMJJ}.geojson` : eau d'inondation **à une date d'observation** (eau permanente déjà retirée), propriété `confiance` (0-100). Méthodes : `DSWX`, `LOG_RATIO`, `VEG_INONDEE`, `FUSION`. Un fichier par méthode **et par date** (ex. septembre et octobre 2024).
 - `carte_{methode}.tif` : raster COG
 - `avant.png`, `apres.png` + `images.json` (emprise ouest, sud, est, nord de chaque image)
 - `acquisitions.csv` : `identifiant_produit, capteur, produit, date_acquisition, direction, trace, polarisations, chemin_fichier, sha256`

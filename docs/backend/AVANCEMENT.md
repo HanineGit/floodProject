@@ -1,7 +1,7 @@
 # Backend - Avancement, reste à faire, décisions
 
 Document de pilotage du backend : à mettre à jour à chaque étape.
-Dernière mise à jour : **14/11/2026, 13 h**.
+Dernière mise à jour : **14/11/2026, 13 h 30**.
 
 ## ✅ Fait
 
@@ -14,6 +14,7 @@ Dernière mise à jour : **14/11/2026, 13 h**.
 | Zones | table `zone` (DLA, EXN), migration 0004, `GET /zones`, `?zone=`, un modèle actif par zone, jeu d'exemple Extrême-Nord, 66 tests | `feat(api): zones d'étude…` |
 | 4. Exposition | nginx : reverse proxy, limitation de débit, en-têtes et CSP, `/static/` sécurisé, gzip, conteneur en lecture seule ; ETag faibles gérés par l'API ; proxy Vite documenté pour R5 | `feat(nginx): point d'entrée…` |
 | 2. Authentification et administration | Argon2id + politique de mot de passe, JWT 15 min, rafraîchissement par cookie avec rotation et détection de réutilisation, verrouillage, rôles relus en base, 8 routes d'administration, contrôle à deux personnes, audit, commande de création de compte, migration 0005 ; limite publique nginx ramenée à 60/min (CDC 12.7) ; 108 tests | `feat(auth): …` |
+| Remarques collecte | migration 0006 : `date_observation` des cartes (pic de crue par défaut, observations datées dans la fiche), unité « Manoka (île entière) » ; jeu d'exemple enrichi (octobre à confiance 60, Douala VI) ; 112 tests | `feat(db): cartes datées…` |
 
 ## 🔜 Reste à faire
 
@@ -22,8 +23,7 @@ Dernière mise à jour : **14/11/2026, 13 h**.
 - [ ] Ajuster la CSP au fournisseur de fond de carte choisi par R5
 
 ### Lot 3. Chargeurs ETL (étape 10)
-- [ ] Migration : `date_observation` sur `carte_inondation` (un épisode peut avoir des cartes en septembre ET en octobre)
-- [ ] Migration : `methode_contour = 'arrondissement'` pour Douala VI (Manoka), sans point de quartier dans OSM → une unité « île entière »
+- [ ] Chargeur référentiel : créer l'unité « île entière » pour tout arrondissement sans point de quartier (Manoka)
 - [ ] Lire `evenement.json` (zone, dates, validation) fourni par la collecte, en priorité sur toute déduction
 - [ ] Chargeur référentiel : arrondissements et quartiers (OSM)
 - [ ] Chargeur épisode : emprises, rasters, images, acquisitions, puis calcul des statistiques

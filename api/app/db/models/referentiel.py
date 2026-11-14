@@ -82,7 +82,10 @@ class Quartier(Horodatage, Base):
     __table_args__ = (
         UniqueConstraint("nom", "arrondissement_id"),
         CheckConstraint(
-            "methode_contour IN ('voronoi', 'saisie_manuelle')", name="methode_contour"
+            # arrondissement : unité = arrondissement entier, faute de point de quartier dans OSM
+            # (ex. Douala VI, île de Manoka).
+            "methode_contour IN ('voronoi', 'saisie_manuelle', 'arrondissement')",
+            name="methode_contour",
         ),
         CheckConstraint("population >= 0", name="population_positive"),
         CheckConstraint("taux_bati BETWEEN 0 AND 1", name="taux_bati_borne"),

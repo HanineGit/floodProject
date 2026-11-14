@@ -1,5 +1,6 @@
 """Épisodes d'inondation : liste, fiche, emprise, statistiques, images, validation."""
 
+from datetime import date
 from decimal import Decimal
 from enum import StrEnum
 from typing import Annotated, Any
@@ -116,10 +117,18 @@ def fiche(db: Db, evenement_id: IdEvenement) -> FicheEvenement:
         ),
         p,
     ).mappings()
+    observations = db.execute(
+        text(
+            "SELECT methode, date_observation, surface_ha, confiance_moyenne "
+            "FROM carte_inondation WHERE evenement_id = :id ORDER BY date_observation, methode"
+        ),
+        p,
+    ).mappings()
     return FicheEvenement.model_validate(
         {
             **e,
             "methodes_disponibles": sorted(methodes, key=_rang_methode),
+            "observations": [dict(o) for o in observations],
             "nb_quartiers_touches": nb_touches,
             "acquisitions": [dict(a) for a in acquisitions],
         }
@@ -135,6 +144,9 @@ def emprise(
     db: Db,
     evenement_id: IdEvenement,
     methode: Annotated[Methode | None, Query(description="Par défaut : la meilleure")] = None,
+    date_observation: Annotated[
+        date | None, Query(description="Jour d'observation (UTC). Par défaut : le pic de crue")
+    ] = None,
     tolerance: Annotated[float, Query(ge=0, le=1e-3)] = gj.TOLERANCE_EMPRISE,
 ) -> Response:
     _verifier_episode_public(db, evenement_id)
@@ -150,17 +162,33 @@ def emprise(
         choisie = min(dispo, key=_rang_methode)
     else:
         choisie = methode.value
+    if date_observation is None:
+        # Pic de crue : la date où la carte de cette méthode couvre la plus grande surface.
+        date_observation = db.execute(
+            text(
+                "SELECT (date_observation AT TIME ZONE 'UTC')::date FROM carte_inondation "
+                "WHERE evenement_id = :id AND methode = :m AND date_observation IS NOT NULL "
+                "ORDER BY surface_ha DESC NULLS LAST LIMIT 1"
+            ),
+            {"id": evenement_id, "m": choisie},
+        ).scalar()
     sql = gj.collection(
         "SELECT json_build_object('type', 'Feature', "  # noqa: S608 (constantes SQL, valeurs en paramètres liés)
         f"'geometry', {gj.geometrie('c.geom')}, "
         "'properties', json_build_object('carte_id', c.id, 'methode', c.methode, "
-        "'surface_ha', c.surface_ha, 'confiance_moyenne', c.confiance_moyenne)) AS feature "
+        "'date_observation', c.date_observation, 'surface_ha', c.surface_ha, "
+        "'confiance_moyenne', c.confiance_moyenne)) AS feature "
         "FROM carte_inondation c WHERE c.evenement_id = :id AND c.methode = :methode "
-        "AND c.geom IS NOT NULL"
+        "AND c.geom IS NOT NULL AND (CAST(:jour AS date) IS NULL "
+        "OR (c.date_observation AT TIME ZONE 'UTC')::date = :jour)"
     )
-    return gj.reponse_geojson(
-        db, sql, {"id": evenement_id, "methode": choisie, "tolerance": tolerance}
-    )
+    params = {
+        "id": evenement_id,
+        "methode": choisie,
+        "jour": date_observation,
+        "tolerance": tolerance,
+    }
+    return gj.reponse_geojson(db, sql, params)
 
 
 def requete_statistiques(db: Session, evenement_id: int) -> list[dict[str, Any]]:

@@ -32,6 +32,7 @@ ARRONDISSEMENTS = [
     ("DLA1", "Douala I (exemple)", (9.688, 4.040, 9.722, 4.072)),
     ("DLA4", "Douala IV (exemple)", (9.640, 4.055, 9.685, 4.095)),
     ("DLA5", "Douala V (exemple)", (9.722, 4.052, 9.770, 4.105)),
+    ("DLA6", "Douala VI (exemple)", (9.600, 3.950, 9.660, 4.000)),
 ]
 # nom, arrondissement, centre (lon, lat), population fictive, hand, altitude, taux_bati, mangrove
 QUARTIERS = [
@@ -101,6 +102,15 @@ def charger(c: Connection) -> None:
                 "g": _boite(x - DEMI_COTE, y - DEMI_COTE, x + DEMI_COTE, y + DEMI_COTE),
             },
         )
+    # Douala VI : aucun point de quartier dans OSM → une seule unité couvrant l'arrondissement.
+    c.execute(
+        text(
+            "INSERT INTO flood.quartier (nom, arrondissement_id, geom, methode_contour, "
+            "population, hand_moyen_m, altitude_moyenne_m, taux_bati, mangrove_perdue_ha) "
+            "SELECT 'Manoka (île entière)', id, geom, 'arrondissement', 12000, 0.8, 2.0, 0.08, "
+            "120.0 FROM flood.arrondissement WHERE code = 'DLA6'"
+        )
+    )
     qid = _ids(c, "SELECT nom, id FROM flood.quartier")
 
     # --- Comptes d'exemple : inactifs et sans mot de passe utilisable ---------------------
@@ -167,8 +177,9 @@ def charger(c: Connection) -> None:
         wkt = ";".join(f"{x} {y} {r * facteur}" for x, y, r in centres)
         carte = c.execute(
             text(
-                "INSERT INTO flood.carte_inondation (evenement_id, methode, chemin_raster, geom, "
-                "confiance_moyenne, run_id) SELECT :ev, :m, :chemin, ST_Multi(ST_Union(ST_Buffer("
+                "INSERT INTO flood.carte_inondation (evenement_id, methode, date_observation, "
+                "chemin_raster, geom, confiance_moyenne, run_id) SELECT :ev, :m, :dobs, :chemin, "
+                "ST_Multi(ST_Union(ST_Buffer("
                 "ST_SetSRID(ST_MakePoint(split_part(t, ' ', 1)::float8, "
                 "split_part(t, ' ', 2)::float8), 4326), split_part(t, ' ', 3)::float8))), "
                 ":conf, :run FROM unnest(string_to_array(:taches, ';')) AS t RETURNING id"
@@ -177,6 +188,7 @@ def charger(c: Connection) -> None:
                 "ev": ev,
                 "m": methode,
                 "chemin": f"processed/exemple/carte_{methode}.tif",
+                "dobs": datetime(2026, 9, 13, 5, 5, tzinfo=UTC),
                 "taches": wkt,
                 "conf": confiance,
                 "run": run,
@@ -430,11 +442,18 @@ def charger_extreme_nord(c: Connection, src: dict[str, int], saisie: int, verif:
             "sha": _sha("exemple-logone"),
         },
     ).scalar_one()
-    for methode, largeur, confiance in (("FUSION", 0.030, 90), ("DSWX", 0.026, 93)):
+    # Septembre : pic, confirmé par DSWx. Octobre : décrue, vue par Sentinel-1 seul (confiance 60,
+    # comme constaté par la collecte à Yagoua).
+    for methode, largeur, confiance, dobs in (
+        ("FUSION", 0.030, 90, datetime(2024, 9, 20, 17, 20, tzinfo=UTC)),
+        ("DSWX", 0.026, 93, datetime(2024, 9, 20, 17, 20, tzinfo=UTC)),
+        ("LOG_RATIO", 0.018, 60, datetime(2024, 10, 14, 17, 20, tzinfo=UTC)),
+    ):
         carte = c.execute(
             text(
-                "INSERT INTO flood.carte_inondation (evenement_id, methode, chemin_raster, geom, "
-                "confiance_moyenne) VALUES (:ev, :m, :chemin, ST_Multi(ST_Union("
+                "INSERT INTO flood.carte_inondation (evenement_id, methode, date_observation, "
+                "chemin_raster, geom, confiance_moyenne) VALUES (:ev, :m, :dobs, :chemin, "
+                "ST_Multi(ST_Union("
                 "ST_Buffer(ST_GeomFromText(:logone, 4326), :l), "
                 "ST_Buffer(ST_SetSRID(ST_MakePoint(14.97, 10.80), 4326), :l * 2))), :conf) "
                 "RETURNING id"
@@ -442,6 +461,7 @@ def charger_extreme_nord(c: Connection, src: dict[str, int], saisie: int, verif:
             {
                 "ev": ev,
                 "m": methode,
+                "dobs": dobs,
                 "chemin": f"processed/exemple/logone_{methode}.tif",
                 "logone": LOGONE,
                 "l": largeur,
