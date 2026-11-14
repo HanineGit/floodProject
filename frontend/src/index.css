@@ -1,0 +1,34 @@
+@import "tailwindcss";
+
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap');
+
+@theme {
+  --color-brand-navy: #081F3A;
+  --color-brand-blue: #0F58B6;
+  --color-brand-blueHover: #0B4790;
+  --color-brand-softBlue: #E6EFFA;
+  --color-brand-activeBar: #7DBDFF;
+  --color-brand-line: #E2E7ED;
+  --color-brand-line2: #C9D2DC;
+  --color-brand-bg: #F4F6F9;
+  --color-brand-ink: #0F1E2E;
+  --color-brand-ink2: #3A4A5C;
+  --color-brand-ink3: #5E6E81;
+  --color-brand-ok: #2E7D68;
+  --color-brand-warn: #FBF8DC;
+  --color-brand-warnInk: #684510;
+  --color-brand-alertRed: #CB472F;
+  --color-brand-alertMid: #E3A63E;
+  --color-brand-alertLow: #CDDEE4;
+  --color-brand-radarWater: #2F86D6;
+  --font-barlow: "Barlow Semi Condensed", sans-serif;
+  --font-mono: "IBM Plex Mono", monospace;
+  --font-sans: "IBM Plex Sans", sans-serif;
+}
+
+body { color: #0F1E2E; -webkit-font-smoothing: antialiased; }
+
+.pattern-dots {
+  background-image: radial-gradient(#64748B 1.5px, transparent 1.5px);
+  background-size: 6px 6px;
+}
