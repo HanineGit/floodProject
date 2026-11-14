@@ -1,12 +1,11 @@
-import { Routes, Route } from 'react-router-dom'
+import { Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
 import Accueil from './pages/Accueil'
-import Quartiers from './pages/Quartiers'
+import Methode from './pages/Methode'
+import ObservationRadar from './pages/ObservationRadar'
 import Prevision from './pages/Prevision'
-
-const Placeholder = ({ title }: { title: string }) => (
-  <div className="p-12 text-xl text-slate-500">{title} — En construction</div>
-)
+import Projection2050 from './pages/Projection2050'
+import Quartiers from './pages/Quartiers'
 
 export default function App() {
   return (
@@ -15,8 +14,9 @@ export default function App() {
         <Route path="/" element={<Accueil />} />
         <Route path="/quartiers" element={<Quartiers />} />
         <Route path="/prevision" element={<Prevision />} />
-        <Route path="/projection" element={<Placeholder title="Projection 2050" />} />
-        <Route path="/radar" element={<Placeholder title="Observation radar" />} />
+        <Route path="/projection-2050" element={<Projection2050 />} />
+        <Route path="/observation-radar" element={<ObservationRadar />} />
+        <Route path="/methode" element={<Methode />} />
       </Route>
     </Routes>
   )

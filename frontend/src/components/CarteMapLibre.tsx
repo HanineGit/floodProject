@@ -1,87 +1,177 @@
 import { useEffect, useRef, useState } from 'react'
-import * as maplibregl from 'maplibre-gl'
+import {
+  Map as MapLibreMap,
+  NavigationControl,
+  ScaleControl,
+  type ExpressionSpecification,
+  type GeoJSONSource,
+  type MapLayerMouseEvent,
+} from 'maplibre-gl'
+import type { FeatureCollection } from 'geojson'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { QuartiersGeoJSON } from '../services/api'
 
 type Props = {
-  emprise: [number, number, number, number]
+  emprise: [number, number, number, number] // ouest, sud, est, nord
   quartiers?: QuartiersGeoJSON
+  /** 'score' : indice de vulnérabilité (bleu). 'niveau' : risque prévu (faible/modéré/élevé + motifs). */
+  mode?: 'score' | 'niveau'
   selectedId?: number | null
   onSelect?: (id: number) => void
+  /** Couche supplémentaire (ex. zones exposées en 2050). */
+  overlay?: FeatureCollection | null
+  overlayColor?: string
+  libelle?: string
 }
 
+// Fond de carte : OpenFreeMap (gratuit, sans clé). À autoriser dans la CSP.
 const STYLE = 'https://tiles.openfreemap.org/styles/positron'
+
+// Rampe bleue en 5 classes de 20 points (système de design)
+const SCORE_COULEURS = ['#E6EEF7', '#B7CCE4', '#7EA2CB', '#3E71AC', '#17457E']
+
+const COULEUR_SCORE: ExpressionSpecification = [
+  'case',
+  ['==', ['get', 'score_vulnerabilite'], null],
+  '#CBD5E1',
+  [
+    'step',
+    ['to-number', ['get', 'score_vulnerabilite']],
+    SCORE_COULEURS[0],
+    20,
+    SCORE_COULEURS[1],
+    40,
+    SCORE_COULEURS[2],
+    60,
+    SCORE_COULEURS[3],
+    80,
+    SCORE_COULEURS[4],
+  ],
+]
+
+const COULEUR_NIVEAU: ExpressionSpecification = [
+  'match',
+  ['get', 'niveau'],
+  'eleve',
+  '#B91C1C',
+  'modere',
+  '#D97706',
+  'faible',
+  '#E2E8F0',
+  '#CBD5E1',
+]
+
+/** Motifs générés en canvas : le niveau n'est jamais porté par la couleur seule. */
+function motif(type: 'modere' | 'eleve'): ImageData {
+  const t = 8
+  const c = document.createElement('canvas')
+  c.width = t
+  c.height = t
+  const ctx = c.getContext('2d')!
+  ctx.strokeStyle = type === 'eleve' ? 'rgba(0,0,0,0.55)' : 'rgba(255,255,255,0.7)'
+  ctx.lineWidth = type === 'eleve' ? 2.2 : 1.4
+  ctx.beginPath()
+  ctx.moveTo(0, t)
+  ctx.lineTo(t, 0)
+  ctx.moveTo(-1, 1)
+  ctx.lineTo(1, -1)
+  ctx.moveTo(t - 1, t + 1)
+  ctx.lineTo(t + 1, t - 1)
+  ctx.stroke()
+  return ctx.getImageData(0, 0, t, t)
+}
 
 export default function CarteMapLibre({
   emprise,
   quartiers,
+  mode = 'score',
   selectedId,
   onSelect,
+  overlay,
+  overlayColor = '#38BDF8',
+  libelle = 'Carte des quartiers',
 }: Props) {
   const conteneur = useRef<HTMLDivElement>(null)
-  const mapRef = useRef<maplibregl.Map | null>(null)
+  const mapRef = useRef<MapLibreMap | null>(null)
   const onSelectRef = useRef(onSelect)
+  const empriseInit = useRef(emprise)
   const [pret, setPret] = useState(false)
 
   useEffect(() => {
     onSelectRef.current = onSelect
   }, [onSelect])
 
-  // Création unique de la carte
+  // Création unique de la carte (détruite au démontage pour éviter les doublons)
   useEffect(() => {
     if (!conteneur.current) return
-    const map = new maplibregl.Map({
+    const map = new MapLibreMap({
       container: conteneur.current,
       style: STYLE,
-      bounds: emprise,
+      bounds: empriseInit.current,
       fitBoundsOptions: { padding: 20 },
     })
-    map.addControl(new maplibregl.NavigationControl(), 'top-right')
+    map.addControl(new NavigationControl({ showCompass: false }), 'top-left')
+    map.addControl(new ScaleControl({ unit: 'metric' }), 'bottom-left')
 
     map.on('load', () => {
-      map.addSource('quartiers', {
-        type: 'geojson',
-        data: { type: 'FeatureCollection', features: [] },
-      })
+      map.addImage('motif-modere', motif('modere'), { pixelRatio: 1 })
+      map.addImage('motif-eleve', motif('eleve'), { pixelRatio: 1 })
+
+      const vide: FeatureCollection = { type: 'FeatureCollection', features: [] }
+      map.addSource('quartiers', { type: 'geojson', data: vide, promoteId: 'id' })
+      map.addSource('overlay', { type: 'geojson', data: vide })
+
       map.addLayer({
         id: 'q-fill',
         type: 'fill',
         source: 'quartiers',
-        paint: {
-          'fill-color': [
-            'case',
-            ['==', ['get', 'score_vulnerabilite'], null],
-            '#cccccc',
-            [
-              'interpolate',
-              ['linear'],
-              ['get', 'score_vulnerabilite'],
-              0, '#E6EEF7',
-              25, '#B7CCE4',
-              50, '#7EA2CB',
-              75, '#3E71AC',
-              100, '#17457E',
-            ],
-          ],
-          'fill-opacity': 0.7,
-        },
+        paint: { 'fill-color': COULEUR_SCORE, 'fill-opacity': 0.72 },
+      })
+      map.addLayer({
+        id: 'q-motif-modere',
+        type: 'fill',
+        source: 'quartiers',
+        filter: ['==', ['get', 'niveau'], 'modere'],
+        layout: { visibility: 'none' },
+        paint: { 'fill-pattern': 'motif-modere' },
+      })
+      map.addLayer({
+        id: 'q-motif-eleve',
+        type: 'fill',
+        source: 'quartiers',
+        filter: ['==', ['get', 'niveau'], 'eleve'],
+        layout: { visibility: 'none' },
+        paint: { 'fill-pattern': 'motif-eleve' },
       })
       map.addLayer({
         id: 'q-line',
         type: 'line',
         source: 'quartiers',
-        paint: { 'line-color': '#ffffff', 'line-width': 1, 'line-opacity': 0.6 },
+        paint: { 'line-color': '#FFFFFF', 'line-width': 1.2, 'line-opacity': 0.9 },
       })
       map.addLayer({
         id: 'q-selected',
         type: 'line',
         source: 'quartiers',
         filter: ['==', ['get', 'id'], -1],
-        paint: { 'line-color': '#FF9900', 'line-width': 3 },
+        paint: { 'line-color': '#FF9900', 'line-width': 3.5 },
       })
-      map.on('click', 'q-fill', (e) => {
+      map.addLayer({
+        id: 'overlay-fill',
+        type: 'fill',
+        source: 'overlay',
+        paint: { 'fill-color': '#38BDF8', 'fill-opacity': 0.45 },
+      })
+      map.addLayer({
+        id: 'overlay-line',
+        type: 'line',
+        source: 'overlay',
+        paint: { 'line-color': '#38BDF8', 'line-width': 1.5 },
+      })
+
+      map.on('click', 'q-fill', (e: MapLayerMouseEvent) => {
         const id = e.features?.[0]?.properties?.id as number | undefined
-        if (id !== undefined) onSelectRef.current?.(id)
+        if (id !== undefined) onSelectRef.current?.(Number(id))
       })
       map.on('mouseenter', 'q-fill', () => {
         map.getCanvas().style.cursor = 'pointer'
@@ -98,55 +188,54 @@ export default function CarteMapLibre({
       mapRef.current = null
       setPret(false)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Mise à jour des données quand elles arrivent
+  // Données des quartiers
   useEffect(() => {
-    if (!pret || !mapRef.current || !quartiers) return
-    const src = mapRef.current.getSource('quartiers') as maplibregl.GeoJSONSource | undefined
-    src?.setData(quartiers as unknown as GeoJSON.FeatureCollection)
+    const map = mapRef.current
+    if (!pret || !map || !quartiers) return
+    const src = map.getSource('quartiers') as GeoJSONSource | undefined
+    src?.setData(quartiers as unknown as FeatureCollection)
   }, [pret, quartiers])
 
-  // Recentrage quand on change de zone
-  // Dans le useEffect de mise à jour des données :
-useEffect(() => {
-  if (!pret || !mapRef.current || !quartiers || quartiers.features.length === 0) return
-  const src = mapRef.current.getSource('quartiers') as maplibregl.GeoJSONSource | undefined
-  src?.setData(quartiers as unknown as GeoJSON.FeatureCollection)
-
-  // 🔥 NOUVEAU : On zoome sur les quartiers au lieu de l'emprise globale
-  const bounds = new maplibregl.LngLatBounds()
-  quartiers.features.forEach((f) => {
-    if (f.geometry.type === 'MultiPolygon') {
-      f.geometry.coordinates.forEach((poly) => {
-        poly.forEach((ring) => {
-          ring.forEach((coord) => bounds.extend(coord as [number, number]))
-        })
-      })
-    } else if (f.geometry.type === 'Polygon') {
-      f.geometry.coordinates.forEach((ring) => {
-        ring.forEach((coord) => bounds.extend(coord as [number, number]))
-      })
-    }
-  })
-  if (!bounds.isEmpty()) {
-    mapRef.current.fitBounds(bounds, { padding: 40, duration: 800 })
-  }
-}, [pret, quartiers])
-
-  // Surlignage du quartier sélectionné
+  // Couche supplémentaire
   useEffect(() => {
-    if (!pret || !mapRef.current) return
-    mapRef.current.setFilter('q-selected', ['==', ['get', 'id'], selectedId ?? -1])
+    const map = mapRef.current
+    if (!pret || !map) return
+    const src = map.getSource('overlay') as GeoJSONSource | undefined
+    src?.setData(overlay ?? { type: 'FeatureCollection', features: [] })
+    map.setPaintProperty('overlay-fill', 'fill-color', overlayColor)
+    map.setPaintProperty('overlay-line', 'line-color', overlayColor)
+  }, [pret, overlay, overlayColor])
+
+  // Mode d'affichage
+  useEffect(() => {
+    const map = mapRef.current
+    if (!pret || !map) return
+    map.setPaintProperty('q-fill', 'fill-color', mode === 'niveau' ? COULEUR_NIVEAU : COULEUR_SCORE)
+    const v = mode === 'niveau' ? 'visible' : 'none'
+    map.setLayoutProperty('q-motif-modere', 'visibility', v)
+    map.setLayoutProperty('q-motif-eleve', 'visibility', v)
+  }, [pret, mode])
+
+  // Recentrage quand la zone change
+  useEffect(() => {
+    mapRef.current?.fitBounds(emprise, { padding: 20, duration: 800 })
+  }, [emprise])
+
+  // Surlignage de la sélection
+  useEffect(() => {
+    const map = mapRef.current
+    if (!pret || !map) return
+    map.setFilter('q-selected', ['==', ['get', 'id'], selectedId ?? -1])
   }, [pret, selectedId])
 
   return (
     <div
       ref={conteneur}
       role="application"
-      aria-label="Carte des quartiers de Douala"
-      style={{ width: '100%', height: '100%', minHeight: 360 }}
+      aria-label={libelle}
+      className="h-full min-h-[300px] w-full"
     />
   )
 }

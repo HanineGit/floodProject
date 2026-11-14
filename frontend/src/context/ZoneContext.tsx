@@ -1,9 +1,4 @@
-/*
- * Copyright (c) - All Rights Reserved.
- * 
- * See the LICENSE file for more information.
- */
-
+/* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api, type Zone } from '../services/api'

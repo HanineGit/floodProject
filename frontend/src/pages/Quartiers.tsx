@@ -1,239 +1,310 @@
-import { useState, useMemo } from 'react'
-import { useZone } from '../context/ZoneContext'
-import { useQuartiers } from '../hooks/useApi'
+import { useMemo, useState } from 'react'
 import CarteMapLibre from '../components/CarteMapLibre'
 import Etat from '../components/Etat'
-import type { QuartierFeature } from '../services/api'
+import FicheQuartier from '../components/FicheQuartier'
+import Icone from '../components/Icone'
+import { useZone } from '../context/ZoneContext'
+import { usePrevisions, useQuartiers } from '../hooks/useApi'
+import { nombre } from '../lib/format'
+import type { QuartierProps } from '../services/api'
+
+type Cle = 'rang' | 'nom' | 'arrondissement' | 'score' | 'population'
+const PAR_PAGE = 15
 
 export default function Quartiers() {
   const { zone } = useZone()
-  const qQuartiers = useQuartiers()
-  const [selectedId, setSelectedId] = useState<number | null>(null)
+  const q = useQuartiers()
+  const prev = usePrevisions(24)
+  const [recherche, setRecherche] = useState('')
+  const [arr, setArr] = useState('Tous')
+  const [choisi, setChoisi] = useState<number | null>(null)
+  const [tri, setTri] = useState<{ cle: Cle; sens: 1 | -1 }>({ cle: 'rang', sens: 1 })
+  const [page, setPage] = useState(1)
 
-  const quartiersTries = useMemo<QuartierFeature[]>(() => {
-    if (!qQuartiers.data?.features) return []
-    return [...qQuartiers.data.features]
-      .filter((f) => f.properties.score_vulnerabilite !== null)
-      .sort(
-        (a, b) =>
-          (b.properties.score_vulnerabilite ?? 0) -
-          (a.properties.score_vulnerabilite ?? 0)
-      )
-  }, [qQuartiers.data])
+  // Classement par score décroissant : le rang est fixé sur la liste complète
+  const classes = useMemo(() => {
+    const feats = q.data?.features ?? []
+    return [...feats]
+      .sort((a, b) => (b.properties.score_vulnerabilite ?? -1) - (a.properties.score_vulnerabilite ?? -1))
+      .map((f, i) => ({ ...f.properties, rang: i + 1 }))
+  }, [q.data])
 
-  const selected = useMemo<QuartierFeature | null>(() => {
-    if (selectedId !== null) {
-      return qQuartiers.data?.features.find((f) => f.properties.id === selectedId) ?? null
-    }
-    return quartiersTries[0] ?? null
-  }, [selectedId, qQuartiers.data, quartiersTries])
+  const arrondissements = useMemo(
+    () => Array.from(new Set(classes.map((c) => c.arrondissement))).sort(),
+    [classes],
+  )
+
+  const filtres = useMemo(() => {
+    const t = recherche.trim().toLowerCase()
+    const liste = classes.filter(
+      (c) => (arr === 'Tous' || c.arrondissement === arr) && (t === '' || c.nom.toLowerCase().includes(t)),
+    )
+    const val = (c: QuartierProps & { rang: number }) =>
+      tri.cle === 'score'
+        ? (c.score_vulnerabilite ?? -1)
+        : tri.cle === 'population'
+          ? (c.population ?? -1)
+          : tri.cle === 'rang'
+            ? c.rang
+            : tri.cle === 'nom'
+              ? c.nom
+              : c.arrondissement
+    return [...liste].sort((a, b) => {
+      const va = val(a)
+      const vb = val(b)
+      return (typeof va === 'string' ? va.localeCompare(vb as string, 'fr') : (va as number) - (vb as number)) * tri.sens
+    })
+  }, [classes, recherche, arr, tri])
+
+  const geoFiltre = useMemo(() => {
+    if (!q.data) return undefined
+    const ids = new Set(filtres.map((f) => f.id))
+    return { ...q.data, features: q.data.features.filter((f) => ids.has(f.properties.id)) }
+  }, [q.data, filtres])
+
+  const idEffectif = choisi ?? classes[0]?.id ?? null
+  const rangChoisi = classes.find((c) => c.id === idEffectif)?.rang
+  const nbPages = Math.max(1, Math.ceil(filtres.length / PAR_PAGE))
+  const pageCourante = Math.min(page, nbPages)
+  const visibles = filtres.slice((pageCourante - 1) * PAR_PAGE, pageCourante * PAR_PAGE)
+
+  function trier(cle: Cle) {
+    setTri((t) => (t.cle === cle ? { cle, sens: t.sens === 1 ? -1 : 1 } : { cle, sens: cle === 'score' || cle === 'population' ? -1 : 1 }))
+    setPage(1)
+  }
+
+  function exporterCsv() {
+    const lignes = [
+      'rang,quartier,arrondissement,score_vulnerabilite,population',
+      ...filtres.map((c) =>
+        [c.rang, `"${c.nom.replace(/"/g, '""')}"`, `"${c.arrondissement}"`, c.score_vulnerabilite ?? '', c.population ?? ''].join(','),
+      ),
+      '# Source : floodProject, contours OpenStreetMap (ODbL), population WorldPop (CC BY 4.0)',
+    ]
+    const url = URL.createObjectURL(new Blob([lignes.join('\n')], { type: 'text/csv;charset=utf-8' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `quartiers_${zone?.code ?? 'zone'}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  const entete = (cle: Cle, label: string, droite = false) => (
+    <th
+      scope="col"
+      aria-sort={tri.cle === cle ? (tri.sens === 1 ? 'ascending' : 'descending') : 'none'}
+      className={`px-3 py-2.5 ${droite ? 'text-right' : ''}`}
+    >
+      <button type="button" onClick={() => trier(cle)} className="font-semibold hover:text-brand-ink">
+        {label} {tri.cle === cle ? (tri.sens === 1 ? '↑' : '↓') : ''}
+      </button>
+    </th>
+  )
 
   return (
-    <div className="space-y-6">
-      {/* Titre */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+    <div className="space-y-6 p-4 sm:p-6">
+      <section className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div>
-          <span className="text-[11px] font-bold text-[#0F58B6] uppercase tracking-wider">
-            {zone?.nom ?? 'Douala'} · Exposition aux inondations
+          <span className="text-[11px] font-bold text-brand-blue">
+            {zone?.nom ?? 'Zone'} · Exposition aux inondations
           </span>
-          <h1 className="text-2xl font-bold tracking-tight mt-0.5">Quartiers</h1>
-          <p className="text-xs text-[#5E6E81] max-w-3xl mt-1">
-            Le score (0 à 100) est la probabilité, apprise sur les épisodes documentés, qu'un quartier soit touché lors d'un épisode de fortes pluies.
+          <h1 className="mt-0.5 font-barlow text-2xl font-bold tracking-tight text-brand-ink">Quartiers</h1>
+          <p className="mt-1 max-w-3xl text-xs leading-relaxed text-brand-ink3">
+            Le score (0 à 100) combine la fréquence d’inondation observée, la hauteur au-dessus du réseau
+            hydrographique, la population, la perte de mangrove et la part de surface bâtie.
           </p>
         </div>
         <div className="flex items-end gap-3">
           <div>
-            <label className="block text-[10px] font-semibold text-slate-500 uppercase mb-1">
+            <label htmlFor="recherche" className="mb-1 block text-[11px] font-semibold text-slate-500">
               Rechercher un quartier
             </label>
             <input
-              className="w-56 text-xs py-1.5 px-3 border border-slate-300 rounded bg-white"
+              id="recherche"
+              type="search"
+              value={recherche}
+              onChange={(e) => {
+                setRecherche(e.target.value)
+                setPage(1)
+              }}
               placeholder="Nom du quartier"
-              type="text"
+              className="w-56 rounded border border-slate-300 bg-white px-3 py-1.5 text-xs placeholder-slate-400"
             />
           </div>
-        </div>
-      </div>
-
-      {/* Carte + Fiche */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-7 bg-white rounded-md border border-[#E2E7ED] p-4 flex flex-col">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-            <h2 className="text-xs font-bold uppercase tracking-wider">Carte des scores</h2>
-            <span className="text-[11px] text-slate-400">
-              Cliquer sur un quartier pour afficher sa fiche
-            </span>
-          </div>
-          <div className="relative w-full h-[420px] mt-3 rounded overflow-hidden border border-slate-200">
-            <Etat query={qQuartiers} vide={(d) => d.features.length === 0}>
-              {() =>
-                zone && (
-                  <CarteMapLibre
-                    emprise={zone.emprise}
-                    quartiers={qQuartiers.data}
-                    selectedId={selectedId}
-                    onSelect={setSelectedId}
-                  />
-                )
-              }
-            </Etat>
-            <div className="absolute bottom-1 right-2 text-[9px] text-slate-600 bg-white/80 px-1.5 py-0.5 rounded pointer-events-none">
-              © OpenStreetMap · OpenFreeMap
-            </div>
-          </div>
-          <div className="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
-            <span className="font-mono text-[10px]">0</span>
-            <div className="h-2.5 w-32 rounded-sm bg-gradient-to-r from-[#E6EEF7] via-[#7EA2CB] to-[#17457E] border border-slate-300"></div>
-            <span className="font-mono text-[10px]">100</span>
-            <span className="ml-1 text-slate-600">Classes de 20 points</span>
-          </div>
-        </div>
-
-        {/* Fiche quartier */}
-        <div className="lg:col-span-5 bg-white rounded-md border border-[#E2E7ED] p-5 flex flex-col">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-            <h2 className="text-xs font-bold uppercase tracking-wider">Fiche du quartier</h2>
-            {selected && (
-              <div className="text-xs font-mono text-slate-500">
-                Rang{' '}
-                <span className="font-bold text-[#0F1E2E]">
-                  {quartiersTries.findIndex((q) => q.properties.id === selected.properties.id) + 1}
-                </span>{' '}
-                / {quartiersTries.length}
-              </div>
-            )}
-          </div>
-
-          {selected ? (
-            <>
-              <div className="flex items-center gap-4 mt-4">
-                <div className="relative w-20 h-20 flex-shrink-0 flex items-center justify-center">
-                  <svg className="w-20 h-20 -rotate-90" viewBox="0 0 36 36">
-                    <path
-                      className="text-slate-100"
-                      d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="3.5"
-                    />
-                    <path
-                      className="text-[#0F58B6]"
-                      d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeDasharray={`${selected.properties.score_vulnerabilite ?? 0}, 100`}
-                      strokeLinecap="round"
-                      strokeWidth="3.5"
-                    />
-                  </svg>
-                  <span className="absolute text-2xl font-bold">
-                    {Math.round(selected.properties.score_vulnerabilite ?? 0)}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-[11px] text-slate-500 block">
-                    {selected.properties.arrondissement}
-                  </span>
-                  <h3 className="text-xl font-bold tracking-tight">{selected.properties.nom}</h3>
-                  <span className="text-[10px] font-semibold text-[#3A4A5C] uppercase tracking-wider">
-                    Score d'exposition
-                  </span>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5 mt-4">
-                <div className="p-2.5 bg-[#F8FAFC] border border-slate-200 rounded">
-                  <div className="text-sm font-bold">
-                    {selected.properties.population?.toLocaleString('fr-FR') ?? '—'}
-                  </div>
-                  <div className="text-[10px] text-slate-500">habitants</div>
-                </div>
-                <div className="p-2.5 bg-[#F8FAFC] border border-slate-200 rounded">
-                  <div className="text-sm font-bold">
-                    {selected.properties.methode_contour === 'voronoi' ? 'Voronoï' : 'Saisie'}
-                  </div>
-                  <div className="text-[10px] text-slate-500">contour</div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5 mt-4 pt-3 border-t border-slate-100">
-                <button className="py-2 bg-[#0F58B6] text-white rounded text-xs font-semibold">
-                  Prévision du quartier
-                </button>
-                <button className="py-2 bg-white border border-slate-300 rounded text-xs font-semibold">
-                  Projection 2050
-                </button>
-              </div>
-            </>
-          ) : (
-            <p className="text-sm text-slate-500 py-8 text-center">
-              Cliquez sur un quartier de la carte pour afficher sa fiche.
-            </p>
-          )}
-        </div>
-      </section>
-
-      {/* Tableau */}
-      <section className="bg-white rounded-md border border-[#E2E7ED] p-5">
-        <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-          // Remplace :
-<h2 className="text-base font-bold tracking-tight">
-  Classement des {quartiersTries.length} quartiers
-</h2>
-
-// Par :
-<h2 className="text-base font-bold tracking-tight">
-  Classement des quartiers
-</h2>
-          <span className="text-xs text-slate-400">{quartiersTries.length} quartiers</span>
-        </div>
-        <div className="overflow-x-auto mt-2">
-          <table className="w-full text-left text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 text-[10.5px] uppercase tracking-wider text-slate-500 font-semibold">
-                <th className="py-2.5 px-3">Rang</th>
-                <th className="py-2.5 px-3">Quartier</th>
-                <th className="py-2.5 px-3">Arrondissement</th>
-                <th className="py-2.5 px-3 w-48">Score</th>
-                <th className="py-2.5 px-3 text-right">Population</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {quartiersTries.map((d, i) => (
-                <tr
-                  key={d.properties.id}
-                  onClick={() => setSelectedId(d.properties.id)}
-                  className={`cursor-pointer ${
-                    selected?.properties.id === d.properties.id
-                      ? 'bg-[#EBF3FB] border-l-4 border-[#0F58B6] font-semibold'
-                      : 'hover:bg-slate-50'
-                  }`}
-                >
-                  <td className="py-2.5 px-3 text-slate-500 font-mono">{i + 1}</td>
-                  <td className="py-2.5 px-3 font-medium text-[#0F1E2E]">{d.properties.nom}</td>
-                  <td className="py-2.5 px-3 text-slate-600">{d.properties.arrondissement}</td>
-                  <td className="py-2.5 px-3">
-                    <div className="flex items-center gap-2">
-                      <div className="w-24 bg-slate-100 rounded h-2 overflow-hidden">
-                        <div
-                          className="bg-[#0F58B6] h-full"
-                          style={{ width: `${d.properties.score_vulnerabilite ?? 0}%` }}
-                        ></div>
-                      </div>
-                      <span className="font-mono text-[11px] text-slate-700 font-semibold">
-                        {(d.properties.score_vulnerabilite ?? 0).toFixed(1).replace('.', ',')}
-                      </span>
-                    </div>
-                  </td>
-                  <td className="py-2.5 px-3 text-right text-slate-600 font-mono">
-                    {d.properties.population?.toLocaleString('fr-FR') ?? '—'}
-                  </td>
-                </tr>
+          <div>
+            <label htmlFor="arr" className="mb-1 block text-[11px] font-semibold text-slate-500">
+              Arrondissement
+            </label>
+            <select
+              id="arr"
+              value={arr}
+              onChange={(e) => {
+                setArr(e.target.value)
+                setPage(1)
+              }}
+              className="w-44 rounded border border-slate-300 bg-white px-3 py-1.5 pr-8 text-xs text-slate-700"
+            >
+              <option value="Tous">Tous</option>
+              {arrondissements.map((a) => (
+                <option key={a} value={a}>
+                  {a}
+                </option>
               ))}
-            </tbody>
-          </table>
+            </select>
+          </div>
         </div>
       </section>
+
+      <Etat query={q} vide={(d) => d.features.length === 0}>
+        {() => (
+          <>
+            <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+              <div className="flex flex-col rounded-md border border-brand-line bg-white p-4 shadow-sm lg:col-span-7">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                  <h2 className="text-xs font-bold tracking-wider text-brand-ink">Carte des scores</h2>
+                  <span className="text-[11px] text-slate-500">Cliquer sur un quartier pour afficher sa fiche</span>
+                </div>
+                <div className="relative mt-3 h-[400px] overflow-hidden rounded border border-slate-200">
+                  {zone && (
+                    <CarteMapLibre
+                      emprise={zone.emprise}
+                      quartiers={geoFiltre}
+                      selectedId={idEffectif}
+                      onSelect={setChoisi}
+                    />
+                  )}
+                </div>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-[11px] text-slate-500">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-[10px]">0</span>
+                    <div
+                      className="h-2.5 w-32 rounded-sm border border-slate-300 bg-gradient-to-r from-score-c1 via-score-c3 to-score-c5"
+                      aria-hidden="true"
+                    />
+                    <span className="font-mono text-[10px]">100</span>
+                    <span className="ml-1 text-[10px] text-slate-600">Classes de 20 points</span>
+                  </div>
+                  <span className="text-[11px] text-slate-500">
+                    Contours approchés (Voronoï) à partir d’OpenStreetMap
+                  </span>
+                </div>
+              </div>
+
+              <div className="rounded-md border border-brand-line bg-white p-5 shadow-sm lg:col-span-5">
+                <FicheQuartier id={idEffectif} rang={rangChoisi} total={classes.length} />
+              </div>
+            </section>
+
+            <section className="rounded-md border border-brand-line bg-white p-5 shadow-sm">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+                <h2 className="font-barlow text-base font-bold tracking-tight text-brand-ink">
+                  Classement des {classes.length} quartiers
+                </h2>
+                <div className="flex items-center gap-3">
+                  <span className="text-xs text-slate-500">{filtres.length} affichés</span>
+                  <button
+                    type="button"
+                    onClick={exporterCsv}
+                    className="flex items-center gap-1.5 rounded border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  >
+                    <Icone nom="telecharger" className="h-3.5 w-3.5 text-slate-500" epaisseur={2} />
+                    CSV
+                  </button>
+                </div>
+              </div>
+
+              <div className="custom-scrollbar mt-2 overflow-x-auto">
+                <table className="w-full border-collapse text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-slate-200 text-[11px] text-slate-500">
+                      {entete('rang', 'Rang')}
+                      {entete('nom', 'Quartier')}
+                      {entete('arrondissement', 'Arrondissement')}
+                      {entete('score', 'Score')}
+                      {entete('population', 'Population', true)}
+                    </tr>
+                  </thead>
+                  <tbody className="font-mono-val divide-y divide-slate-100">
+                    {visibles.map((c) => (
+                      <tr
+                        key={c.id}
+                        onClick={() => setChoisi(c.id)}
+                        className={`cursor-pointer hover:bg-slate-50 ${c.id === idEffectif ? 'bg-brand-softBlue' : ''}`}
+                      >
+                        <td className="px-3 py-2.5">{c.rang}</td>
+                        <td className="px-3 py-2.5 font-sans font-semibold text-brand-ink">
+                          <button type="button" onClick={() => setChoisi(c.id)} className="text-left hover:underline">
+                            {c.nom}
+                          </button>
+                        </td>
+                        <td className="px-3 py-2.5 font-sans text-slate-600">{c.arrondissement}</td>
+                        <td className="w-48 px-3 py-2.5">
+                          <div className="flex items-center gap-2">
+                            <div className="h-2 w-24 overflow-hidden rounded-sm bg-slate-100">
+                              <div
+                                className="h-full bg-brand-blue"
+                                style={{ width: `${Math.min(100, c.score_vulnerabilite ?? 0)}%` }}
+                              />
+                            </div>
+                            <span>{nombre(c.score_vulnerabilite, 1)}</span>
+                          </div>
+                        </td>
+                        <td className="px-3 py-2.5 text-right">{nombre(c.population)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="mt-4 flex flex-col items-center justify-between gap-3 border-t border-slate-100 pt-3 text-xs text-slate-500 sm:flex-row">
+                <div>
+                  {filtres.length === 0
+                    ? '0 résultat'
+                    : `${(pageCourante - 1) * PAR_PAGE + 1}–${Math.min(pageCourante * PAR_PAGE, filtres.length)} sur ${filtres.length}`}
+                </div>
+                <div className="flex items-center gap-1">
+                  {Array.from({ length: nbPages }, (_, i) => i + 1).map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      onClick={() => setPage(n)}
+                      aria-current={n === pageCourante ? 'page' : undefined}
+                      className={`flex h-7 w-7 items-center justify-center rounded font-medium ${
+                        n === pageCourante ? 'bg-brand-navy text-white' : 'text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      {n}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            <section className="rounded-md border border-brand-line bg-white p-5 shadow-sm">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h2 className="text-xs font-bold tracking-wider text-brand-ink">Modèle et limites</h2>
+                {prev.data && (
+                  <span className="rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                    Actif · {prev.data.modele.nom} {prev.data.modele.version}
+                  </span>
+                )}
+              </div>
+              <ul className="mt-4 space-y-2 text-xs text-slate-600">
+                <li>Limites de quartier approchées (polygones de Voronoï à partir d’OpenStreetMap).</li>
+                <li>
+                  <strong className="text-brand-ink">Score élevé = exposition, pas certitude.</strong>
+                </li>
+                <li>Épisodes connus par la presse, les rapports OCHA et les observations radar.</li>
+              </ul>
+            </section>
+          </>
+        )}
+      </Etat>
+
+      <p className="border-t border-slate-200 pt-2 text-[11px] text-slate-500">
+        Sources : OpenStreetMap (ODbL), WorldPop (CC BY 4.0), Copernicus DEM GLO-30, HAND GLO-30 (ASF),
+        ESA WorldCover (CC BY 4.0), Global Mangrove Watch (CC BY 4.0), références d’impact.
+      </p>
     </div>
   )
 }

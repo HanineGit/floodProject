@@ -1,15 +1,13 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-import tailwindcss from '@tailwindcss/vite'
 
+// Le proxy évite tout problème de CORS : le navigateur appelle /api/v1/...
+// et Vite redirige vers nginx (conteneur "web") sur http://localhost.
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react()],
   server: {
     proxy: {
-      '/api': {
-        target: 'http://localhost',
-        changeOrigin: true,
-      },
+      '/api': 'http://localhost',
     },
   },
 })
