@@ -93,6 +93,27 @@ Code : `app/securite/` (mots de passe, jetons, dépendances, audit), `app/router
 
 Création des comptes : `python -m app.outils.creer_utilisateur` (mot de passe saisi masqué, deux fois).
 
+## Chargeurs (étape 10)
+
+Code : `app/chargeurs/` ; service Compose `charger` (rôle `flood_pipeline`, `data/` en lecture
+seule, sans internet). Aucune dépendance géospatiale lourde : PostGIS lit le GeoJSON
+(`ST_GeomFromGeoJSON`), la bibliothèque standard lit les CSV.
+
+| Garantie | Mise en œuvre (`commun.py`) |
+|---|---|
+| Tout ou rien | une transaction par chargement |
+| Idempotence | mise à jour sur clé naturelle (`ON CONFLICT`), jamais de doublon |
+| Traçabilité | ligne `pipeline_run` (chemin, SHA-256, compteurs, avertissements, durée, erreur) écrite dans une **connexion séparée** : les échecs restent enregistrés |
+| Contrôles | FeatureCollection, EPSG:4326 (coordonnées projetées détectées), polygones valides (`ST_IsValid` + raison), zone d'étude, propriétés obligatoires, doublons, plages de valeurs ; erreur désignant fichier et entité |
+| Vérification | `--verifier` : tous les contrôles, aucune écriture |
+
+**Référentiel OSM** (`referentiel.py`) : zone déduite de la position de chaque arrondissement ;
+arrondissement sans quartier → unité « arrondissement entier » (Manoka) ; quartiers absents du
+fichier signalés mais jamais supprimés (ils peuvent porter statistiques et prévisions).
+
+Les références d'impact ne passent pas par un chargeur : `flood_pipeline` n'a volontairement pas
+le droit d'y écrire (empoisonnement des données, section 12.5).
+
 ## Zones d'étude (décision du 13/11)
 
 Le radar ne capte pas les crues éclair urbaines de Douala : l'eau s'évacue avant le passage du
@@ -220,6 +241,7 @@ api/tests/
   test_securite_unitaire.py                              mots de passe, JWT (expiré, falsifié, « alg: none »)
   integration/test_api_publique.py                       les 19 routes sur le jeu d'exemple (2 zones)
   integration/test_auth_admin.py                         authentification, rôles, administration, scénarios d'attaque
+  integration/test_chargeurs.py                          socle des chargeurs et référentiel OSM (fichiers non conformes)
 ```
 
 - Tests unitaires, en local (Python 3.12) :
@@ -238,4 +260,4 @@ api/tests/
   commande, `pip-audit` sur `requirements.txt`, gitleaks sur tout l'historique
   (exceptions documentées dans `.gitleaks.toml`).
 
-État au 14/11, 13 h 30 : **112 tests passent**, configuration nginx testée devant l'API (routage, limitation de débit, en-têtes, gzip, 304), ruff (avec les règles de sécurité Bandit) et mypy en mode strict sans erreur.
+État au 14/11, 14 h 30 : **123 tests passent**, configuration nginx testée devant l'API (routage, limitation de débit, en-têtes, gzip, 304), ruff (avec les règles de sécurité Bandit) et mypy en mode strict sans erreur.

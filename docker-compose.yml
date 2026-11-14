@@ -89,6 +89,21 @@ services:
       - ./data:/data
     networks: [internal, egress]
 
+  # Chargement en base des fichiers de l'équipe (étape 10), rôle flood_pipeline :
+  #   docker compose run --rm charger referentiel /data/interim/D10 [--verifier]
+  charger:
+    build: ./api
+    profiles: ["outils"]
+    entrypoint: ["python", "-m", "app.chargeurs"]
+    environment:
+      PIPELINE_DATABASE_URL: postgresql+psycopg://flood_pipeline:${FLOOD_PIPELINE_PASSWORD:?}@db:5432/flood
+      GIT_COMMIT: ${GIT_COMMIT:-}
+    volumes:
+      - ./data:/data:ro               # lecture seule : un chargeur ne modifie jamais les fichiers
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [internal]              # aucun accès à internet
+
   # --- Tests : base jetable en mémoire, jamais la base de développement ---------------------
   #   docker compose --profile tests run --rm tests
   db_test:

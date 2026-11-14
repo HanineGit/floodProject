@@ -97,6 +97,29 @@ export default {
 Dans le code, appeler des chemins relatifs : `fetch("/api/v1/zones")`.
 En production, `npm run build` produit `frontend/dist/`, servi directement par nginx.
 
+## Charger les données de l'équipe
+
+Les fichiers sont rangés dans `data/` selon [`docs/backend/CONTRAT_DONNEES.md`](docs/backend/CONTRAT_DONNEES.md).
+
+```bash
+# 1. Contrôler sans rien écrire
+docker compose run --rm charger referentiel /data/interim/D10 --verifier
+# 2. Charger
+docker compose run --rm charger referentiel /data/interim/D10
+```
+
+Un chargement est **tout ou rien** : à la moindre erreur, rien n'est écrit et le message indique
+le fichier et l'entité en cause. Relancer le même chargement met à jour sans dupliquer. Chaque
+exécution (succès ou échec) est visible dans `GET /api/v1/admin/pipeline/runs`.
+
+| Type | Chemin | Statut |
+|---|---|---|
+| `referentiel` | `/data/interim/D10` (arrondissements et quartiers OSM) | disponible |
+| épisodes, indicateurs, prévisions, projections | voir le contrat de données | à l'arrivée des fichiers |
+
+Les **références d'impact** (OCHA, presse) ne se chargent pas par fichier : elles sont saisies
+via l'API d'administration, puis vérifiées par une seconde personne (section 12.5).
+
 ## Lancer les tests
 
 ```bash

@@ -7,7 +7,12 @@
 Règles communes : EPSG:4326, dates en UTC au format ISO 8601, UTF-8, nommage de la section 6.1.
 Dépôt sur le Drive partagé, **jamais dans Git**.
 
-## Collecte (OpenStreetMap) → `data/interim/D10/`
+## Collecte (OpenStreetMap) → `data/interim/D10/` — chargeur `referentiel` disponible
+
+La zone (DLA ou EXN) est déduite de la position : inutile de l'indiquer. Un arrondissement sans
+aucun quartier reçoit automatiquement une unité « arrondissement entier ». Tester avant de
+livrer : `docker compose run --rm charger referentiel /data/interim/D10 --verifier`.
+
 - `arrondissements.geojson` : `code`, `nom`, géométrie (Multi)Polygon
 - `quartiers.geojson` : `nom`, `arrondissement_code`, `methode_contour` (`voronoi` ou `saisie_manuelle`), géométrie (Multi)Polygon
 

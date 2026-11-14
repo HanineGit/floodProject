@@ -1,7 +1,7 @@
 # Backend - Avancement, reste à faire, décisions
 
 Document de pilotage du backend : à mettre à jour à chaque étape.
-Dernière mise à jour : **14/11/2026, 14 h**.
+Dernière mise à jour : **14/11/2026, 14 h 30**.
 
 ## ✅ Fait
 
@@ -16,6 +16,7 @@ Dernière mise à jour : **14/11/2026, 14 h**.
 | 2. Authentification et administration | Argon2id + politique de mot de passe, JWT 15 min, rafraîchissement par cookie avec rotation et détection de réutilisation, verrouillage, rôles relus en base, 8 routes d'administration, contrôle à deux personnes, audit, commande de création de compte, migration 0005 ; limite publique nginx ramenée à 60/min (CDC 12.7) ; 108 tests | `feat(auth): …` |
 | Remarques collecte | migration 0006 : `date_observation` des cartes (pic de crue par défaut, observations datées dans la fiche), unité « Manoka (île entière) » ; jeu d'exemple enrichi (octobre à confiance 60, Douala VI) ; 112 tests | `feat(db): cartes datées…` |
 | 5. Tests et CI | `docker compose --profile tests run --rm tests` (base jetable), GitHub Actions (tests, pip-audit, gitleaks), `docs/FUSION.md` (procédure de fusion), badge CI | `ci: …` |
+| 3. Socle des chargeurs | `app/chargeurs/` (transaction, idempotence, `pipeline_run` séparé, contrôles, `--verifier`), service Compose `charger`, chargeur du référentiel OSM (zone déduite, unité « arrondissement entier »), 123 tests | `feat(chargeurs): …` |
 
 ## 🔜 Reste à faire
 
@@ -23,14 +24,11 @@ Dernière mise à jour : **14/11/2026, 14 h**.
 - [ ] Ajuster la CSP au fournisseur de fond de carte choisi par R5 (ou fond hors ligne servi par nginx)
 - [ ] Répétition complète de la démo avec le frontend : aucune erreur 429
 
-### Lot 3. Chargeurs ETL (étape 10)
-- [ ] Chargeur référentiel : créer l'unité « île entière » pour tout arrondissement sans point de quartier (Manoka)
-- [ ] Lire `evenement.json` (zone, dates, validation) fourni par la collecte, en priorité sur toute déduction
-- [ ] Chargeur référentiel : arrondissements et quartiers (OSM)
-- [ ] Chargeur épisode : emprises, rasters, images, acquisitions, puis calcul des statistiques
+### Lot 3. Chargeurs ETL (étape 10) - à l'arrivée des fichiers
+- [ ] Valider le chargeur `referentiel` sur les vrais GeoJSON de la collecte (`--verifier` d'abord)
+- [ ] Chargeur épisode (lire `evenement.json` en priorité) : emprises, rasters, images, acquisitions, puis calcul des statistiques
 - [ ] Chargeurs R3 : indicateurs, vulnérabilité, modèle, prévisions, fenêtres, projections
-- [ ] Chargeur références D14
-- [ ] Chaque chargement : transaction, idempotent, tracé dans `pipeline_run`
+- [ ] Références D14 : saisie via l'API d'administration par R1, puis vérification (pas de chargeur : décision du 14/11)
 
 ### Lot 5. Industrialisation - reste
 - [ ] **Fusionner `feature/socle-backend` dans `main`** (voir `docs/FUSION.md`), puis les autres branches
@@ -53,6 +51,7 @@ Dernière mise à jour : **14/11/2026, 14 h**.
 | 14/11 | Confiance de 60 à Yagoua (octobre) présentée telle quelle | détection Sentinel-1 seule, non confirmée par DSWx ce jour-là : on l'affiche honnêtement |
 | 14/11 | Limite publique nginx : 60 requêtes/min | conformité à la section 12.7 du CDC (120 auparavant, par erreur) |
 | 14/11 | Le déclenchement d'une étape crée une demande `en_attente` ; l'API n'exécute rien | l'API n'a ni internet ni accès aux conteneurs : séparation des privilèges |
+| 14/11 | Les références d'impact sont saisies via l'API, pas chargées par fichier | `flood_pipeline` n'a pas le droit d'y écrire ; contrôle à deux personnes conservé |
 | 14/11 | **Démo en local, pas de déploiement** : HTTPS/HSTS et pre-commit abandonnés ; rafale nginx portée à 60 | décision d'équipe ; en local tout le navigateur partage une adresse IP |
 
 ## ❓ Questions ouvertes
