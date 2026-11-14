@@ -1,0 +1,1 @@
+{"type": "FeatureCollection", "features": [{"type": "Feature", "geometry": {"type": "Polygon", "coordinates": [[[9.66, 4.07], [9.664, 4.07], [9.664, 4.074], [9.66, 4.074], [9.66, 4.07]]]}, "properties": {"montee_mer_m": 0.06, "niveau_eau_m": 1.24, "surface_ha": 19.6, "population": 120}}]}

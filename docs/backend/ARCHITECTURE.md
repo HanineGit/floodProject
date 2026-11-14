@@ -124,8 +124,12 @@ restent inaccessibles.
 chargé devient l'actif de sa zone pour son usage ; les anciens sont désactivés, jamais supprimés
 (les prévisions passées restent rattachées à leur modèle pour le rejeu).
 
-Les références d'impact ne passent pas par un chargeur : `flood_pipeline` n'a volontairement pas
-le droit d'y écrire (empoisonnement des données, section 12.5).
+**Références d'impact** (`references.py`) : `flood_pipeline` n'a toujours **aucun droit
+d'écriture** sur `reference_impact`. Le chargeur passe par la fonction `importer_reference()`
+(migration 0010, `SECURITY DEFINER`, exécutable par `flood_pipeline` seul) : elle n'ajoute que
+des références « à vérifier » au nom d'un compte technique inactif, ne renseigne jamais
+`verifie_par` et ne modifie jamais une référence vérifiée. Le contrôle à deux personnes reste
+entier (empoisonnement des données, section 12.5).
 
 ## Zones d'étude (décision du 13/11)
 
@@ -275,4 +279,4 @@ api/tests/
   commande, `pip-audit` sur `requirements.txt`, gitleaks sur tout l'historique
   (exceptions documentées dans `.gitleaks.toml`).
 
-État au 14/11, 21 h 30 : **178 tests passent**, configuration nginx testée devant l'API (routage, limitation de débit, en-têtes, gzip, 304), ruff (avec les règles de sécurité Bandit) et mypy en mode strict sans erreur.
+État au 14/11, 22 h : **200 tests passent**, configuration nginx testée devant l'API (routage, limitation de débit, en-têtes, gzip, 304), ruff (avec les règles de sécurité Bandit) et mypy en mode strict sans erreur.

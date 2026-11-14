@@ -118,10 +118,13 @@ exécution (succès ou échec) est visible dans `GET /api/v1/admin/pipeline/runs
 | `evenements` | `/data/processed/evenements` (tous) ou `/data/processed/evenements/20241018` | disponible ; épisodes créés en brouillon, à publier dans l'administration |
 | `vulnerabilite` | `/data/processed` (indicateurs, `vulnerabilite_{version}.csv`, `modele.json`) | disponible |
 | `previsions` | `/data/processed` (`previsions_*.csv` le plus récent, `modele_prevision.json`, `fenetres_critiques.csv`) | disponible |
-| projections, références, pluie | voir le contrat de données | en cours |
+| `projections` | `/data/processed/projections` (30 couches, `quartiers_exposes.csv`, `resume.json`) | disponible |
+| `references` | `/data/processed` (`references_impact.csv`) | disponible ; références « à vérifier » |
+| `pluie` | `/data/processed` (`pluie_journaliere.csv`) | disponible |
 
-Ordre de chargement : `referentiel`, puis `evenements`, `vulnerabilite`, `previsions` (les
-quartiers doivent exister avant leurs scores et prévisions).
+Ordre de chargement : `referentiel`, puis `evenements`, `vulnerabilite`, `previsions`,
+`projections`, `references`, `pluie` (les quartiers et épisodes doivent exister avant ce qui
+s'y rattache). Chaque commande accepte `--verifier`.
 
 Les **références d'impact** (OCHA, presse) ne se chargent pas par fichier : elles sont saisies
 via l'API d'administration, puis vérifiées par une seconde personne (section 12.5).

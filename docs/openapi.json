@@ -686,6 +686,87 @@
         }
       }
     },
+    "/api/v1/pluie/zone": {
+      "get": {
+        "tags": [
+          "Analyses"
+        ],
+        "summary": "Pluie Zone",
+        "description": "Pluie journalière de la ville et jours d'inondation documentés (graphique F-10).",
+        "operationId": "pluie_zone_api_v1_pluie_zone_get",
+        "parameters": [
+          {
+            "name": "zone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$",
+              "description": "Code de zone (DLA, EXN). Voir GET /zones",
+              "default": "DLA",
+              "title": "Zone"
+            },
+            "description": "Code de zone (DLA, EXN). Voir GET /zones"
+          },
+          {
+            "name": "debut",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Debut"
+            }
+          },
+          {
+            "name": "fin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Fin"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeriePluieZone"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/pluie": {
       "get": {
         "tags": [
@@ -1042,6 +1123,140 @@
               "application/geo+json": {
                 "schema": {
                   "$ref": "#/components/schemas/FeatureCollection"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projections/quartiers": {
+      "get": {
+        "tags": [
+          "Analyses"
+        ],
+        "summary": "Projections Quartiers",
+        "description": "Quartiers exposés pour une projection, du plus concerné au moins concerné.",
+        "operationId": "projections_quartiers_api_v1_projections_quartiers_get",
+        "parameters": [
+          {
+            "name": "zone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$",
+              "description": "Code de zone (DLA, EXN). Voir GET /zones",
+              "default": "DLA",
+              "title": "Zone"
+            },
+            "description": "Code de zone (DLA, EXN). Voir GET /zones"
+          },
+          {
+            "name": "annee",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Annee",
+              "default": 2050
+            }
+          },
+          {
+            "name": "ssp",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Ssp",
+              "default": "SSP2-4.5"
+            }
+          },
+          {
+            "name": "borne",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Borne",
+              "default": "mediane"
+            }
+          },
+          {
+            "name": "scenario_mangrove",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ScenarioMangrove",
+              "default": "tendance"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/QuartierExpose"
+                  },
+                  "title": "Response Projections Quartiers Api V1 Projections Quartiers Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projections/resume": {
+      "get": {
+        "tags": [
+          "Analyses"
+        ],
+        "summary": "Projections Resume",
+        "description": "Pleine mer de référence, totaux, limites à afficher et scénario mangrove.",
+        "operationId": "projections_resume_api_v1_projections_resume_get",
+        "parameters": [
+          {
+            "name": "zone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$",
+              "description": "Code de zone (DLA, EXN). Voir GET /zones",
+              "default": "DLA",
+              "title": "Zone"
+            },
+            "description": "Code de zone (DLA, EXN). Voir GET /zones"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumeProjections"
                 }
               }
             }
@@ -3195,6 +3410,36 @@
         ],
         "title": "JetonAcces"
       },
+      "JourPluie": {
+        "properties": {
+          "jour": {
+            "type": "string",
+            "format": "date",
+            "title": "Jour"
+          },
+          "pluie_moyenne_mm": {
+            "type": "string",
+            "title": "Pluie Moyenne Mm"
+          },
+          "pluie_max_mm": {
+            "type": "string",
+            "title": "Pluie Max Mm"
+          },
+          "episode": {
+            "type": "boolean",
+            "title": "Episode",
+            "description": "Jour d'inondation documenté"
+          }
+        },
+        "type": "object",
+        "required": [
+          "jour",
+          "pluie_moyenne_mm",
+          "pluie_max_mm",
+          "episode"
+        ],
+        "title": "JourPluie"
+      },
       "Methode": {
         "type": "string",
         "enum": [
@@ -3771,6 +4016,52 @@
         ],
         "title": "PrevisionsQuartier"
       },
+      "QuartierExpose": {
+        "properties": {
+          "quartier_id": {
+            "type": "integer",
+            "title": "Quartier Id"
+          },
+          "quartier": {
+            "type": "string",
+            "title": "Quartier"
+          },
+          "arrondissement": {
+            "type": "string",
+            "title": "Arrondissement"
+          },
+          "surface_ha": {
+            "type": "string",
+            "title": "Surface Ha"
+          },
+          "part_surface": {
+            "type": "string",
+            "title": "Part Surface",
+            "description": "Part de la surface du quartier exposée (0 à 1)"
+          },
+          "population": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Population"
+          }
+        },
+        "type": "object",
+        "required": [
+          "quartier_id",
+          "quartier",
+          "arrondissement",
+          "surface_ha",
+          "part_surface",
+          "population"
+        ],
+        "title": "QuartierExpose"
+      },
       "Reference": {
         "properties": {
           "id": {
@@ -3893,6 +4184,32 @@
         ],
         "title": "Reference"
       },
+      "ResumeProjections": {
+        "properties": {
+          "zone": {
+            "type": "string",
+            "title": "Zone"
+          },
+          "mis_a_jour": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Mis A Jour"
+          },
+          "contenu": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Contenu",
+            "description": "resume.json : pleine mer de référence, totaux, limites, scénario mangrove"
+          }
+        },
+        "type": "object",
+        "required": [
+          "zone",
+          "mis_a_jour",
+          "contenu"
+        ],
+        "title": "ResumeProjections"
+      },
       "RisqueQuartier": {
         "properties": {
           "quartier_id": {
@@ -3967,6 +4284,28 @@
           "points"
         ],
         "title": "SeriePluie"
+      },
+      "SeriePluieZone": {
+        "properties": {
+          "zone": {
+            "type": "string",
+            "title": "Zone"
+          },
+          "jours": {
+            "items": {
+              "$ref": "#/components/schemas/JourPluie"
+            },
+            "type": "array",
+            "title": "Jours"
+          }
+        },
+        "type": "object",
+        "required": [
+          "zone",
+          "jours"
+        ],
+        "title": "SeriePluieZone",
+        "description": "Pluie journalière de la ville et jours d'inondation (relation pluie-inondation, F-10)."
       },
       "Source": {
         "properties": {

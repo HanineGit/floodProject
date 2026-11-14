@@ -360,6 +360,31 @@ def test_previsions_par_zone_modele_distinct(client: TestClient) -> None:
     assert _get(client, "/previsions", zone="DLA")["modele"]["nom"] == "seuils-exemple"
 
 
+def test_pluie_de_la_ville_et_jours_d_inondation(client: TestClient) -> None:
+    serie = _get(client, "/pluie/zone", zone="DLA")
+    assert len(serie["jours"]) == 60
+    assert [j["jour"] for j in serie["jours"] if j["episode"]] == ["2026-09-11"]
+    court = _get(client, "/pluie/zone", zone="DLA", debut="2026-09-10", fin="2026-09-11")
+    assert len(court["jours"]) == 2
+    assert (
+        client.get(
+            V1 + "/pluie/zone", params={"debut": "2026-09-11", "fin": "2026-09-01"}
+        ).status_code
+        == 422
+    )
+
+
+def test_projection_niveau_quartiers_et_resume(client: TestClient) -> None:
+    props = _get(client, "/projections")["features"][0]["properties"]
+    assert float(props["niveau_eau_m"]) == 1.40
+    quartiers = _get(client, "/projections/quartiers")
+    surfaces = [float(q["surface_ha"]) for q in quartiers]
+    assert quartiers and surfaces == sorted(surfaces, reverse=True)
+    resume = _get(client, "/projections/resume")
+    assert resume["contenu"]["pleine_mer_reference_m"] == 1.18
+    assert client.get(V1 + "/projections/quartiers", params={"zone": "EXN"}).status_code == 422
+
+
 def test_projections_refusees_hors_zone_cotiere(client: TestClient) -> None:
     r = client.get(V1 + "/projections", params={"zone": "EXN"})
     assert r.status_code == 422 and "projeter" in r.json()["detail"]

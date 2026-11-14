@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
@@ -41,6 +41,37 @@ class SeriePluie(BaseModel):
     debut: datetime
     fin: datetime
     points: list[PointPluie]
+
+
+class JourPluie(BaseModel):
+    jour: date
+    pluie_moyenne_mm: Decimal
+    pluie_max_mm: Decimal
+    episode: bool = Field(description="Jour d'inondation documenté")
+
+
+class SeriePluieZone(BaseModel):
+    """Pluie journalière de la ville et jours d'inondation (relation pluie-inondation, F-10)."""
+
+    zone: str
+    jours: list[JourPluie]
+
+
+class QuartierExpose(BaseModel):
+    quartier_id: int
+    quartier: str
+    arrondissement: str
+    surface_ha: Decimal
+    part_surface: Decimal = Field(description="Part de la surface du quartier exposée (0 à 1)")
+    population: int | None
+
+
+class ResumeProjections(BaseModel):
+    zone: str
+    mis_a_jour: datetime
+    contenu: dict[str, Any] = Field(
+        description="resume.json : pleine mer de référence, totaux, limites, scénario mangrove"
+    )
 
 
 class ModeleResume(BaseModel):

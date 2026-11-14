@@ -1,0 +1,4 @@
+evenement,quartier_texte,type_impact,nb_menages,nb_deces,source,url,date_consultation,saisi_par,verifie_par
+2026-09-12,Bonamoussadi,inondation,120,0,Presse (TEST),https://exemple.invalid/test-1,2026-11-10,collecte,
+2026-09-12,Makèpè,menages_touches,300,,OCHA (TEST),https://exemple.invalid/test-2,2026-11-10,collecte,quelquun
+2019-08-02,Quartier inconnu TEST,deces,,2,Presse (TEST),https://exemple.invalid/test-3,,collecte,

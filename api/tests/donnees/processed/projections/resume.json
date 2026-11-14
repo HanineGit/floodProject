@@ -1,0 +1,18 @@
+{
+  "pleine_mer_reference_m": 1.18,
+  "point_giec": "AR6, quantiles 17/50/83 %",
+  "totaux": {
+    "2050_ssp245_mediane": {
+      "surface_ha": 89.5,
+      "population": 730
+    }
+  },
+  "limites": [
+    "Copernicus DEM = modèle de surface, erreur de l'ordre du mètre",
+    "Digues, affaissement et urbanisation future ignorés"
+  ],
+  "scenario_mangrove": {
+    "tendance_ha_an": 0.9,
+    "note": "Aucune perte projetée : identique au scénario de base."
+  }
+}

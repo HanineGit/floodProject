@@ -24,8 +24,8 @@ from app.outils.statistiques import calculer_statistiques
 TABLES_DONNEES = (
     "image_evenement, carte_inondation_acquisition, stat_quartier_evenement, reference_impact, "
     "carte_inondation, evenement_inondation, acquisition, prevision_risque, modele, "
-    "indice_vulnerabilite, serie_pluie, serie_maree, fenetre_critique, projection, quartier, "
-    "arrondissement, pipeline_run"
+    "indice_vulnerabilite, serie_pluie, serie_maree, fenetre_critique, projection_quartier, "
+    "projection_resume, pluie_zone, projection, quartier, arrondissement, pipeline_run"
 )
 
 ARRONDISSEMENTS = [
@@ -362,10 +362,60 @@ def charger(c: Connection) -> None:
         )
     c.execute(
         text(
-            "UPDATE flood.projection SET surface_ha = "
+            "UPDATE flood.projection SET niveau_eau_m = 1.18 + montee_mer_m, surface_ha = "
             "round((ST_Area(geom::geography) / 10000.0)::numeric, 2)"
         )
     )
+    # Quartiers exposés : intersection de chaque couche avec les quartiers.
+    c.execute(
+        text(
+            "INSERT INTO flood.projection_quartier (projection_id, quartier_id, surface_ha, "
+            "part_surface, population) SELECT p.id, q.id, "
+            "round((ST_Area(ST_Intersection(p.geom, q.geom)::geography) / 1e4)::numeric, 2), "
+            "round(least(1, ST_Area(ST_Intersection(p.geom, q.geom)) "
+            "/ ST_Area(q.geom))::numeric, 4), "
+            "round(q.population * least(1, ST_Area(ST_Intersection(p.geom, q.geom)) "
+            "/ ST_Area(q.geom)))::int "
+            "FROM flood.projection p JOIN flood.quartier q ON ST_Intersects(p.geom, q.geom)"
+        )
+    )
+    c.execute(
+        text(
+            "INSERT INTO flood.projection_resume (zone_id, contenu) VALUES (:z, CAST(:c AS jsonb))"
+        ),
+        {
+            "z": dla,
+            "c": json.dumps(
+                {
+                    "pleine_mer_reference_m": 1.18,
+                    "limites": [
+                        "Données FICTIVES (jeu d'exemple).",
+                        "Modèle de surface : bâtiments et arbres inclus.",
+                    ],
+                    "scenario_mangrove": "Identique au scénario de base (exemple).",
+                },
+                ensure_ascii=False,
+            ),
+        },
+    )
+    # Pluie journalière fictive : 60 jours jusqu'au lendemain de la crue d'exemple.
+    for i in range(60):
+        jour = (EMISSION_REJEU - timedelta(days=58 - i)).date()
+        moyenne = round(4 + 3 * ((i * 7) % 11), 1)
+        episode = jour == EMISSION_REJEU.date()
+        c.execute(
+            text(
+                "INSERT INTO flood.pluie_zone (zone_id, jour, pluie_moyenne_mm, pluie_max_mm, "
+                "episode) VALUES (:z, :j, :m, :x, :e)"
+            ),
+            {
+                "z": dla,
+                "j": jour,
+                "m": 148.5 if episode else moyenne,
+                "x": 212.0 if episode else round(moyenne * 1.6, 1),
+                "e": episode,
+            },
+        )
 
     charger_extreme_nord(c, src, saisie, verif)
 

@@ -1,6 +1,6 @@
 """Analyses : vulnérabilité, pluie, prévisions, fenêtres critiques, projections."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from enum import IntEnum, StrEnum
 from typing import Annotated
 
@@ -14,8 +14,11 @@ from app.schemas.analyse import (
     ModeleResume,
     Previsions,
     PrevisionsQuartier,
+    QuartierExpose,
+    ResumeProjections,
     RisqueQuartier,
     SeriePluie,
+    SeriePluieZone,
     Vulnerabilite,
 )
 from app.schemas.commun import REPONSE_GEOJSON
@@ -124,6 +127,28 @@ def _modele_exposition(db: Session, quartier_id: int) -> dict[str, object] | Non
         .first()
     )
     return dict(m) if m is not None else None
+
+
+@router.get("/pluie/zone", response_model=SeriePluieZone)
+def pluie_zone(
+    db: Db,
+    zone: ZoneRequise = "DLA",
+    debut: date | None = None,
+    fin: date | None = None,
+) -> SeriePluieZone:
+    """Pluie journalière de la ville et jours d'inondation documentés (graphique F-10)."""
+    zone_id = id_zone(db, zone)
+    if debut is not None and fin is not None and fin < debut:
+        raise HTTPException(422, "Période invalide : debut <= fin")
+    lignes = db.execute(
+        text(
+            "SELECT jour, pluie_moyenne_mm, pluie_max_mm, episode FROM pluie_zone "
+            "WHERE zone_id = :z AND (CAST(:d AS date) IS NULL OR jour >= :d) "
+            "AND (CAST(:f AS date) IS NULL OR jour <= :f) ORDER BY jour"
+        ),
+        {"z": zone_id, "d": debut, "f": fin},
+    ).mappings()
+    return SeriePluieZone.model_validate({"zone": zone, "jours": [dict(x) for x in lignes]})
 
 
 @router.get("/pluie", response_model=SeriePluie)
@@ -305,7 +330,8 @@ def projections(
         f"'geometry', {gj.geometrie('p.geom')}, "
         "'properties', json_build_object('annee', p.annee, 'ssp', p.ssp, 'borne', p.borne, "
         "'scenario_mangrove', p.scenario_mangrove, 'montee_mer_m', p.montee_mer_m, "
-        "'surface_ha', p.surface_ha, 'population', p.population)) AS feature "
+        "'niveau_eau_m', p.niveau_eau_m, 'surface_ha', p.surface_ha, "
+        "'population', p.population)) AS feature "
         "FROM projection p WHERE p.annee = :annee AND p.ssp = :ssp AND p.borne = :borne "
         "AND p.scenario_mangrove = :scenario"
     )
@@ -317,3 +343,47 @@ def projections(
         "tolerance": tolerance,
     }
     return gj.reponse_geojson(db, sql, params)
+
+
+@router.get("/projections/quartiers", response_model=list[QuartierExpose])
+def projections_quartiers(
+    db: Db,
+    zone: ZoneRequise = "DLA",
+    annee: Annee = Annee.A2050,
+    ssp: Ssp = Ssp.SSP2_45,
+    borne: Borne = Borne.MEDIANE,
+    scenario_mangrove: ScenarioMangrove = ScenarioMangrove.TENDANCE,
+) -> list[QuartierExpose]:
+    """Quartiers exposés pour une projection, du plus concerné au moins concerné."""
+    id_zone(db, zone, "projeter")
+    lignes = db.execute(
+        text(
+            "SELECT pq.quartier_id, q.nom AS quartier, a.nom AS arrondissement, pq.surface_ha, "
+            "pq.part_surface, pq.population FROM projection_quartier pq "
+            "JOIN projection p ON p.id = pq.projection_id "
+            "JOIN quartier q ON q.id = pq.quartier_id "
+            "JOIN arrondissement a ON a.id = q.arrondissement_id "
+            "WHERE p.annee = :annee AND p.ssp = :ssp AND p.borne = :borne "
+            "AND p.scenario_mangrove = :scenario ORDER BY pq.surface_ha DESC, q.nom"
+        ),
+        {
+            "annee": int(annee),
+            "ssp": ssp.value,
+            "borne": borne.value,
+            "scenario": scenario_mangrove.value,
+        },
+    ).mappings()
+    return [QuartierExpose.model_validate(dict(x)) for x in lignes]
+
+
+@router.get("/projections/resume", response_model=ResumeProjections)
+def projections_resume(db: Db, zone: ZoneRequise = "DLA") -> ResumeProjections:
+    """Pleine mer de référence, totaux, limites à afficher et scénario mangrove."""
+    zone_id = id_zone(db, zone, "projeter")
+    ligne = db.execute(
+        text("SELECT contenu, updated_at FROM projection_resume WHERE zone_id = :z"),
+        {"z": zone_id},
+    ).first()
+    if ligne is None:
+        raise HTTPException(404, "Aucun résumé de projections pour cette zone")
+    return ResumeProjections(zone=zone, mis_a_jour=ligne.updated_at, contenu=ligne.contenu)

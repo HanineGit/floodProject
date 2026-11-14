@@ -6,13 +6,24 @@ Usage (service Compose « charger », données en lecture seule sous /data) :
     docker compose run --rm charger evenements /data/processed/evenements
     docker compose run --rm charger vulnerabilite /data/processed
     docker compose run --rm charger previsions /data/processed
+    docker compose run --rm charger projections /data/processed/projections
+    docker compose run --rm charger references /data/processed
+    docker compose run --rm charger pluie /data/processed
 """
 
 import argparse
 import sys
 from pathlib import Path
 
-from app.chargeurs import evenements, previsions, referentiel, vulnerabilite
+from app.chargeurs import (
+    evenements,
+    pluie,
+    previsions,
+    projections,
+    references,
+    referentiel,
+    vulnerabilite,
+)
 from app.chargeurs.commun import Chargeur, ErreurChargement, executer, moteur_pipeline
 
 CHARGEURS: dict[str, Chargeur] = {
@@ -20,6 +31,9 @@ CHARGEURS: dict[str, Chargeur] = {
     "evenements": evenements.charger,
     "vulnerabilite": vulnerabilite.charger,
     "previsions": previsions.charger,
+    "projections": projections.charger,
+    "references": references.charger,
+    "pluie": pluie.charger,
 }
 
 

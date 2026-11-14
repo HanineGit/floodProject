@@ -10,8 +10,11 @@ from app.db.models.analyse import (
     FenetreCritique,
     IndiceVulnerabilite,
     Modele,
+    PluieZone,
     PrevisionRisque,
     Projection,
+    ProjectionQuartier,
+    ProjectionResume,
 )
 from app.db.models.donnees import Acquisition, SerieMaree, SeriePluie
 from app.db.models.evenements import (
@@ -37,8 +40,11 @@ __all__ = [
     "JournalAudit",
     "Modele",
     "PipelineRun",
+    "PluieZone",
     "PrevisionRisque",
     "Projection",
+    "ProjectionQuartier",
+    "ProjectionResume",
     "Quartier",
     "ReferenceImpact",
     "SerieMaree",

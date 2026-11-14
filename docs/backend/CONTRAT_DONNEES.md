@@ -48,6 +48,11 @@ fichiers réels) : `docker compose run --rm charger evenements /data/processed/e
 - `previsions_*.csv` : seul le plus récent est chargé ; une seule `date_emission` par fichier ; `date_cible` = émission + horizon ; une émission rechargée remplace ses lignes ;
 - `fenetres_critiques.csv` : remplace les fenêtres de la zone sur les 72 h de l'émission ; l'en-tête seul est accepté.
 
+**Chargeurs `projections`, `references` et `pluie` disponibles** (écrits sur le document de la collecte) :
+- projections : nom `{annee}_{ssp245|ssp585}_{basse|mediane|haute}_{scenario}.geojson` ; `ssp245` → `SSP2-4.5` ; « pleine-mer » rangé en scénario de base (`tendance`) ; `montee_mer_m` et `niveau_eau_m` identiques dans une couche ; surface recalculée en PostGIS, population = somme du fichier ; `quartiers_exposes.csv` → `GET /projections/quartiers` ; `resume.json` → `GET /projections/resume` ;
+- références : statut « à vérifier » ; `verifie_par` et `saisi_par` du fichier **ignorés** (auteur : compte technique d'import) ; épisode retrouvé par la date, quartier par le nom ; une référence vérifiée n'est jamais modifiée par un import ;
+- pluie : `date, pluie_moyenne_mm, pluie_max_mm, episode (0/1)` → `GET /pluie/zone?zone=DLA`.
+
 ## R1 Chef de projet
 - `references_impact.csv` (D14) : `evenement (date), quartier_texte, type_impact, nb_menages, nb_deces, source, url, date_consultation, saisi_par`
 - Liste des comptes d'administration : email + rôle (`admin` ou `analyste`)

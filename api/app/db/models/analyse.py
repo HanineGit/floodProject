@@ -1,6 +1,6 @@
 """Résultats d'analyse : vulnérabilité, modèles, prévisions, fenêtres critiques, projections."""
 
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
@@ -10,6 +10,7 @@ from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     ForeignKey,
     Identity,
@@ -134,6 +135,56 @@ class Projection(Base):
     borne: Mapped[str] = mapped_column(String(10))
     scenario_mangrove: Mapped[str] = mapped_column(String(20))
     montee_mer_m: Mapped[Decimal] = mapped_column(Numeric(5, 2))
+    niveau_eau_m: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))  # pleine mer + montée
     geom: Mapped[WKBElement | None] = mapped_column(Geometry("MULTIPOLYGON", srid=4326))
     surface_ha: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
     population: Mapped[int | None] = mapped_column(Integer)
+
+
+class ProjectionQuartier(Base):
+    """Quartiers exposés pour une projection (quartiers_exposes.csv)."""
+
+    __tablename__ = "projection_quartier"
+    __table_args__ = (
+        CheckConstraint("surface_ha >= 0", name="surface_positive"),
+        CheckConstraint("part_surface BETWEEN 0 AND 1", name="part_borne"),
+        CheckConstraint("population >= 0", name="population_positive"),
+    )
+
+    projection_id: Mapped[int] = mapped_column(
+        ForeignKey("projection.id", ondelete="CASCADE"), primary_key=True
+    )
+    quartier_id: Mapped[int] = mapped_column(ForeignKey("quartier.id"), primary_key=True)
+    surface_ha: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+    part_surface: Mapped[Decimal] = mapped_column(Numeric(5, 4))
+    population: Mapped[int | None] = mapped_column(Integer)
+
+
+class ProjectionResume(Base):
+    """Résumé des projections d'une zone (resume.json), servi tel quel."""
+
+    __tablename__ = "projection_resume"
+    __table_args__ = (CheckConstraint("jsonb_typeof(contenu) = 'object'", name="contenu_objet"),)
+
+    zone_id: Mapped[int] = mapped_column(ForeignKey("zone.id"), primary_key=True)
+    contenu: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class PluieZone(Base):
+    """Pluie journalière d'une ville et jours d'inondation documentés (F-10)."""
+
+    __tablename__ = "pluie_zone"
+    __table_args__ = (
+        CheckConstraint(
+            "pluie_moyenne_mm BETWEEN 0 AND 1000 AND pluie_max_mm BETWEEN 0 AND 1000",
+            name="pluie_borne",
+        ),
+        CheckConstraint("pluie_max_mm >= pluie_moyenne_mm", name="max_superieur_moyenne"),
+    )
+
+    zone_id: Mapped[int] = mapped_column(ForeignKey("zone.id"), primary_key=True)
+    jour: Mapped[date] = mapped_column(Date, primary_key=True)
+    pluie_moyenne_mm: Mapped[Decimal] = mapped_column(Numeric(6, 2))
+    pluie_max_mm: Mapped[Decimal] = mapped_column(Numeric(6, 2))
+    episode: Mapped[bool] = mapped_column(Boolean)
