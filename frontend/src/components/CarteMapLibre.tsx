@@ -6,6 +6,7 @@ import {
   type ExpressionSpecification,
   type GeoJSONSource,
   type MapLayerMouseEvent,
+  type StyleSpecification,
 } from 'maplibre-gl'
 import type { FeatureCollection } from 'geojson'
 import 'maplibre-gl/dist/maplibre-gl.css'
@@ -26,6 +27,13 @@ type Props = {
 
 // Fond de carte : OpenFreeMap (gratuit, sans clé). À autoriser dans la CSP.
 const STYLE = 'https://tiles.openfreemap.org/styles/positron'
+
+// Fond de secours (NF-04) : utilisé si le fond distant est injoignable, pour que les contours s'affichent quand même.
+const STYLE_SECOURS: StyleSpecification = {
+  version: 8,
+  sources: {},
+  layers: [{ id: 'fond', type: 'background', paint: { 'background-color': '#E8EEF4' } }],
+}
 
 // Rampe bleue en 5 classes de 20 points (système de design)
 const SCORE_COULEURS = ['#E6EEF7', '#B7CCE4', '#7EA2CB', '#3E71AC', '#17457E']
@@ -96,10 +104,14 @@ export default function CarteMapLibre({
   const onSelectRef = useRef(onSelect)
   const empriseInit = useRef(emprise)
   const [pret, setPret] = useState(false)
+  const [secours, setSecours] = useState(false)
+  // Dernières valeurs des propriétés : relues à chaque (ré)installation des couches
+  const dernier = useRef({ emprise, quartiers, overlay, overlayColor, mode, selectedId })
 
   useEffect(() => {
     onSelectRef.current = onSelect
-  }, [onSelect])
+    dernier.current = { emprise, quartiers, overlay, overlayColor, mode, selectedId }
+  })
 
   // Création unique de la carte (détruite au démontage pour éviter les doublons)
   useEffect(() => {
@@ -113,36 +125,60 @@ export default function CarteMapLibre({
     map.addControl(new NavigationControl({ showCompass: false }), 'top-left')
     map.addControl(new ScaleControl({ unit: 'metric' }), 'bottom-left')
 
-    map.on('load', () => {
-      map.addImage('motif-modere', motif('modere'), { pixelRatio: 1 })
-      map.addImage('motif-eleve', motif('eleve'), { pixelRatio: 1 })
+    let styleCharge = false
+    let enSecours = false
+    const passerEnSecours = () => {
+      if (styleCharge || enSecours) return
+      enSecours = true
+      setSecours(true)
+      map.setStyle(STYLE_SECOURS)
+    }
 
+    // Les couches sont (ré)installées à chaque chargement de style, sans attendre les tuiles du fond
+    const installer = () => {
+      styleCharge = true
+      if (map.getSource('quartiers')) return
+      const d = dernier.current
       const vide: FeatureCollection = { type: 'FeatureCollection', features: [] }
-      map.addSource('quartiers', { type: 'geojson', data: vide, promoteId: 'id' })
-      map.addSource('overlay', { type: 'geojson', data: vide })
+
+      try {
+        map.addImage('motif-modere', motif('modere'), { pixelRatio: 1 })
+        map.addImage('motif-eleve', motif('eleve'), { pixelRatio: 1 })
+      } catch {
+        /* les motifs sont un plus : on continue sans eux */
+      }
+
+      map.addSource('quartiers', {
+        type: 'geojson',
+        data: (d.quartiers as unknown as FeatureCollection | undefined) ?? vide,
+        promoteId: 'id',
+      })
+      map.addSource('overlay', { type: 'geojson', data: d.overlay ?? vide })
 
       map.addLayer({
         id: 'q-fill',
         type: 'fill',
         source: 'quartiers',
-        paint: { 'fill-color': COULEUR_SCORE, 'fill-opacity': 0.72 },
+        paint: {
+          'fill-color': d.mode === 'niveau' ? COULEUR_NIVEAU : COULEUR_SCORE,
+          'fill-opacity': 0.72,
+        },
       })
-      map.addLayer({
-        id: 'q-motif-modere',
-        type: 'fill',
-        source: 'quartiers',
-        filter: ['==', ['get', 'niveau'], 'modere'],
-        layout: { visibility: 'none' },
-        paint: { 'fill-pattern': 'motif-modere' },
-      })
-      map.addLayer({
-        id: 'q-motif-eleve',
-        type: 'fill',
-        source: 'quartiers',
-        filter: ['==', ['get', 'niveau'], 'eleve'],
-        layout: { visibility: 'none' },
-        paint: { 'fill-pattern': 'motif-eleve' },
-      })
+      const visibilite = d.mode === 'niveau' ? 'visible' : 'none'
+      for (const [id, niveau] of [
+        ['q-motif-modere', 'modere'],
+        ['q-motif-eleve', 'eleve'],
+      ] as const) {
+        if (!map.hasImage(`motif-${niveau}`)) continue
+        map.addLayer({
+          id,
+          type: 'fill',
+          source: 'quartiers',
+          filter: ['==', ['get', 'niveau'], niveau],
+          layout: { visibility: visibilite },
+          paint: { 'fill-pattern': `motif-${niveau}` },
+        })
+      }
       map.addLayer({
         id: 'q-line',
         type: 'line',
@@ -153,37 +189,50 @@ export default function CarteMapLibre({
         id: 'q-selected',
         type: 'line',
         source: 'quartiers',
-        filter: ['==', ['get', 'id'], -1],
+        filter: ['==', ['get', 'id'], d.selectedId ?? -1],
         paint: { 'line-color': '#FF9900', 'line-width': 3.5 },
       })
       map.addLayer({
         id: 'overlay-fill',
         type: 'fill',
         source: 'overlay',
-        paint: { 'fill-color': '#38BDF8', 'fill-opacity': 0.45 },
+        paint: { 'fill-color': d.overlayColor ?? '#38BDF8', 'fill-opacity': 0.45 },
       })
       map.addLayer({
         id: 'overlay-line',
         type: 'line',
         source: 'overlay',
-        paint: { 'line-color': '#38BDF8', 'line-width': 1.5 },
+        paint: { 'line-color': d.overlayColor ?? '#38BDF8', 'line-width': 1.5 },
       })
-
-      map.on('click', 'q-fill', (e: MapLayerMouseEvent) => {
-        const id = e.features?.[0]?.properties?.id as number | undefined
-        if (id !== undefined) onSelectRef.current?.(Number(id))
-      })
-      map.on('mouseenter', 'q-fill', () => {
-        map.getCanvas().style.cursor = 'pointer'
-      })
-      map.on('mouseleave', 'q-fill', () => {
-        map.getCanvas().style.cursor = ''
-      })
+      // Le conteneur peut avoir changé de taille depuis la création : on recadre sur la zone
+      map.resize()
+      map.fitBounds(d.emprise, { padding: 20, duration: 0 })
       setPret(true)
+    }
+
+    map.on('style.load', installer)
+    map.on('error', passerEnSecours) // échec de lecture du style distant
+    const delai = window.setTimeout(passerEnSecours, 8000) // réseau qui ne répond pas
+
+    map.on('click', 'q-fill', (e: MapLayerMouseEvent) => {
+      const id = e.features?.[0]?.properties?.id as number | undefined
+      if (id !== undefined) onSelectRef.current?.(Number(id))
     })
+    map.on('mouseenter', 'q-fill', () => {
+      map.getCanvas().style.cursor = 'pointer'
+    })
+    map.on('mouseleave', 'q-fill', () => {
+      map.getCanvas().style.cursor = ''
+    })
+
+    const el = conteneur.current
+    const observateur = new ResizeObserver(() => map.resize())
+    observateur.observe(el)
 
     mapRef.current = map
     return () => {
+      window.clearTimeout(delai)
+      observateur.disconnect()
       map.remove()
       mapRef.current = null
       setPret(false)
@@ -214,8 +263,9 @@ export default function CarteMapLibre({
     if (!pret || !map) return
     map.setPaintProperty('q-fill', 'fill-color', mode === 'niveau' ? COULEUR_NIVEAU : COULEUR_SCORE)
     const v = mode === 'niveau' ? 'visible' : 'none'
-    map.setLayoutProperty('q-motif-modere', 'visibility', v)
-    map.setLayoutProperty('q-motif-eleve', 'visibility', v)
+    for (const id of ['q-motif-modere', 'q-motif-eleve']) {
+      if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', v)
+    }
   }, [pret, mode])
 
   // Recentrage quand la zone change
@@ -231,11 +281,16 @@ export default function CarteMapLibre({
   }, [pret, selectedId])
 
   return (
-    <div
-      ref={conteneur}
-      role="application"
-      aria-label={libelle}
-      className="h-full min-h-[300px] w-full"
-    />
+    <div className="relative h-full min-h-[300px] w-full">
+      <div ref={conteneur} role="application" aria-label={libelle} className="absolute inset-0" />
+      {secours && (
+        <p
+          role="status"
+          className="pointer-events-none absolute bottom-6 left-2 z-10 rounded bg-white/90 px-2 py-1 text-[11px] text-slate-600 shadow"
+        >
+          Fond de carte indisponible : contours affichés seuls.
+        </p>
+      )}
+    </div>
   )
 }
