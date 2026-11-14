@@ -1,19 +1,23 @@
-import { Route, Routes } from 'react-router-dom'
-import Layout from './components/Layout'
-import Accueil from './pages/Accueil'
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import Layout from './components/Layout';
+import Accueil from './pages/Accueil';
+import Quartiers from './pages/Quartiers';
+import Prevision from './pages/Prevision';
 
-
-const Bientot = ({ titre }: { titre: string }) => <h1>{titre} (bientôt)</h1>
+const Placeholder = ({ title }: { title: string }) => <div className="p-12 text-xl text-slate-500">{title} — En construction</div>;
 
 export default function App() {
   return (
-    <Routes>
-      <Route element={<Layout />}>
-        <Route path="/" element={<Accueil />} />
-        <Route path="/episodes" element={<Bientot titre="Épisodes" />} />
-        <Route path="/douala-2050" element={<Bientot titre="Douala 2050" />} />
-        <Route path="/methodologie" element={<Bientot titre="Méthodologie" />} />
-      </Route>
-    </Routes>
-  )
+    <BrowserRouter>
+      <Layout>
+        <Routes>
+          <Route path="/" element={<Accueil />} />
+          <Route path="/quartiers" element={<Quartiers />} />
+          <Route path="/prevision" element={<Prevision />} />
+          <Route path="/projection" element={<Placeholder title="Projection 2050" />} />
+          <Route path="/radar" element={<Placeholder title="Observation radar" />} />
+        </Routes>
+      </Layout>
+    </BrowserRouter>
+  );
 }
