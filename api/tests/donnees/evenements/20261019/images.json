@@ -1,0 +1,26 @@
+[
+  {
+    "moment": "avant",
+    "emprise": [
+      15.0,
+      10.0,
+      15.5,
+      10.5
+    ],
+    "projection_image": "EPSG:3857",
+    "date": "2026-06-21",
+    "capteur": "NISAR"
+  },
+  {
+    "moment": "apres",
+    "emprise": [
+      15.0,
+      10.0,
+      15.5,
+      10.5
+    ],
+    "projection_image": "EPSG:3857",
+    "date": "2026-10-19",
+    "capteur": "NISAR"
+  }
+]

@@ -1,0 +1,24 @@
+{
+  "avant": {
+    "emprise": [
+      15.0,
+      9.95,
+      15.5,
+      10.5
+    ],
+    "projection_image": "EPSG:3857",
+    "date": "2023-09-20",
+    "capteur": "Sentinel-1"
+  },
+  "apres": {
+    "emprise": [
+      15.0,
+      9.95,
+      15.5,
+      10.5
+    ],
+    "projection_image": "EPSG:3857",
+    "date": "2024-10-18",
+    "capteur": "Sentinel-1"
+  }
+}

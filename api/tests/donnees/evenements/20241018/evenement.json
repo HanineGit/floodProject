@@ -1,0 +1,18 @@
+{
+  "zone": "EXN",
+  "nom": "TEST Crue du Logone, octobre 2024",
+  "debut": "2024-10-01T00:00:00Z",
+  "fin": "2024-11-30T00:00:00Z",
+  "validation": {
+    "episode": "20241018",
+    "reference": "Copernicus EMS EMSR772 (2024-10-24T09:19:00)",
+    "zone_comparee_km2": 400.0,
+    "surface_officielle_km2": 89.0,
+    "surface_detectee_km2": 66.1,
+    "surface_commune_km2": 49.5,
+    "precision": 0.748,
+    "rappel": 0.556,
+    "f1": 0.638,
+    "iou": 0.468
+  }
+}

@@ -115,7 +115,8 @@ exécution (succès ou échec) est visible dans `GET /api/v1/admin/pipeline/runs
 | Type | Chemin | Statut |
 |---|---|---|
 | `referentiel` | `/data/interim/D10` (arrondissements et quartiers OSM) | disponible |
-| épisodes, indicateurs, prévisions, projections | voir le contrat de données | à l'arrivée des fichiers |
+| `evenements` | `/data/processed/evenements` (tous) ou `/data/processed/evenements/20241018` | disponible ; épisodes créés en brouillon, à publier dans l'administration |
+| vulnérabilité, prévisions, projections, références, pluie | voir le contrat de données | en cours |
 
 Les **références d'impact** (OCHA, presse) ne se chargent pas par fichier : elles sont saisies
 via l'API d'administration, puis vérifiées par une seconde personne (section 12.5).

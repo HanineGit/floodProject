@@ -49,6 +49,8 @@ class EvenementInondation(Horodatage, Base):
     surface_inondee_ha: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
     statut: Mapped[str] = mapped_column(String(20), server_default=text("'brouillon'"))
     description: Mapped[str | None] = mapped_column(Text)
+    # Clé du chargeur (ex. « EXN-20241018 ») ; NULL pour un épisode créé dans l'administration.
+    code_collecte: Mapped[str | None] = mapped_column(String(40), unique=True)
     # evenement.json (collecte) : capteur, comparaison à la carte officielle, contrôle croisé.
     capteur: Mapped[str | None] = mapped_column(String(30))
     reference_sans_crue: Mapped[date | None] = mapped_column(Date)

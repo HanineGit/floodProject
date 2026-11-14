@@ -68,6 +68,7 @@ services:
       - ./frontend/dist:/usr/share/nginx/html:ro
       - ./data/processed/web:/usr/share/nginx/static:ro
       - ./nginx/exemples:/usr/share/nginx/static-exemples:ro   # images du jeu d'exemple
+      - ./data/processed/evenements:/usr/share/nginx/evenements:ro  # seuls avant/apres.png servis
     depends_on:
       api: { condition: service_healthy }
     networks: [internal, public]

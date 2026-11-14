@@ -1,0 +1,22 @@
+{
+  "zone": "EXN",
+  "nom": "TEST Crue du Logone, octobre 2026 (NISAR)",
+  "debut": "2026-10-01T00:00:00Z",
+  "fin": null,
+  "validation": null,
+  "capteur": "NISAR",
+  "reference_sans_crue": "2026-06-21",
+  "surfaces_ha": {
+    "eau_libre_ha": 1074.0,
+    "vegetation_inondee_ha": 1109.0
+  },
+  "comparaison_sentinel1": {
+    "image": "OPERA_L3_DSWx-S1_TEST",
+    "ecart_jours": 2,
+    "eau_dswx_ha": 900.0,
+    "eau_nisar_confirmee_pct": 41.0,
+    "eau_dswx_retrouvee_pct": 30.0,
+    "f1": 0.35,
+    "vegetation_nisar_confirmee_pct": 12.0
+  }
+}

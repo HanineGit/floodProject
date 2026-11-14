@@ -1,0 +1,1 @@
+{"type": "FeatureCollection", "features": [{"type": "Feature", "geometry": {"type": "Polygon", "coordinates": [[[15.22, 10.32], [15.23, 10.32], [15.23, 10.33], [15.22, 10.33], [15.22, 10.32]]]}, "properties": {"type": "eau libre", "surface_ha": 121.0, "confiance": 80, "methode": "FUSION"}}]}

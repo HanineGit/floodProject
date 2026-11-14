@@ -112,6 +112,14 @@ seule, sans internet). Aucune dépendance géospatiale lourde : PostGIS lit le G
 arrondissement sans quartier → unité « arrondissement entier » (Manoka) ; quartiers absents du
 fichier signalés mais jamais supprimés (ils peuvent porter statistiques et prévisions).
 
+**Épisodes radar** (`evenements.py`) : un dossier `{AAAAMMJJ}` par épisode, clé
+`code_collecte` = `{zone}-{AAAAMMJJ}` (migration 0009). Cartes remplacées par (épisode, méthode,
+date) ; acquisitions par `identifiant_produit` ; images par (épisode, moment) ; statistiques
+recalculées. Un épisode nouveau est en brouillon (publication humaine), un épisode existant
+garde son statut. Les PNG sont servis par nginx via une route en liste fermée
+(`/static/evenements/{8 chiffres}/{avant|apres}.png`) : rasters, GeoJSON et CSV du même dossier
+restent inaccessibles.
+
 Les références d'impact ne passent pas par un chargeur : `flood_pipeline` n'a volontairement pas
 le droit d'y écrire (empoisonnement des données, section 12.5).
 
@@ -263,4 +271,4 @@ api/tests/
   commande, `pip-audit` sur `requirements.txt`, gitleaks sur tout l'historique
   (exceptions documentées dans `.gitleaks.toml`).
 
-État au 14/11, 20 h 30 : **138 tests passent**, configuration nginx testée devant l'API (routage, limitation de débit, en-têtes, gzip, 304), ruff (avec les règles de sécurité Bandit) et mypy en mode strict sans erreur.
+État au 14/11, 21 h : **159 tests passent**, configuration nginx testée devant l'API (routage, limitation de débit, en-têtes, gzip, 304), ruff (avec les règles de sécurité Bandit) et mypy en mode strict sans erreur.

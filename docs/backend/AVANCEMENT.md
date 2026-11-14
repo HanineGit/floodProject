@@ -1,7 +1,7 @@
 # Backend - Avancement, reste à faire, décisions
 
 Document de pilotage du backend : à mettre à jour à chaque étape.
-Dernière mise à jour : **14/11/2026, 20 h 30**.
+Dernière mise à jour : **14/11/2026, 21 h**.
 
 ## ✅ Fait
 
@@ -18,6 +18,7 @@ Dernière mise à jour : **14/11/2026, 20 h 30**.
 | 5. Tests et CI | `docker compose --profile tests run --rm tests` (base jetable), GitHub Actions (tests, pip-audit, gitleaks), `docs/FUSION.md` (procédure de fusion), badge CI | `ci: …` |
 | Contrat livré (0007) | migration 0007 : zone EXN étendue à 9,95 N, `modele.usage` (un actif par zone et par usage), années 2020 et 2070, type d'impact `menages_touches` ; énumérations de l'API alignées ; 130 tests | `feat(db): migration 0007…` |
 | API pour le frontend (2.10) | migration 0008 (validation des épisodes) ; `/validation` renvoie `carte_officielle` (précision, rappel, F1, IoU) et `comparaison_capteurs` (NISAR) ; fiche : `capteur`, `reference_sans_crue`, `surfaces_ha` ; `/vulnerabilite` renvoie `modele.auc` ; `GET /admin/references` ; OpenAPI sans `$defs` ; images d'exemple servies (`nginx/exemples`) ; 138 tests | `feat(api): …` |
+| Chargeur épisodes | `charger evenements` (migration 0009 : `code_collecte`, `sha256` facultatif) ; validation officielle et NISAR, végétation inondée, acquisitions https, images servies par nginx en liste fermée ; 21 tests dont 14 fichiers non conformes ; **écrit sur le document de la collecte, sans les fichiers réels** ; 159 tests | `feat(chargeurs): episodes radar…` |
 | 3. Socle des chargeurs | `app/chargeurs/` (transaction, idempotence, `pipeline_run` séparé, contrôles, `--verifier`), service Compose `charger`, chargeur du référentiel OSM (zone déduite, unité « arrondissement entier »), 123 tests | `feat(chargeurs): …` |
 
 ## 🔜 Reste à faire
@@ -29,7 +30,7 @@ Dernière mise à jour : **14/11/2026, 20 h 30**.
 ### Document de la collecte du 14/11 (formats livrés) - plan
 1. [x] Migration 0007 (zone EXN, usage du modèle, années, `menages_touches`)
 2. [x] API : bloc validation de l'épisode (et NISAR), AUC du modèle dans la vulnérabilité, `GET /admin/references`, `$defs` dans `components/schemas`, observations et acquisitions toujours présentes, images d'exemple servies
-3. [ ] Chargeur `evenements` (4 épisodes : 305, 265, 63, 244 polygones ; précision 74,8 %, rappel 55,6 % en octobre 2024)
+3. [x] Chargeur `evenements` (à valider sur les vrais fichiers avec `--verifier`) (4 épisodes : 305, 265, 63, 244 polygones ; précision 74,8 %, rappel 55,6 % en octobre 2024)
 4. [ ] Chargeurs `vulnerabilite` (92 scores, Bonadouma 91,6 en tête) et `previsions` (276 lignes, émission la plus récente)
 5. [ ] Chargeurs `projections` (30 couches ; 2050 SSP2-4.5 médiane : 826 ha, 8 036 hab.), `references` (45, statut « à vérifier », `verifie_par` du fichier ignoré) et pluie journalière (route par zone)
 
@@ -64,6 +65,8 @@ Dernière mise à jour : **14/11/2026, 20 h 30**.
 | 14/11 (soir) | Références : chargeur accepté finalement, au statut « à vérifier » uniquement ; `verifie_par` du fichier ignoré | 45 références livrées par la collecte ; la vérification reste faite dans l'écran par une 2e personne |
 | 14/11 (soir) | Deux fichiers de modèle (`modele.json`, `modele_prevision.json`) → colonne `modele.usage` | Douala a deux modèles actifs ; un seul par zone et par usage |
 | 14/11 (soir) | `pluie_journaliere.csv` chargé en base, route par zone | même cache et même export que le reste de l'API |
+| 14/11 (soir) | Chargeurs écrits sur le document de la collecte, sans attendre les fichiers réels | contrat précis (formats et valeurs de contrôle) ; un écart sera signalé par `--verifier` sans rien écrire |
+| 14/11 (soir) | Épisodes chargés en **brouillon** ; un épisode déjà publié garde son statut au rechargement | la publication reste une décision humaine, tracée dans le journal d'audit |
 | 14/11 | **Démo en local, pas de déploiement** : HTTPS/HSTS et pre-commit abandonnés ; rafale nginx portée à 60 | décision d'équipe ; en local tout le navigateur partage une adresse IP |
 
 ## ❓ Questions ouvertes

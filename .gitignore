@@ -17,6 +17,8 @@ data/*
 *.parquet
 *.pkl
 *.joblib
+# Exception : petits fichiers d'exemple des tests (quelques octets)
+!api/tests/donnees/**/*.tif
 
 # Python
 __pycache__/

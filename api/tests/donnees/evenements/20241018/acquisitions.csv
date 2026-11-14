@@ -1,0 +1,3 @@
+identifiant_produit,capteur,produit,date_acquisition,direction,trace,polarisations,chemin_fichier,sha256
+TEST_OPERA_L2_RTC-S1_T101_20241018T171500Z_S1A_30_v1.0,Sentinel-1,OPERA RTC-S1,2024-10-18T17:15:00Z,,101,VV+VH,raw/D03/test_20241018.tif,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+TEST_OPERA_L2_RTC-S1_T101_20230920T171500Z_S1A_30_v1.0,Sentinel-1,OPERA RTC-S1,2023-09-20T17:15:00Z,,101,VV+VH,raw/D03/test_20230920.tif,bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb

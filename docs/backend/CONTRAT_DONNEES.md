@@ -25,6 +25,14 @@ livrer : `docker compose run --rm charger referentiel /data/interim/D10 --verifi
 
 Les statistiques par quartier sont calculées par le backend.
 
+**Chargeur `evenements` disponible** (écrit sur le document de la collecte du 14/11, sans les
+fichiers réels) : `docker compose run --rm charger evenements /data/processed/evenements --verifier`.
+- Épisode retrouvé par `{zone}-{AAAAMMJJ}` ; nouvel épisode en **brouillon**, publié depuis l'administration.
+- `validation` (ou `null`), `capteur`, `reference_sans_crue`, `surfaces_ha`, `comparaison_sentinel1` : seuls les champs connus sont gardés, chacun contrôlé (plages 0-1, 0-100…).
+- Emprise : `type` (`eau libre` / `vegetation inondee`), `surface_ha`, `confiance` (0-100), `methode` = celle du nom de fichier ; chaque polygone doit être dans la zone de l'épisode. La végétation inondée forme en plus une carte `VEG_INONDEE`. Avertissement si la surface recalculée s'écarte de plus de 5 % de la somme des `surface_ha`.
+- `acquisitions.csv` : `direction` et `sha256` facultatifs ; `chemin_fichier` local ou `https://` ; capteur `Sentinel-1` déduit (S1A à S1D) de l'identifiant.
+- `images.json` : objet `{avant: {...}, apres: {...}}` ou liste avec `moment` ; `emprise`, `projection_image` (EPSG:3857 ou 4326), `date`. Les PNG sont servis par nginx sous `/static/evenements/{AAAAMMJJ}/` (seuls `avant.png` et `apres.png`).
+
 ## R3 Géo et modèle → `data/processed/`
 - `quartiers_indicateurs.csv` : `quartier, arrondissement_code, population, hand_moyen_m, altitude_moyenne_m, taux_bati (0-1), mangrove_perdue_ha`
 - `vulnerabilite_{version}.csv` : `quartier, arrondissement_code, score (0-100)`, puis une colonne par composante
