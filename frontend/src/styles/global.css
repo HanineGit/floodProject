@@ -1,7 +1,10 @@
-@import "tailwindcss";
-
+/* 1. Les polices d'abord (imports) */
 @import url('https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap');
 
+/* 2. Tailwind ensuite */
+@import "tailwindcss";
+
+/* 3. Puis les thèmes (variables) */
 @theme {
   --color-brand-navy: #081F3A;
   --color-brand-blue: #0F58B6;
@@ -21,12 +24,16 @@
   --color-brand-alertMid: #E3A63E;
   --color-brand-alertLow: #CDDEE4;
   --color-brand-radarWater: #2F86D6;
+  --font-sans: "IBM Plex Sans", sans-serif;
   --font-barlow: "Barlow Semi Condensed", sans-serif;
   --font-mono: "IBM Plex Mono", monospace;
-  --font-sans: "IBM Plex Sans", sans-serif;
 }
 
-body { color: #0F1E2E; -webkit-font-smoothing: antialiased; }
+/* 4. Enfin, les styles personnalisés */
+body {
+  color: #0F1E2E;
+  -webkit-font-smoothing: antialiased;
+}
 
 .pattern-dots {
   background-image: radial-gradient(#64748B 1.5px, transparent 1.5px);

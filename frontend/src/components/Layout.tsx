@@ -1,6 +1,7 @@
-import { Link, useLocation } from 'react-router-dom';
+import { Outlet, Link, useLocation } from 'react-router-dom';
 
-export default function Layout({ children }: { children: React.ReactNode }) {
+
+export default function Layout() {
   const location = useLocation();
   const isActive = (path: string) => location.pathname === path;
 
@@ -81,7 +82,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           </div>
         </header>
         <main className="flex-1 p-6 max-w-[1520px] mx-auto w-full">
-          {children}
+          <Outlet />
         </main>
       </div>
     </div>
