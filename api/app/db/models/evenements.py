@@ -101,7 +101,8 @@ class ReferenceImpact(Horodatage, Base):
     __tablename__ = "reference_impact"
     __table_args__ = (
         CheckConstraint(
-            "type_impact IN ('inondation', 'deces', 'deplacement')", name="type_impact"
+            "type_impact IN ('inondation', 'deces', 'deplacement', 'menages_touches')",
+            name="type_impact",
         ),
         CheckConstraint("nb_menages >= 0 AND nb_deces >= 0", name="bilans_positifs"),
         # Seuls des liens http(s) : empêche un lien javascript: affiché dans l'application.

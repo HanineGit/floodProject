@@ -271,9 +271,9 @@ def charger(c: Connection) -> None:
         )
     modele = c.execute(
         text(
-            "INSERT INTO flood.modele (zone_id, nom, version, algorithme, variables, metriques, "
-            "periode_apprentissage, chemin_artefact, sha256, actif) VALUES (:zdla, "
-            "'seuils-exemple', "
+            "INSERT INTO flood.modele (zone_id, nom, usage, version, algorithme, variables, "
+            "metriques, periode_apprentissage, chemin_artefact, sha256, actif) VALUES (:zdla, "
+            "'seuils-exemple', 'prevision', "
             '\'0.1\', \'seuils\', \'["pluie_24h", "maree_max", "hand"]\', \'{"note": "fictif"}\', '
             "'[2024-09-01,2026-09-01)', 'models/exemple.json', :sha, true) RETURNING id"
         ),
@@ -537,9 +537,9 @@ def charger_extreme_nord(c: Connection, src: dict[str, int], saisie: int, verif:
         )
     modele = c.execute(
         text(
-            "INSERT INTO flood.modele (zone_id, nom, version, algorithme, variables, metriques, "
-            "periode_apprentissage, chemin_artefact, sha256, actif) VALUES (:z, "
-            "'seuils-bassin-exemple', '0.1', 'seuils', "
+            "INSERT INTO flood.modele (zone_id, nom, usage, version, algorithme, variables, "
+            "metriques, periode_apprentissage, chemin_artefact, sha256, actif) VALUES (:z, "
+            "'seuils-bassin-exemple', 'prevision', '0.1', 'seuils', "
             '\'["pluie_bassin_30j", "hand"]\', \'{"note": "fictif"}\', '
             "'[2016-01-01,2024-01-01)', 'models/exemple_exn.json', :sha, true) RETURNING id"
         ),

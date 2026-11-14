@@ -121,7 +121,7 @@ def fiche_quartier(db: Db, quartier_id: Annotated[int, Path(gt=0)]) -> FicheQuar
             text(
                 "SELECT pr.horizon_h, pr.date_emission, pr.date_cible, pr.probabilite, "
                 "pr.niveau, pr.facteurs FROM prevision_risque pr "
-                "JOIN modele m ON m.id = pr.modele_id AND m.actif "
+                "JOIN modele m ON m.id = pr.modele_id AND m.actif AND m.usage = 'prevision' "
                 "WHERE pr.quartier_id = :id AND pr.horizon_h = 24 "
                 "ORDER BY pr.date_emission DESC LIMIT 1"
             ),

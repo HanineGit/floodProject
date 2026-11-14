@@ -140,18 +140,57 @@ def test_deux_previsions_de_pluie_coexistent(migrator: Connection) -> None:
     assert nb == 2
 
 
-def test_un_seul_modele_actif_par_zone(migrator: Connection) -> None:
+def test_un_seul_modele_actif_par_zone_et_usage(migrator: Connection) -> None:
     migrator.execute(text("UPDATE flood.modele SET actif = false"))  # annulé en fin de test
     sql = text(
-        "INSERT INTO flood.modele (zone_id, nom, version, algorithme, variables, metriques, "
-        "periode_apprentissage, chemin_artefact, sha256, actif) VALUES ("
-        "(SELECT id FROM flood.zone WHERE code = :z), :n, '1', 'seuils', "
+        "INSERT INTO flood.modele (zone_id, nom, usage, version, algorithme, variables, "
+        "metriques, periode_apprentissage, chemin_artefact, sha256, actif) VALUES ("
+        "(SELECT id FROM flood.zone WHERE code = :z), :n, :u, '1', 'seuils', "
         "'[]', '{}', '[2024-01-01,2026-01-01)', 'm.txt', repeat('a', 64), true)"
     )
-    migrator.execute(sql, {"z": "DLA", "n": "a"})
-    migrator.execute(sql, {"z": "EXN", "n": "b"})  # une autre zone : autorisé
+    migrator.execute(sql, {"z": "DLA", "n": "a", "u": "prevision"})
+    migrator.execute(sql, {"z": "EXN", "n": "b", "u": "prevision"})  # autre zone : autorisé
+    migrator.execute(sql, {"z": "DLA", "n": "c", "u": "exposition"})  # autre usage : autorisé
     with pytest.raises(IntegrityError):
-        migrator.execute(sql, {"z": "DLA", "n": "c"})
+        migrator.execute(sql, {"z": "DLA", "n": "d", "u": "prevision"})
+
+
+def test_usage_de_modele_inconnu_refuse(migrator: Connection) -> None:
+    with pytest.raises(IntegrityError, match="usage"):
+        migrator.execute(
+            text(
+                "INSERT INTO flood.modele (zone_id, nom, usage, version, algorithme, variables, "
+                "metriques, periode_apprentissage, chemin_artefact, sha256) VALUES ("
+                "(SELECT id FROM flood.zone WHERE code = 'DLA'), 'x', 'autre', '1', 'seuils', "
+                "'[]', '{}', '[2024-01-01,2026-01-01)', 'm.txt', repeat('a', 64))"
+            )
+        )
+
+
+@pytest.mark.parametrize(
+    ("lon", "lat"),
+    [(15.15, 10.00), (15.40, 9.97), (14.95, 11.40)],  # sud de Yagoua, crue 2024, Logone
+)
+def test_zone_exn_couvre_le_sud_de_yagoua(api: Connection, lon: float, lat: float) -> None:
+    dedans = api.execute(
+        text(
+            "SELECT ST_Contains(emprise, ST_SetSRID(ST_MakePoint(:x, :y), 4326)) "
+            "FROM zone WHERE code = 'EXN'"
+        ),
+        {"x": lon, "y": lat},
+    ).scalar_one()
+    assert dedans
+
+
+def test_annees_de_projection_du_contrat(migrator: Connection) -> None:
+    contrainte = migrator.execute(
+        text(
+            "SELECT pg_get_constraintdef(oid) FROM pg_constraint "
+            "WHERE conname = 'ck_projection_annee'"
+        )
+    ).scalar_one()
+    for annee in ("2020", "2030", "2050", "2070", "2100"):
+        assert annee in contrainte
 
 
 def test_reference_verifiee_par_une_autre_personne(api: Connection) -> None:

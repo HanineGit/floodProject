@@ -1,7 +1,7 @@
 # Backend - Avancement, reste à faire, décisions
 
 Document de pilotage du backend : à mettre à jour à chaque étape.
-Dernière mise à jour : **14/11/2026, 14 h 30**.
+Dernière mise à jour : **14/11/2026, 20 h**.
 
 ## ✅ Fait
 
@@ -16,6 +16,7 @@ Dernière mise à jour : **14/11/2026, 14 h 30**.
 | 2. Authentification et administration | Argon2id + politique de mot de passe, JWT 15 min, rafraîchissement par cookie avec rotation et détection de réutilisation, verrouillage, rôles relus en base, 8 routes d'administration, contrôle à deux personnes, audit, commande de création de compte, migration 0005 ; limite publique nginx ramenée à 60/min (CDC 12.7) ; 108 tests | `feat(auth): …` |
 | Remarques collecte | migration 0006 : `date_observation` des cartes (pic de crue par défaut, observations datées dans la fiche), unité « Manoka (île entière) » ; jeu d'exemple enrichi (octobre à confiance 60, Douala VI) ; 112 tests | `feat(db): cartes datées…` |
 | 5. Tests et CI | `docker compose --profile tests run --rm tests` (base jetable), GitHub Actions (tests, pip-audit, gitleaks), `docs/FUSION.md` (procédure de fusion), badge CI | `ci: …` |
+| Contrat livré (0007) | migration 0007 : zone EXN étendue à 9,95 N, `modele.usage` (un actif par zone et par usage), années 2020 et 2070, type d'impact `menages_touches` ; énumérations de l'API alignées ; 130 tests | `feat(db): migration 0007…` |
 | 3. Socle des chargeurs | `app/chargeurs/` (transaction, idempotence, `pipeline_run` séparé, contrôles, `--verifier`), service Compose `charger`, chargeur du référentiel OSM (zone déduite, unité « arrondissement entier »), 123 tests | `feat(chargeurs): …` |
 
 ## 🔜 Reste à faire
@@ -23,6 +24,13 @@ Dernière mise à jour : **14/11/2026, 14 h 30**.
 ### Lot 4. Exposition - reste
 - [ ] Ajuster la CSP au fournisseur de fond de carte choisi par R5 (ou fond hors ligne servi par nginx)
 - [ ] Répétition complète de la démo avec le frontend : aucune erreur 429
+
+### Document de la collecte du 14/11 (formats livrés) - plan
+1. [x] Migration 0007 (zone EXN, usage du modèle, années, `menages_touches`)
+2. [ ] API : bloc validation de l'épisode (et NISAR), AUC du modèle dans la vulnérabilité, `GET /admin/references`, `$defs` dans `components/schemas`, observations et acquisitions toujours présentes, images d'exemple servies
+3. [ ] Chargeur `evenements` (4 épisodes : 305, 265, 63, 244 polygones ; précision 74,8 %, rappel 55,6 % en octobre 2024)
+4. [ ] Chargeurs `vulnerabilite` (92 scores, Bonadouma 91,6 en tête) et `previsions` (276 lignes, émission la plus récente)
+5. [ ] Chargeurs `projections` (30 couches ; 2050 SSP2-4.5 médiane : 826 ha, 8 036 hab.), `references` (45, statut « à vérifier », `verifie_par` du fichier ignoré) et pluie journalière (route par zone)
 
 ### Lot 3. Chargeurs ETL (étape 10) - à l'arrivée des fichiers
 - [ ] Valider le chargeur `referentiel` sur les vrais GeoJSON de la collecte (`--verifier` d'abord)
@@ -52,12 +60,15 @@ Dernière mise à jour : **14/11/2026, 14 h 30**.
 | 14/11 | Limite publique nginx : 60 requêtes/min | conformité à la section 12.7 du CDC (120 auparavant, par erreur) |
 | 14/11 | Le déclenchement d'une étape crée une demande `en_attente` ; l'API n'exécute rien | l'API n'a ni internet ni accès aux conteneurs : séparation des privilèges |
 | 14/11 | Les références d'impact sont saisies via l'API, pas chargées par fichier | `flood_pipeline` n'a pas le droit d'y écrire ; contrôle à deux personnes conservé |
+| 14/11 (soir) | Références : chargeur accepté finalement, au statut « à vérifier » uniquement ; `verifie_par` du fichier ignoré | 45 références livrées par la collecte ; la vérification reste faite dans l'écran par une 2e personne |
+| 14/11 (soir) | Deux fichiers de modèle (`modele.json`, `modele_prevision.json`) → colonne `modele.usage` | Douala a deux modèles actifs ; un seul par zone et par usage |
+| 14/11 (soir) | `pluie_journaliere.csv` chargé en base, route par zone | même cache et même export que le reste de l'API |
 | 14/11 | **Démo en local, pas de déploiement** : HTTPS/HSTS et pre-commit abandonnés ; rafale nginx portée à 60 | décision d'équipe ; en local tout le navigateur partage une adresse IP |
 
 ## ❓ Questions ouvertes
 
 1. **Un dossier d'épisode réel complet** (avec `evenement.json`) pour écrire les chargeurs sur la vraie structure.
-2. **Emprise exacte de l'Extrême-Nord** : provisoirement le couloir du Logone (14,60-15,60 E / 10,20-12,20 N). À confirmer avec R2.
+2. ~~Emprise de l'Extrême-Nord~~ : réglé par la migration 0007 (9,95-12,20 N), document de la collecte du 14/11.
 3. **Variable « pluie du bassin du Logone »** pour la prévision de l'Extrême-Nord (R3).
 4. **Formats réels des livrables** de R2, R3 et de la collecte (voir `CONTRAT_DONNEES.md`).
 5. **Fournisseur du fond de carte** (R5), pour ajuster la CSP de nginx.

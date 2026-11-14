@@ -1980,8 +1980,10 @@
       "Annee": {
         "type": "integer",
         "enum": [
+          2020,
           2030,
           2050,
+          2070,
           2100
         ],
         "title": "Annee"
@@ -4019,7 +4021,8 @@
         "enum": [
           "inondation",
           "deces",
-          "deplacement"
+          "deplacement",
+          "menages_touches"
         ],
         "title": "TypeImpact"
       },

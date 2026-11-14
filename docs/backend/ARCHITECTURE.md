@@ -125,7 +125,9 @@ satellite (premier passage 40 h après la crue du 10-11/09/2026). La plateforme 
 | `DLA` | Douala | `prevoir`, `projeter` | crues éclair urbaines, marée, montée de la mer |
 | `EXN` | Extrême-Nord, couloir du Logone (Yagoua - Kousséri) | `observer`, `prevoir` | crues de fleuve persistantes, bien vues au radar |
 
+- Emprises : DLA 9,60-9,85 E / 3,95-4,15 N ; EXN 14,60-15,60 E / **9,95**-12,20 N (étendue au sud de Yagoua par la migration 0007, où s'étend la crue).
 - Les tables `arrondissement`, `evenement_inondation`, `fenetre_critique` et `modele` portent un `zone_id`.
+- `modele.usage` (`exposition` ou `prevision`) : un seul modèle actif **par zone et par usage**. Douala a les deux en même temps (vulnérabilité et prévision). Les routes de prévision lisent le modèle `prevision`.
 - Dans l'Extrême-Nord, « arrondissement » désigne un département et « quartier » une commune ou un village (noms techniques inchangés).
 - **Un modèle actif par zone.** Les crues du Logone dépendent de la pluie cumulée sur le bassin (7 à 30 jours), celles de Douala de la pluie locale et de la marée.
 - **Année de référence (Extrême-Nord)** : les plaines du Logone sont inondées chaque année. L'image « avant » doit être prise à la même saison d'une année normale, et non en saison sèche.
@@ -260,4 +262,4 @@ api/tests/
   commande, `pip-audit` sur `requirements.txt`, gitleaks sur tout l'historique
   (exceptions documentées dans `.gitleaks.toml`).
 
-État au 14/11, 14 h 30 : **123 tests passent**, configuration nginx testée devant l'API (routage, limitation de débit, en-têtes, gzip, 304), ruff (avec les règles de sécurité Bandit) et mypy en mode strict sans erreur.
+État au 14/11, 20 h : **130 tests passent**, configuration nginx testée devant l'API (routage, limitation de débit, en-têtes, gzip, 304), ruff (avec les règles de sécurité Bandit) et mypy en mode strict sans erreur.

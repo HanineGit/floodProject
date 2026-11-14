@@ -217,6 +217,11 @@ def test_projections_scenarios(client: TestClient) -> None:
     assert _get(client, "/projections", annee=2100)["features"] == []
 
 
+@pytest.mark.parametrize("annee", [2020, 2070])
+def test_projections_annees_reference_et_2070_acceptees(client: TestClient, annee: int) -> None:
+    assert _get(client, "/projections", annee=annee)["type"] == "FeatureCollection"
+
+
 # --- Validation des entrées -------------------------------------------------------------
 
 

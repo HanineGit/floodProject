@@ -56,8 +56,10 @@ class ScenarioMangrove(StrEnum):
 
 
 class Annee(IntEnum):
+    A2020 = 2020  # référence « aujourd'hui »
     A2030 = 2030
     A2050 = 2050
+    A2070 = 2070
     A2100 = 2100
 
 
@@ -139,14 +141,17 @@ def pluie(
 def _modele_actif(db: Session, zone_id: int) -> tuple[int, ModeleResume]:
     m = (
         db.execute(
-            text("SELECT id, nom, version, algorithme FROM modele WHERE actif AND zone_id = :z"),
+            text(
+                "SELECT id, nom, version, algorithme FROM modele "
+                "WHERE actif AND usage = 'prevision' AND zone_id = :z"
+            ),
             {"z": zone_id},
         )
         .mappings()
         .first()
     )
     if m is None:
-        raise HTTPException(404, "Aucun modèle actif pour cette zone")
+        raise HTTPException(404, "Aucun modèle de prévision actif pour cette zone")
     return int(m["id"]), ModeleResume.model_validate(dict(m))
 
 

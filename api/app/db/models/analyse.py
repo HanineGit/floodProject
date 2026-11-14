@@ -54,16 +54,22 @@ class Modele(Horodatage, Base):
         UniqueConstraint("nom", "version"),
         CheckConstraint("algorithme IN ('LightGBM', 'logistique', 'seuils')", name="algorithme"),
         CheckConstraint("sha256 ~ '^[0-9a-f]{64}$'", name="sha256_format"),
-        # Un seul modèle actif à un instant donné (section 8.9).
-        # Un seul modèle actif par zone (section 8.9, adaptée aux deux zones).
+        CheckConstraint("usage IN ('exposition', 'prevision')", name="usage"),
+        # Un seul modèle actif par zone et par usage (section 8.9, adaptée aux deux zones ;
+        # Douala a en même temps un modèle d'exposition et un modèle de prévision).
         Index(
-            "uq_modele_un_actif_par_zone", "zone_id", unique=True, postgresql_where=text("actif")
+            "uq_modele_un_actif_par_zone_et_usage",
+            "zone_id",
+            "usage",
+            unique=True,
+            postgresql_where=text("actif"),
         ),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
     zone_id: Mapped[int] = mapped_column(ForeignKey("zone.id"))
     nom: Mapped[str] = mapped_column(String(100))
+    usage: Mapped[str] = mapped_column(String(20))
     version: Mapped[str] = mapped_column(String(20))
     algorithme: Mapped[str] = mapped_column(String(50))
     variables: Mapped[list[str]] = mapped_column(JSONB)
@@ -115,7 +121,7 @@ class Projection(Base):
     __tablename__ = "projection"
     __table_args__ = (
         UniqueConstraint("annee", "ssp", "borne", "scenario_mangrove"),
-        CheckConstraint("annee IN (2030, 2050, 2100)", name="annee"),
+        CheckConstraint("annee IN (2020, 2030, 2050, 2070, 2100)", name="annee"),
         CheckConstraint("ssp IN ('SSP2-4.5', 'SSP5-8.5')", name="ssp"),
         CheckConstraint("borne IN ('basse', 'mediane', 'haute')", name="borne"),
         CheckConstraint("scenario_mangrove IN ('preservee', 'tendance')", name="scenario"),

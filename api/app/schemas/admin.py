@@ -21,6 +21,7 @@ class TypeImpact(StrEnum):
     INONDATION = "inondation"
     DECES = "deces"
     DEPLACEMENT = "deplacement"
+    MENAGES_TOUCHES = "menages_touches"
 
 
 class EtapePipeline(StrEnum):
