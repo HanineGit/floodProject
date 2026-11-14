@@ -116,7 +116,12 @@ exécution (succès ou échec) est visible dans `GET /api/v1/admin/pipeline/runs
 |---|---|---|
 | `referentiel` | `/data/interim/D10` (arrondissements et quartiers OSM) | disponible |
 | `evenements` | `/data/processed/evenements` (tous) ou `/data/processed/evenements/20241018` | disponible ; épisodes créés en brouillon, à publier dans l'administration |
-| vulnérabilité, prévisions, projections, références, pluie | voir le contrat de données | en cours |
+| `vulnerabilite` | `/data/processed` (indicateurs, `vulnerabilite_{version}.csv`, `modele.json`) | disponible |
+| `previsions` | `/data/processed` (`previsions_*.csv` le plus récent, `modele_prevision.json`, `fenetres_critiques.csv`) | disponible |
+| projections, références, pluie | voir le contrat de données | en cours |
+
+Ordre de chargement : `referentiel`, puis `evenements`, `vulnerabilite`, `previsions` (les
+quartiers doivent exister avant leurs scores et prévisions).
 
 Les **références d'impact** (OCHA, presse) ne se chargent pas par fichier : elles sont saisies
 via l'API d'administration, puis vérifiées par une seconde personne (section 12.5).

@@ -41,6 +41,13 @@ fichiers réels) : `docker compose run --rm charger evenements /data/processed/e
 - `projections/{annee}_{ssp}_{borne}_{scenario}.geojson` : propriétés `montee_mer_m, surface_ha, population`
 - `modele.json` : `nom, version, algorithme, variables, metriques, periode_apprentissage`, `sha256` de l'artefact
 
+**Chargeurs `vulnerabilite` et `previsions` disponibles** (écrits sur le document de la collecte) :
+- correspondance par (`quartier`, `arrondissement_code`) avec le référentiel : un quartier inconnu bloque le chargement ;
+- `vulnerabilite_{version}.csv` : le plus récent est chargé ; la date de calcul est lue dans la version (`rl-20261114`) ; les colonnes après `score` sont les composantes ;
+- `modele.json` → modèle actif `exposition` ; `modele_prevision.json` → modèle actif `prevision` (champs en plus ignorés) ; algorithme reconnu dans le texte (« régression logistique » → `logistique`) ; `periode_apprentissage` en `{debut, fin}`, `[debut, fin]` ou `debut/fin` ;
+- `previsions_*.csv` : seul le plus récent est chargé ; une seule `date_emission` par fichier ; `date_cible` = émission + horizon ; une émission rechargée remplace ses lignes ;
+- `fenetres_critiques.csv` : remplace les fenêtres de la zone sur les 72 h de l'émission ; l'en-tête seul est accepté.
+
 ## R1 Chef de projet
 - `references_impact.csv` (D14) : `evenement (date), quartier_texte, type_impact, nb_menages, nb_deces, source, url, date_consultation, saisi_par`
 - Liste des comptes d'administration : email + rôle (`admin` ou `analyste`)

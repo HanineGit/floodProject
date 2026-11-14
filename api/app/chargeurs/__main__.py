@@ -4,18 +4,22 @@ Usage (service Compose « charger », données en lecture seule sous /data) :
     docker compose run --rm charger referentiel /data/interim/D10
     docker compose run --rm charger referentiel /data/interim/D10 --verifier
     docker compose run --rm charger evenements /data/processed/evenements
+    docker compose run --rm charger vulnerabilite /data/processed
+    docker compose run --rm charger previsions /data/processed
 """
 
 import argparse
 import sys
 from pathlib import Path
 
-from app.chargeurs import evenements, referentiel
+from app.chargeurs import evenements, previsions, referentiel, vulnerabilite
 from app.chargeurs.commun import Chargeur, ErreurChargement, executer, moteur_pipeline
 
 CHARGEURS: dict[str, Chargeur] = {
     "referentiel": referentiel.charger,
     "evenements": evenements.charger,
+    "vulnerabilite": vulnerabilite.charger,
+    "previsions": previsions.charger,
 }
 
 

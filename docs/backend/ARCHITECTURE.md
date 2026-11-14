@@ -120,6 +120,10 @@ garde son statut. Les PNG sont servis par nginx via une route en liste fermée
 (`/static/evenements/{8 chiffres}/{avant|apres}.png`) : rasters, GeoJSON et CSV du même dossier
 restent inaccessibles.
 
+**Vulnérabilité et prévisions** (`vulnerabilite.py`, `previsions.py`, `modeles.py`) : un modèle
+chargé devient l'actif de sa zone pour son usage ; les anciens sont désactivés, jamais supprimés
+(les prévisions passées restent rattachées à leur modèle pour le rejeu).
+
 Les références d'impact ne passent pas par un chargeur : `flood_pipeline` n'a volontairement pas
 le droit d'y écrire (empoisonnement des données, section 12.5).
 
@@ -271,4 +275,4 @@ api/tests/
   commande, `pip-audit` sur `requirements.txt`, gitleaks sur tout l'historique
   (exceptions documentées dans `.gitleaks.toml`).
 
-État au 14/11, 21 h : **159 tests passent**, configuration nginx testée devant l'API (routage, limitation de débit, en-têtes, gzip, 304), ruff (avec les règles de sécurité Bandit) et mypy en mode strict sans erreur.
+État au 14/11, 21 h 30 : **178 tests passent**, configuration nginx testée devant l'API (routage, limitation de débit, en-têtes, gzip, 304), ruff (avec les règles de sécurité Bandit) et mypy en mode strict sans erreur.

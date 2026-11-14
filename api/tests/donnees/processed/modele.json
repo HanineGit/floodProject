@@ -1,0 +1,20 @@
+{
+  "nom": "test-susceptibilite",
+  "version": "rl-20261114",
+  "algorithme": "régression logistique",
+  "variables": [
+    "population_basse",
+    "densite_cours_eau_km_km2",
+    "hand_moyen_m"
+  ],
+  "metriques": {
+    "auc_quartier_cache": 0.757,
+    "auc_arrondissement_cache": 0.723,
+    "auc_episode_cache": 0.809
+  },
+  "periode_apprentissage": {
+    "debut": "2015-01-01",
+    "fin": "2026-11-08"
+  },
+  "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+}
