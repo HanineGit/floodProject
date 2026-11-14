@@ -168,7 +168,7 @@ class _Verification(Exception):
     """Interrompt volontairement la transaction en mode vérification."""
 
 
-def _version_code() -> str:
+def version_code() -> str:
     v = os.environ.get("GIT_COMMIT", "").strip().lower()
     return v if len(v) == 40 and all(ch in "0123456789abcdef" for ch in v) else "0" * 40
 
@@ -188,7 +188,7 @@ def executer(
                 "INSERT INTO pipeline_run (etape, statut, debut, parametres, version_code) "
                 "VALUES (:e, 'en_cours', now(), CAST(:p AS jsonb), :v) RETURNING id"
             ),
-            {"e": etape, "p": json.dumps(parametres), "v": _version_code()},
+            {"e": etape, "p": json.dumps(parametres), "v": version_code()},
         ).scalar_one()
 
     rapport = Rapport()

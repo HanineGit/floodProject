@@ -1,7 +1,7 @@
 # Backend - Avancement, reste à faire, décisions
 
 Document de pilotage du backend : à mettre à jour à chaque étape.
-Dernière mise à jour : **14/11/2026, 22 h**.
+Dernière mise à jour : **14/11/2026, 23 h 45**.
 
 ## ✅ Fait
 
@@ -18,6 +18,7 @@ Dernière mise à jour : **14/11/2026, 22 h**.
 | 5. Tests et CI | `docker compose --profile tests run --rm tests` (base jetable), GitHub Actions (tests, pip-audit, gitleaks), `docs/FUSION.md` (procédure de fusion), badge CI | `ci: …` |
 | Contrat livré (0007) | migration 0007 : zone EXN étendue à 9,95 N, `modele.usage` (un actif par zone et par usage), années 2020 et 2070, type d'impact `menages_touches` ; énumérations de l'API alignées ; 130 tests | `feat(db): migration 0007…` |
 | API pour le frontend (2.10) | migration 0008 (validation des épisodes) ; `/validation` renvoie `carte_officielle` (précision, rappel, F1, IoU) et `comparaison_capteurs` (NISAR) ; fiche : `capteur`, `reference_sans_crue`, `surfaces_ha` ; `/vulnerabilite` renvoie `modele.auc` ; `GET /admin/references` ; OpenAPI sans `$defs` ; images d'exemple servies (`nginx/exemples`) ; 138 tests | `feat(api): …` |
+| Service pipeline (enchaînement) | `charger tout` / `etape` / `demandes` (demandes de l'administration exécutées et closes) ; `scripts/actualiser.ps1|.sh` (calcul de la collecte puis chargement) ; 6 tests ; 206 tests | `feat(chargeurs): enchainement et demandes` |
 | Projections, références, pluie | migration 0010 (`niveau_eau_m`, `projection_quartier`, `projection_resume`, `pluie_zone`, fonction `importer_reference`) ; chargeurs `projections`, `references`, `pluie` ; routes `GET /pluie/zone`, `/projections/quartiers`, `/projections/resume` (31 routes) ; jeu d'exemple enrichi ; 200 tests | `feat(chargeurs): projections, references, pluie` |
 | Chargeurs vulnérabilité et prévisions | `charger vulnerabilite` (indicateurs, scores, modèle d'exposition) et `charger previsions` (émission la plus récente, modèle de prévision, fenêtres critiques) ; 19 tests dont 14 fichiers non conformes ; écrits sur le document de la collecte ; 178 tests | `feat(chargeurs): vulnerabilite et previsions` |
 | Chargeur épisodes | `charger evenements` (migration 0009 : `code_collecte`, `sha256` facultatif) ; validation officielle et NISAR, végétation inondée, acquisitions https, images servies par nginx en liste fermée ; 21 tests dont 14 fichiers non conformes ; **écrit sur le document de la collecte, sans les fichiers réels** ; 159 tests | `feat(chargeurs): episodes radar…` |
@@ -44,8 +45,8 @@ Dernière mise à jour : **14/11/2026, 22 h**.
 
 ### Lot 5. Industrialisation - reste
 - [ ] **Fusionner `feature/socle-backend` dans `main`** (voir `docs/FUSION.md`), puis les autres branches
-- [ ] Prévision quotidienne déclenchée par le pipeline
-- [ ] Service pipeline : exécuter les demandes `en_attente` créées depuis l'administration
+- [x] Prévision : `scripts/actualiser.ps1` (calcul puis chargement) ; planification quotidienne non nécessaire en démo locale
+- [x] Demandes `en_attente` de l'administration : `charger demandes` (ou le script `actualiser`)
 
 ## 🧭 Décisions prises
 
@@ -68,6 +69,7 @@ Dernière mise à jour : **14/11/2026, 22 h**.
 | 14/11 (soir) | Deux fichiers de modèle (`modele.json`, `modele_prevision.json`) → colonne `modele.usage` | Douala a deux modèles actifs ; un seul par zone et par usage |
 | 14/11 (soir) | `pluie_journaliere.csv` chargé en base, route par zone | même cache et même export que le reste de l'API |
 | 14/11 (soir) | Chargeurs écrits sur le document de la collecte, sans attendre les fichiers réels | contrat précis (formats et valeurs de contrôle) ; un écart sera signalé par `--verifier` sans rien écrire |
+| 14/11 (nuit) | Le backend ne lance pas l'image de la collecte : script `actualiser` + `charger demandes` | lancer un conteneur depuis un conteneur exige le socket Docker (= administrateur de l'hôte) ; pas de service permanent pour une démo locale |
 | 14/11 (soir) | Épisodes chargés en **brouillon** ; un épisode déjà publié garde son statut au rechargement | la publication reste une décision humaine, tracée dans le journal d'audit |
 | 14/11 | **Démo en local, pas de déploiement** : HTTPS/HSTS et pre-commit abandonnés ; rafale nginx portée à 60 | décision d'équipe ; en local tout le navigateur partage une adresse IP |
 

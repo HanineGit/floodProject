@@ -124,6 +124,13 @@ restent inaccessibles.
 chargé devient l'actif de sa zone pour son usage ; les anciens sont désactivés, jamais supprimés
 (les prévisions passées restent rattachées à leur modèle pour le rejeu).
 
+**Enchaînement** (`orchestration.py`) : `charger tout` (7 chargeurs dans l'ordre, entrées
+absentes ignorées, arrêt au premier échec), `charger etape <etape>` (résultats d'une étape du
+pipeline, liste fermée de l'administration ; clôt ses demandes `en_attente`), `charger
+demandes` (toutes les demandes en attente, dans l'ordre du pipeline). Le calcul reste fait par
+l'image de la collecte ; `scripts/actualiser.ps1|.sh` enchaîne calcul et chargement. Pas de
+socket Docker dans un conteneur (droits administrateur de l'hôte), pas de service permanent.
+
 **Références d'impact** (`references.py`) : `flood_pipeline` n'a toujours **aucun droit
 d'écriture** sur `reference_impact`. Le chargeur passe par la fonction `importer_reference()`
 (migration 0010, `SECURITY DEFINER`, exécutable par `flood_pipeline` seul) : elle n'ajoute que
@@ -279,4 +286,4 @@ api/tests/
   commande, `pip-audit` sur `requirements.txt`, gitleaks sur tout l'historique
   (exceptions documentées dans `.gitleaks.toml`).
 
-État au 14/11, 22 h : **200 tests passent**, configuration nginx testée devant l'API (routage, limitation de débit, en-têtes, gzip, 304), ruff (avec les règles de sécurité Bandit) et mypy en mode strict sans erreur.
+État au 14/11, 23 h 45 : **206 tests passent**, configuration nginx testée devant l'API (routage, limitation de débit, en-têtes, gzip, 304), ruff (avec les règles de sécurité Bandit) et mypy en mode strict sans erreur.

@@ -126,6 +126,29 @@ Ordre de chargement : `referentiel`, puis `evenements`, `vulnerabilite`, `previs
 `projections`, `references`, `pluie` (les quartiers et épisodes doivent exister avant ce qui
 s'y rattache). Chaque commande accepte `--verifier`.
 
+### Tout charger en une commande
+
+```bash
+docker compose run --rm charger tout --verifier   # contrôle de toute l'arborescence data/
+docker compose run --rm charger tout              # les 7 chargeurs dans l'ordre
+```
+Les entrées absentes sont ignorées (`-`), le premier échec arrête la suite (`✘`, rien écrit
+pour ce chargeur).
+
+### Calculer puis charger (pipeline de la collecte)
+
+```powershell
+.\scripts\actualiser.ps1              # prévision : pipeline forecast, puis chargement
+.\scripts\actualiser.ps1 tout         # tout le pipeline, puis les 7 chargeurs
+.\scripts\actualiser.ps1 forecast -SansCalcul   # chargement seul
+```
+(Linux / macOS : `./scripts/actualiser.sh [etape] [--sans-calcul]`.)
+
+Le bouton « relancer » de l'administration enregistre une demande **en attente** : le script
+ci-dessus (ou `docker compose run --rm charger demandes`) la traite et la marque `succes` ou
+`echec`. Le backend ne lance jamais lui-même l'image de la collecte : il faudrait lui donner le
+socket Docker, c'est-à-dire les droits administrateur de la machine.
+
 Les **références d'impact** (OCHA, presse) ne se chargent pas par fichier : elles sont saisies
 via l'API d'administration, puis vérifiées par une seconde personne (section 12.5).
 
