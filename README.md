@@ -95,6 +95,21 @@ export default {
 Dans le code, appeler des chemins relatifs : `fetch("/api/v1/zones")`.
 En production, `npm run build` produit `frontend/dist/`, servi directement par nginx.
 
+## Démo en local (pas de déploiement)
+
+La plateforme tourne entièrement sur un PC avec Docker. Trois règles pour la démo :
+
+1. **Présenter depuis le PC qui fait tourner Docker, via `http://localhost`** (relié au
+   projecteur). Depuis un autre appareil (`http://192.168.x.x`), les pages publiques
+   fonctionnent mais **pas la connexion admin** : le cookie de session est `Secure` (accepté
+   seulement sur HTTPS ou `localhost`) et l'origine n'est pas dans la liste autorisée.
+2. **Le fond de carte OpenStreetMap a besoin d'internet.** Sans Wi-Fi, seuls nos polygones
+   s'affichent. Prévoir un fond de carte hors ligne des deux zones (PMTiles servi par nginx)
+   ou, au minimum, une **vidéo de secours** de la démo.
+3. **Limitation de débit** : 60 requêtes/min (rafale de 60) par adresse IP. En local, toutes
+   les requêtes du navigateur ont la même adresse : **faire une répétition complète** de la
+   démo avec le frontend pour vérifier qu'aucune erreur 429 n'apparaît.
+
 ## Organisation du dépôt
 
 ```

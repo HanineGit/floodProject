@@ -41,7 +41,7 @@ Configuration : `nginx/conf.d/default.conf` et `nginx/snippets/` (en-têtes de s
 
 | Chemin | Rôle | Protections |
 |---|---|---|
-| `/api/` | reverse proxy vers `api:8000` | 60 requêtes/min par IP (section 12.7, rafale de 30), IP réelle transmise |
+| `/api/` | reverse proxy vers `api:8000` | 60 requêtes/min par IP (section 12.7, rafale de 60 : en local tout le navigateur partage une IP), IP réelle transmise |
 | `/api/v1/auth/login` | connexion | **5 requêtes/min par IP** (force brute) |
 | `/static/` | images avant/après, fichiers du pipeline (`data/processed/web/`) | GET seul, `.html`/`.js`/`.svg` refusés, pas de listing |
 | `/assets/` | fichiers compilés du frontend | cache 7 jours (noms versionnés par Vite) |
@@ -53,8 +53,8 @@ Configuration : `nginx/conf.d/default.conf` et `nginx/snippets/` (en-têtes de s
 conteneur en lecture seule.
 
 La CSP autorise les tuiles `*.tile.openstreetmap.org` pour le fond de carte : à ajuster si R5
-utilise un autre fournisseur. HTTPS et HSTS sont à activer au déploiement (ligne prête en
-commentaire).
+utilise un autre fournisseur. Le projet est présenté **en local, sans déploiement** : pas de
+HTTPS ni de HSTS (ligne prête en commentaire si un déploiement est décidé un jour).
 
 **Point corrigé pendant les tests** : nginx transforme l'`ETag` en ETag faible (`W/"…"`)
 quand il compresse. L'API compare désormais les ETag en mode faible (RFC 9110), sinon les

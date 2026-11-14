@@ -1,7 +1,7 @@
 # Backend - Avancement, reste à faire, décisions
 
 Document de pilotage du backend : à mettre à jour à chaque étape.
-Dernière mise à jour : **14/11/2026, 13 h 30**.
+Dernière mise à jour : **14/11/2026, 13 h 45**.
 
 ## ✅ Fait
 
@@ -19,8 +19,8 @@ Dernière mise à jour : **14/11/2026, 13 h 30**.
 ## 🔜 Reste à faire
 
 ### Lot 4. Exposition - reste
-- [ ] HTTPS + HSTS au déploiement (Oracle Cloud ou autre hébergeur)
-- [ ] Ajuster la CSP au fournisseur de fond de carte choisi par R5
+- [ ] Ajuster la CSP au fournisseur de fond de carte choisi par R5 (ou fond hors ligne servi par nginx)
+- [ ] Répétition complète de la démo avec le frontend : aucune erreur 429
 
 ### Lot 3. Chargeurs ETL (étape 10)
 - [ ] Chargeur référentiel : créer l'unité « île entière » pour tout arrondissement sans point de quartier (Manoka)
@@ -31,10 +31,9 @@ Dernière mise à jour : **14/11/2026, 13 h 30**.
 - [ ] Chargeur références D14
 - [ ] Chaque chargement : transaction, idempotent, tracé dans `pipeline_run`
 
-### Lot 5. Industrialisation
+### Lot 5. Industrialisation (réduit : démo en local)
 - [ ] Service Docker de tests (dépendances de dev + base de test)
 - [ ] CI GitHub Actions : ruff, mypy, pytest, `pip-audit`, gitleaks
-- [ ] `.pre-commit-config.yaml`
 - [ ] Prévision quotidienne déclenchée par le pipeline
 - [ ] Service pipeline : exécuter les demandes `en_attente` créées depuis l'administration
 
@@ -54,6 +53,7 @@ Dernière mise à jour : **14/11/2026, 13 h 30**.
 | 14/11 | Confiance de 60 à Yagoua (octobre) présentée telle quelle | détection Sentinel-1 seule, non confirmée par DSWx ce jour-là : on l'affiche honnêtement |
 | 14/11 | Limite publique nginx : 60 requêtes/min | conformité à la section 12.7 du CDC (120 auparavant, par erreur) |
 | 14/11 | Le déclenchement d'une étape crée une demande `en_attente` ; l'API n'exécute rien | l'API n'a ni internet ni accès aux conteneurs : séparation des privilèges |
+| 14/11 | **Démo en local, pas de déploiement** : HTTPS/HSTS et pre-commit abandonnés ; rafale nginx portée à 60 | décision d'équipe ; en local tout le navigateur partage une adresse IP |
 
 ## ❓ Questions ouvertes
 
