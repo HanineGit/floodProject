@@ -21,6 +21,7 @@ export type QuartierProps = {
   score_vulnerabilite: number | null
 }
 
+
 export type QuartierFeature = {
   type: 'Feature'
   geometry: { type: 'MultiPolygon'; coordinates: number[][][][] }
@@ -50,7 +51,26 @@ export type PrevisionsReponse = {
   modele: { nom: string; version: string; algorithme: string }
   quartiers: PrevisionQuartier[]
 }
-// ⬆️ FIN DES TYPES PRÉVISIONS ⬆️
+
+// ⬇️ AJOUTE CES TYPES ⬇️
+export type Evenement = {
+  id: number
+  zone: string
+  nom: string
+  date_debut: string
+  date_fin: string | null
+  pluie_24h_mm: number | null
+  pluie_72h_mm: string | null
+  surface_inondee_ha: string | null
+}
+
+export type EvenementsReponse = {
+  total: number
+  limit: number
+  offset: number
+  elements: Evenement[]
+}
+// ⬆️ FIN DE L'AJOUT ⬆️
 
 async function get<T>(path: string): Promise<T> {
   const r = await fetch(`${BASE}${path}`)
@@ -78,31 +98,11 @@ export const api = {
   quartiers: (zone: string) =>
     get<QuartiersGeoJSON>(`/quartiers?zone=${encodeURIComponent(zone)}`),
   quartier: (id: number) => get<unknown>(`/quartiers/${id}`),
-  evenements: (zone: string) =>
-    get<unknown>(`/evenements?zone=${encodeURIComponent(zone)}`),
+ evenements: (zone: string) =>
+    get<EvenementsReponse>(`/evenements?zone=${encodeURIComponent(zone)}`),
   emprise: (id: number) => get<unknown>(`/evenements/${id}/emprise`),
   previsions: (zone: string, horizon = 24) =>
     get<PrevisionsReponse>(
       `/previsions?zone=${encodeURIComponent(zone)}&horizon=${horizon}`
     ),
 }
-
-// ⬇️ TYPES POUR LES ÉVÉNEMENTS ⬇️
-export type Evenement = {
-  id: number
-  zone: string
-  nom: string
-  date_debut: string
-  date_fin: string | null
-  pluie_24h_mm: number | null
-  pluie_72h_mm: string | null
-  surface_inondee_ha: string | null
-}
-
-export type EvenementsReponse = {
-  total: number
-  limit: number
-  offset: number
-  elements: Evenement[]
-}
-// ⬆️ FIN DES TYPES ÉVÉNEMENTS ⬆️
