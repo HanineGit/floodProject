@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import CarteMapLibre from '../components/CarteMapLibre'
 import { useZone } from '../context/ZoneContext'
 import { useQuartiers, usePrevisions, useEvenements } from '../hooks/useApi'
-import type { PrevisionsReponse } from '../services/api'
+import type { PrevisionsReponse,} from '../services/api'
 
 // Fonction utilitaire pour trouver le niveau max
 function villeNiveau(p?: PrevisionsReponse): { niveau: string; proba: number } | null {
@@ -36,7 +36,7 @@ export default function Accueil() {
   const eleve24 = p24.data?.quartiers.filter((c) => c.niveau === 'eleve').length ?? 0
   
   // On suppose que le backend renvoie un tableau d'événements
-  const crue = (evExn.data as any)?.elements?.[0]
+  const crue = evExn.data?.elements?.[0]
   const surfaceHa = crue?.surface_inondee_ha ? Number(crue.surface_inondee_ha) : null
 
   const vigilance = [
