@@ -1,4 +1,4 @@
-"""Référentiel des 14 sources de données du CDC (section 6.3), avec licences et attributions."""
+"""Référentiel des 15 sources de données (CDC 6.3 et ESA WorldCover), licences, attributions."""
 
 from sqlalchemy import Connection, text
 
@@ -116,11 +116,21 @@ SOURCES: list[dict[str, str | None]] = [
         "licence": "Citation de chaque rapport",
         "attribution": "Chaque référence cite sa source et son lien",
     },
+    {
+        "code": "D15",
+        "nom": "ESA WorldCover 10 m",
+        "fournisseur": "ESA",
+        "url": "https://esa-worldcover.org",
+        "licence": "CC BY 4.0",
+        "attribution": (
+            "© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021)"
+        ),
+    },
 ]
 
 
 def charger_sources(c: Connection) -> None:
-    """Insère ou met à jour les 14 sources (idempotent)."""
+    """Insère ou met à jour les 15 sources (idempotent)."""
     c.execute(
         text(
             "INSERT INTO flood.source_donnee (code, nom, fournisseur, url, licence, attribution) "

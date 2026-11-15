@@ -2,7 +2,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class ArrondissementRef(BaseModel):
@@ -47,6 +47,9 @@ class FicheQuartier(BaseModel):
     taux_bati: Decimal | None
     mangrove_perdue_ha: Decimal | None
     nb_episodes_inondes: int
+    nb_citations_verifiees: int = Field(
+        0, description="Références d'impact vérifiées (presse, OCHA) citant le quartier"
+    )
     indice_vulnerabilite: IndiceResume | None
     dernier_episode: DernierEpisode | None
     prevision: PrevisionResume | None

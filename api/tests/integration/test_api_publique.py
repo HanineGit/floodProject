@@ -3,6 +3,9 @@
 Prérequis : base migrée + `python -m app.outils.donnees_exemple --remplacer`, et TEST_API_URL.
 """
 
+import json
+import re
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -40,7 +43,7 @@ def test_arrondissements_geojson(client: TestClient) -> None:
     r = client.get(V1 + "/arrondissements", params={"zone": "DLA"})
     assert r.headers["content-type"] == "application/geo+json"
     fc = r.json()
-    assert fc["type"] == "FeatureCollection" and len(fc["features"]) == 3
+    assert fc["type"] == "FeatureCollection" and len(fc["features"]) == 4
     assert {f["properties"]["zone"] for f in fc["features"]} == {"DLA"}
     assert fc["features"][0]["geometry"]["type"] == "MultiPolygon"
 
@@ -74,6 +77,7 @@ def test_fiche_quartier_champs_section_10_6(client: TestClient) -> None:
         "taux_bati",
         "mangrove_perdue_ha",
         "nb_episodes_inondes",
+        "nb_citations_verifiees",
         "indice_vulnerabilite",
         "dernier_episode",
         "prevision",
@@ -82,6 +86,8 @@ def test_fiche_quartier_champs_section_10_6(client: TestClient) -> None:
     assert set(fiche) == attendus | {"zone"}
     assert fiche["zone"] == "DLA"
     assert fiche["nb_episodes_inondes"] == 1
+    citations = fiche["nb_citations_verifiees"]
+    assert isinstance(citations, int) and citations >= 0
     assert float(fiche["dernier_episode"]["pct_inonde"]) > 40
     assert fiche["prevision"]["horizon_h"] == 24
     assert "D02" in fiche["sources"]
@@ -89,7 +95,7 @@ def test_fiche_quartier_champs_section_10_6(client: TestClient) -> None:
 
 def test_sources_avec_licences(client: TestClient) -> None:
     sources = _get(client, "/sources")
-    assert len(sources) == 14
+    assert len(sources) == 15
     osm = next(s for s in sources if s["code"] == "D10")
     assert osm["licence"] == "ODbL" and "OpenStreetMap" in osm["attribution"]
 
@@ -120,6 +126,7 @@ def test_pagination(client: TestClient) -> None:
 def test_fiche_episode(client: TestClient) -> None:
     fiche = _get(client, f"/evenements/{_id_episode(client)}")
     assert fiche["methodes_disponibles"] == ["FUSION", "DSWX"]
+    assert {o["methode"] for o in fiche["observations"]} == {"FUSION", "DSWX"}
     assert fiche["nb_quartiers_touches"] == 5
     assert fiche["acquisitions"][0]["produit"] == "DSWx-S1"
 
@@ -146,7 +153,34 @@ def test_statistiques_triees(client: TestClient) -> None:
 def test_images(client: TestClient) -> None:
     images = _get(client, f"/evenements/{_id_episode(client)}/images")
     assert {i["moment"] for i in images} == {"avant", "apres"}
-    assert all(i["url"].startswith("/static/") and len(i["emprise"]) == 4 for i in images)
+    assert all(i["url"].startswith("/static/exemples/") and len(i["emprise"]) == 4 for i in images)
+
+
+def test_images_d_exemple_versionnees() -> None:
+    """Les URL du jeu d'exemple pointent vers des PNG présents dans nginx/exemples."""
+    racine = Path(__file__).resolve().parents[3] / "nginx" / "exemples"
+    if not racine.is_dir():  # image de test : seul le dossier api/ est copié
+        pytest.skip("nginx/exemples absent de ce contexte")
+    for nom in ("douala/avant.png", "douala/apres.png", "logone/avant.png", "logone/apres.png"):
+        assert (racine / nom).read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+def test_fiche_episode_champs_toujours_presents(client: TestClient) -> None:
+    for zone in ("DLA", "EXN"):
+        ev = _get(client, "/evenements", zone=zone)["elements"][0]["id"]
+        fiche = _get(client, f"/evenements/{ev}")
+        assert isinstance(fiche["observations"], list)
+        assert isinstance(fiche["acquisitions"], list)
+        assert {"capteur", "reference_sans_crue", "surfaces_ha"} <= fiche.keys()
+
+
+def test_validation_carte_officielle(client: TestClient) -> None:
+    exn = _get(client, "/evenements", zone="EXN")["elements"][0]["id"]
+    v = _get(client, f"/evenements/{exn}/validation")
+    assert v["carte_officielle"]["f1"] == 0.667 and v["carte_officielle"]["rappel"] == 0.6
+    assert v["comparaison_capteurs"] is None
+    dla = _get(client, f"/evenements/{_id_episode(client)}/validation")
+    assert dla["carte_officielle"] is None  # pas de carte officielle : null, pas d'erreur
 
 
 def test_validation_references_verifiees_seulement(client: TestClient) -> None:
@@ -162,6 +196,23 @@ def test_validation_references_verifiees_seulement(client: TestClient) -> None:
 def test_vulnerabilite_derniere_version(client: TestClient) -> None:
     v = _get(client, "/vulnerabilite", zone="DLA")
     assert v["version"] == "exemple-v1" and len(v["quartiers"]) == 6
+
+
+def test_vulnerabilite_avec_auc_du_modele_d_exposition(client: TestClient) -> None:
+    modele = _get(client, "/vulnerabilite", zone="DLA")["modele"]
+    assert modele["nom"] == "exposition-exemple" and modele["auc"] == 0.7
+    # Les prévisions gardent leur propre modèle actif (usage « prevision »).
+    assert _get(client, "/previsions", zone="DLA")["modele"]["nom"] == "seuils-exemple"
+
+
+def test_openapi_sans_defs_locaux(client: TestClient) -> None:
+    """openapi-typescript ne résout pas les $defs : tout passe par components/schemas."""
+    schema = client.get(V1 + "/openapi.json").json()
+    texte = json.dumps(schema)
+    assert "$defs" not in texte
+    composants = schema["components"]["schemas"]
+    for ref in re.findall(r'"\$ref": "#/components/schemas/([^"]+)"', texte):
+        assert ref in composants, ref
 
 
 def test_vulnerabilite_version_inconnue(client: TestClient) -> None:
@@ -214,6 +265,11 @@ def test_projections_scenarios(client: TestClient) -> None:
     preservee = _get(client, "/projections", scenario_mangrove="preservee")["features"][0]
     assert tendance["surface_ha"] > preservee["properties"]["surface_ha"]
     assert _get(client, "/projections", annee=2100)["features"] == []
+
+
+@pytest.mark.parametrize("annee", [2020, 2070])
+def test_projections_annees_reference_et_2070_acceptees(client: TestClient, annee: int) -> None:
+    assert _get(client, "/projections", annee=annee)["type"] == "FeatureCollection"
 
 
 # --- Validation des entrées -------------------------------------------------------------
@@ -307,6 +363,31 @@ def test_previsions_par_zone_modele_distinct(client: TestClient) -> None:
     assert _get(client, "/previsions", zone="DLA")["modele"]["nom"] == "seuils-exemple"
 
 
+def test_pluie_de_la_ville_et_jours_d_inondation(client: TestClient) -> None:
+    serie = _get(client, "/pluie/zone", zone="DLA")
+    assert len(serie["jours"]) == 60
+    assert [j["jour"] for j in serie["jours"] if j["episode"]] == ["2026-09-11"]
+    court = _get(client, "/pluie/zone", zone="DLA", debut="2026-09-10", fin="2026-09-11")
+    assert len(court["jours"]) == 2
+    assert (
+        client.get(
+            V1 + "/pluie/zone", params={"debut": "2026-09-11", "fin": "2026-09-01"}
+        ).status_code
+        == 422
+    )
+
+
+def test_projection_niveau_quartiers_et_resume(client: TestClient) -> None:
+    props = _get(client, "/projections")["features"][0]["properties"]
+    assert float(props["niveau_eau_m"]) == 1.40
+    quartiers = _get(client, "/projections/quartiers")
+    surfaces = [float(q["surface_ha"]) for q in quartiers]
+    assert quartiers and surfaces == sorted(surfaces, reverse=True)
+    resume = _get(client, "/projections/resume")
+    assert resume["contenu"]["pleine_mer_reference_m"] == 1.18
+    assert client.get(V1 + "/projections/quartiers", params={"zone": "EXN"}).status_code == 422
+
+
 def test_projections_refusees_hors_zone_cotiere(client: TestClient) -> None:
     r = client.get(V1 + "/projections", params={"zone": "EXN"})
     assert r.status_code == 422 and "projeter" in r.json()["detail"]
@@ -315,3 +396,44 @@ def test_projections_refusees_hors_zone_cotiere(client: TestClient) -> None:
 def test_zone_inconnue_et_invalide(client: TestClient) -> None:
     assert client.get(V1 + "/quartiers", params={"zone": "XYZ"}).status_code == 404
     assert client.get(V1 + "/quartiers", params={"zone": "dla"}).status_code == 422
+
+
+# --- Remarques de la collecte du 14/11 : cartes datées, Manoka -------------------------------
+
+
+def _episode_exn(client: TestClient) -> int:
+    return int(_get(client, "/evenements", zone="EXN")["elements"][0]["id"])
+
+
+def test_fiche_episode_observations_datees(client: TestClient) -> None:
+    obs = _get(client, f"/evenements/{_episode_exn(client)}")["observations"]
+    octobre = [o for o in obs if o["methode"] == "LOG_RATIO"]
+    assert len(obs) == 3 and octobre[0]["date_observation"].startswith("2024-10-14")
+    assert float(octobre[0]["confiance_moyenne"]) == 60  # Sentinel-1 seul, non confirmé par DSWx
+
+
+def test_emprise_par_defaut_au_pic_de_crue(client: TestClient) -> None:
+    feature = _get(client, f"/evenements/{_episode_exn(client)}/emprise")["features"][0]
+    assert feature["properties"]["date_observation"].startswith("2024-09-20")
+
+
+def test_emprise_a_une_date_donnee(client: TestClient) -> None:
+    ev = _episode_exn(client)
+    octobre = _get(
+        client, f"/evenements/{ev}/emprise", methode="LOG_RATIO", date_observation="2024-10-14"
+    )["features"]
+    assert len(octobre) == 1 and float(octobre[0]["properties"]["confiance_moyenne"]) == 60
+    rien = _get(
+        client, f"/evenements/{ev}/emprise", methode="FUSION", date_observation="2024-08-01"
+    )
+    assert rien["features"] == []
+
+
+def test_manoka_unite_arrondissement(client: TestClient) -> None:
+    manoka = [
+        f["properties"]
+        for f in _get(client, "/quartiers", zone="DLA")["features"]
+        if f["properties"]["nom"].startswith("Manoka")
+    ]
+    assert len(manoka) == 1 and manoka[0]["methode_contour"] == "arrondissement"
+    assert manoka[0]["arrondissement"] == "Douala VI (exemple)"

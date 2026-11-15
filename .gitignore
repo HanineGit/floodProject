@@ -17,6 +17,8 @@ data/*
 *.parquet
 *.pkl
 *.joblib
+# Exception : petits fichiers d'exemple des tests (quelques octets)
+!api/tests/donnees/**/*.tif
 
 # Python
 __pycache__/
@@ -39,7 +41,3 @@ frontend/dist/
 .idea/
 .DS_Store
 Thumbs.db
-
-*.pdf
-~$*
-_netrc

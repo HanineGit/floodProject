@@ -40,7 +40,8 @@ class Acquisition(Horodatage, Base):
     polarisations: Mapped[str | None] = mapped_column(String(20))
     identifiant_produit: Mapped[str] = mapped_column(Text, unique=True)
     chemin_fichier: Mapped[str] = mapped_column(Text)
-    sha256: Mapped[str] = mapped_column(CHAR(64))
+    # Facultatif : un granule lu à distance (NISAR, https) n'a pas de copie locale.
+    sha256: Mapped[str | None] = mapped_column(CHAR(64))
     emprise: Mapped[WKBElement | None] = mapped_column(Geometry("POLYGON", srid=4326))
     taux_valide: Mapped[Decimal | None] = mapped_column(Numeric(5, 4))
 

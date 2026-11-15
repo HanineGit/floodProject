@@ -1,0 +1,29 @@
+{
+  "nom": "test-declenchement",
+  "version": "prev-20261114",
+  "algorithme": "regression logistique",
+  "variables": [
+    "pluie_2j_max_mm",
+    "maree_haute_2j_m",
+    "pluie_anterieure_5j_mm",
+    "exposition_quartier"
+  ],
+  "metriques": {
+    "seuil_modere": 0.3,
+    "seuil_eleve": 0.6,
+    "seuil_pluie_eleve_mm": 80
+  },
+  "periode_apprentissage": [
+    "2015-01-01T00:00:00Z",
+    "2026-11-08T00:00:00Z"
+  ],
+  "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+  "maree": {
+    "M2": 0.9
+  },
+  "echelle_pluie": 1.12,
+  "emission": "2026-11-14T14:00:00Z",
+  "horizons": {
+    "24": "faible"
+  }
+}

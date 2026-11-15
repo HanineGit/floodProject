@@ -48,7 +48,7 @@ def quartiers(
         f"'geometry', {gj.geometrie('q.geom')}, "
         "'properties', json_build_object('id', q.id, 'nom', q.nom, "
         "'arrondissement_id', a.id, 'arrondissement', a.nom, 'zone', z.code, "
-        "'population', q.population, "
+        "'population', q.population, 'methode_contour', q.methode_contour, "
         "'score_vulnerabilite', iv.score)) AS feature "
         "FROM quartier q JOIN arrondissement a ON a.id = q.arrondissement_id "
         "JOIN zone z ON z.id = a.zone_id "
@@ -91,6 +91,14 @@ def fiche_quartier(db: Db, quartier_id: Annotated[int, Path(gt=0)]) -> FicheQuar
         ),
         p,
     ).scalar_one()
+    # Seules les références vérifiées par une seconde personne sont publiques (section 12.5).
+    nb_citations = db.execute(
+        text(
+            "SELECT count(*) FROM reference_impact "
+            "WHERE quartier_id = :id AND verifie_par IS NOT NULL"
+        ),
+        p,
+    ).scalar_one()
     indice = (
         db.execute(
             text(
@@ -121,7 +129,7 @@ def fiche_quartier(db: Db, quartier_id: Annotated[int, Path(gt=0)]) -> FicheQuar
             text(
                 "SELECT pr.horizon_h, pr.date_emission, pr.date_cible, pr.probabilite, "
                 "pr.niveau, pr.facteurs FROM prevision_risque pr "
-                "JOIN modele m ON m.id = pr.modele_id AND m.actif "
+                "JOIN modele m ON m.id = pr.modele_id AND m.actif AND m.usage = 'prevision' "
                 "WHERE pr.quartier_id = :id AND pr.horizon_h = 24 "
                 "ORDER BY pr.date_emission DESC LIMIT 1"
             ),
@@ -149,6 +157,7 @@ def fiche_quartier(db: Db, quartier_id: Annotated[int, Path(gt=0)]) -> FicheQuar
             **q,
             "arrondissement": {"id": q["arr_id"], "nom": q["arr_nom"]},
             "nb_episodes_inondes": nb_episodes,
+            "nb_citations_verifiees": nb_citations,
             "indice_vulnerabilite": dict(indice) if indice else None,
             "dernier_episode": dict(dernier) if dernier else None,
             "prevision": dict(prevision) if prevision else None,

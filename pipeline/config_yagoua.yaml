@@ -40,6 +40,8 @@ preprocess:
   reference_habituelle: saison_seche
 
 detection:
+  seuil_eau_hh_db: -18.0        # eau libre NISAR (bande L, HH)
+  hand_max_vegetation_m: 5     # végétation inondée NISAR : plaine d'inondation uniquement
   hand_max_m: 15
   surface_min_ha: 0.5
   seuil_baisse_db: -3.0

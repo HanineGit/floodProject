@@ -27,6 +27,11 @@ class Settings(BaseSettings):
     # NoDecode : liste séparée par des virgules, pas du JSON (ex. http://localhost,https://flood.cm)
     CORS_ORIGINS: Annotated[list[str], NoDecode] = Field(default_factory=list)
     LOG_LEVEL: str = "INFO"
+    # Authentification (section 12.7)
+    JWT_EMETTEUR: str = "floodproject"
+    JWT_AUDIENCE: str = "floodproject-api"
+    VERROUILLAGE_ECHECS: int = Field(default=10, ge=3, le=50)
+    VERROUILLAGE_MINUTES: int = Field(default=15, ge=1, le=1440)
     DB_STATEMENT_TIMEOUT_MS: int = Field(default=5000, ge=100)
 
     @field_validator("DATABASE_URL")

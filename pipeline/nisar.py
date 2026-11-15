@@ -212,3 +212,115 @@ def compare(threshold_db: float = 3.0) -> list[dict]:
                          "hh_hausse_pct": round(100 * float(np.mean(d_hh[m] > threshold_db)), 2),
                          "hv_moyen_db": round(float(np.nanmean(d_hv[m])), 2)})
     return rows
+
+
+# ---------------------------------------------------------------- Carte d'inondation NISAR (méthodes B et C, bande L)
+def compare_dswx(cfg: dict, stamp: str, water: np.ndarray, veg: np.ndarray, valid: np.ndarray, exclude: np.ndarray,
+                 days: int = 3) -> dict | None:
+    """Accord avec la carte d'eau OPERA DSWx (Sentinel-1, bande C) valide la plus proche (± `days` jours).
+
+    Ce n'est pas une validation (deux capteurs, deux dates) mais un contrôle d'indépendance."""
+    from datetime import datetime
+
+    from .preprocess import DSWX_OPEN, DSWX_PARTIAL, DSWX_VEG
+    t = datetime.strptime(stamp[:8], "%Y%m%d")
+    best = None
+    for f in sorted(interim(cfg, "D02").glob(f"D02_wtr_*_{cfg['aoi']['code']}_30m.tif")):
+        d = datetime.strptime(re.search(r"_(\d{8})T", f.name).group(1), "%Y%m%d")
+        if abs((d - t).days) <= days:
+            arr = read(f)
+            frac = float((arr < 250).mean())
+            if frac >= 0.8 and (best is None or abs((d - t).days) < best[0] or
+                                (abs((d - t).days) == best[0] and frac > best[2])):
+                best = (abs((d - t).days), f, frac, arr)
+    if best is None:
+        return None
+    _, f, frac, arr = best
+    v = valid & (arr < 250)
+    ref = np.isin(arr, [DSWX_OPEN, DSWX_PARTIAL]) & ~exclude & v
+    both = (water & ref & v).sum()
+    p, r = both / max(1, (water & v).sum()), both / max(1, ref.sum())
+    veg_ok = (veg & (np.isin(arr, [DSWX_OPEN, DSWX_PARTIAL, DSWX_VEG])) & v).sum() / max(1, (veg & v).sum())
+    return {"image": f.name, "ecart_jours": best[0], "eau_dswx_ha": round(float(ref.sum() * 0.09)),
+            "eau_nisar_confirmee_pct": round(100 * float(p)), "eau_dswx_retrouvee_pct": round(100 * float(r)),
+            "f1": round(float(2 * p * r / max(1e-9, p + r)), 2), "vegetation_nisar_confirmee_pct": round(100 * float(veg_ok))}
+
+
+def flood_map(change_db: float = 3.0) -> list[dict]:
+    """Carte d'inondation pour chaque paire NISAR (référence, crue) de la configuration (clé nisar_paires).
+
+    - Méthode B, eau libre : HH baisse de plus de `change_db` dB ET image de crue sous le seuil d'Otsu (eau sombre).
+    - Méthode C, végétation inondée : double rebond eau-tige propre à la bande L. HH monte de plus de `change_db` dB
+      ET le rapport HH/HV monte de plus de `change_db` dB (la pousse de la végétation fait monter HH et HV ensemble),
+      dans la végétation, en zone basse (HAND <= hand_max_vegetation_m). Sans HV, la méthode C n'est pas appliquée.
+    - Exclusions : eau habituelle (fréquence > seuil), HAND au-delà du seuil, objets de moins de surface_min_ha.
+    Sorties : carte_inondation_nisar-{date}.tif (0, 1, 2, 255), confiance_nisar-{date}.tif, emprise_nisar-{date}.geojson.
+    """
+    import geopandas as gpd
+    from rasterio import features
+    from shapely.geometry import shape
+
+    from .detect import FLOODED_VEG, NODATA, NOT_FLOODED, OPEN_WATER, clean, otsu, processed
+
+    cfg = load_config()
+    grid = Grid(cfg)
+    det = cfg["detection"]
+    lc = read(interim(cfg, "static", "occupation_sol.tif"))
+    hand = read(interim(cfg, "static", "hand_m.tif"))
+    usual = np.nan_to_num(read(interim(cfg, "static", "frequence_eau_habituelle.tif")), nan=1) > det["frequence_habituelle_max"]
+    permanent = read(interim(cfg, "static", "eau_permanente.tif")) == 1
+    keep = (np.nan_to_num(hand, nan=999) <= det["hand_max_m"]) & ~permanent & ~usual
+    vegetation = np.isin(lc, [10, 20, 30, 40, 90, 95])
+    min_px = int(np.ceil(det["surface_min_ha"] * 1e4 / grid.res ** 2))
+    results = []
+    for label, (t0, t1) in cfg.get("nisar_paires", {}).items():
+        p0, p1 = nisar_file(cfg, "hh", t0), nisar_file(cfg, "hh", t1)
+        if not (p0 and p1):
+            log.warning("Paire NISAR %s : extraction manquante", label)
+            continue
+        hh0, hh1 = read(p0), read(p1)
+        valid = np.isfinite(hh0) & np.isfinite(hh1)
+        diff = np.where(valid, hh1 - hh0, np.nan)
+        # Eau libre en bande L : HH très sombre. Le seuil d'Otsu (environ -11 dB) laissait passer les sols nus
+        # humides ; plafond physique à -18 dB (valeur courante en bande L), qui double l'accord avec Sentinel-1.
+        dark = min(otsu(hh1[valid & ~usual]), det.get("seuil_eau_hh_db", -18.0))
+        water = valid & (diff < -change_db) & (hh1 < dark)
+        hv0, hv1 = nisar_file(cfg, "hv", t0), nisar_file(cfg, "hv", t1)
+        if hv0 and hv1:
+            ratio_change = (hh1 - read(hv1)) - (hh0 - read(hv0))
+            low = np.nan_to_num(hand, nan=999) <= det.get("hand_max_vegetation_m", 5)
+            veg = valid & vegetation & low & (diff > change_db) & (np.nan_to_num(ratio_change) > change_db)
+        else:
+            veg = np.zeros_like(valid)
+            log.info("Paire %s : pas de HV, méthode C (végétation inondée) non appliquée", label)
+        open_flood = clean(water & keep, min_px)
+        veg_flood = clean(veg & keep, min_px) & ~open_flood
+        classes = np.full((grid.height, grid.width), NODATA, "uint8")
+        classes[valid] = NOT_FLOODED
+        classes[open_flood] = OPEN_WATER
+        classes[veg_flood] = FLOODED_VEG
+        # Confiance : intensité du changement (3 dB -> 50, 9 dB et plus -> 100).
+        confidence = np.zeros_like(classes)
+        flooded = open_flood | veg_flood
+        confidence[flooded] = np.clip(50 + (np.abs(np.nan_to_num(diff[flooded])) - change_db) / 6 * 50, 50, 100).astype("uint8")
+        tag = f"nisar-{t1[:8]}"
+        grid.write(processed(cfg, f"carte_inondation_{tag}.tif"), classes, NODATA)
+        grid.write(processed(cfg, f"confiance_{tag}.tif"), confidence, 0)
+        shapes = [(shape(g), int(v)) for g, v in features.shapes(classes, mask=np.isin(classes, [OPEN_WATER, FLOODED_VEG]),
+                                                                 transform=grid.transform)]
+        if shapes:
+            gdf = gpd.GeoDataFrame({"classe": [v for _, v in shapes]}, geometry=[g for g, _ in shapes], crs=grid.crs)
+            gdf["type"] = gdf["classe"].map({OPEN_WATER: "eau libre", FLOODED_VEG: "végétation inondée"})
+            gdf["surface_ha"] = gdf.area / 1e4
+            gdf["geometry"] = gdf.simplify(grid.res / 2)
+            gdf.to_crs(cfg["crs"]["stockage"]).to_file(processed(cfg, f"emprise_{tag}.geojson"), driver="GeoJSON")
+        ha = grid.res ** 2 / 1e4
+        summary = {"paire": label, "reference": t0, "crue": t1, "seuil_eau_hh_db": round(float(dark), 2),
+                   "eau_libre_ha": round(float(open_flood.sum() * ha)), "vegetation_inondee_ha": round(float(veg_flood.sum() * ha)),
+                   "pixels_valides_pct": round(100 * float(valid.mean()), 1), "methode_c": bool(hv0 and hv1)}
+        summary["comparaison_sentinel1"] = compare_dswx(cfg, t1, open_flood, veg_flood, valid, usual | permanent)
+        log.info("%s", summary)
+        results.append(summary)
+    (processed(cfg, "nisar_cartes.json")).write_text(__import__("json").dumps(results, ensure_ascii=False, indent=2),
+                                                     encoding="utf-8")
+    return results

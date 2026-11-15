@@ -1,0 +1,7 @@
+# HTTPS automatique (Let's Encrypt) pour le domaine de FloodScope, puis relais vers nginx.
+# Caddy transmet l'adresse du visiteur dans X-Forwarded-For : nginx s'en sert pour sa limitation de requêtes.
+{$DOMAINE} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	reverse_proxy web:80
+}

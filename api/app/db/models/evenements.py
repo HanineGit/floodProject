@@ -3,6 +3,7 @@
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Any
 
 from geoalchemy2 import Geometry, WKBElement
 from sqlalchemy import (
@@ -13,6 +14,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Identity,
+    Index,
     Integer,
     Numeric,
     String,
@@ -20,7 +22,7 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, Horodatage
@@ -31,6 +33,10 @@ class EvenementInondation(Horodatage, Base):
     __table_args__ = (
         CheckConstraint("statut IN ('brouillon', 'valide', 'archive')", name="statut"),
         CheckConstraint("date_fin IS NULL OR date_fin >= date_debut", name="dates"),
+        *(
+            CheckConstraint(f"{c} IS NULL OR jsonb_typeof({c}) = 'object'", name=f"{c}_objet")
+            for c in ("surfaces_ha", "validation_carte", "comparaison_capteurs")
+        ),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
@@ -43,11 +49,20 @@ class EvenementInondation(Horodatage, Base):
     surface_inondee_ha: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
     statut: Mapped[str] = mapped_column(String(20), server_default=text("'brouillon'"))
     description: Mapped[str | None] = mapped_column(Text)
+    # Clé du chargeur (ex. « EXN-20241018 ») ; NULL pour un épisode créé dans l'administration.
+    code_collecte: Mapped[str | None] = mapped_column(String(40), unique=True)
+    # evenement.json (collecte) : capteur, comparaison à la carte officielle, contrôle croisé.
+    capteur: Mapped[str | None] = mapped_column(String(30))
+    reference_sans_crue: Mapped[date | None] = mapped_column(Date)
+    surfaces_ha: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    validation_carte: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    comparaison_capteurs: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
 
 
 class CarteInondation(Horodatage, Base):
     __tablename__ = "carte_inondation"
     __table_args__ = (
+        Index("ix_carte_inondation_episode_date", "evenement_id", "date_observation"),
         CheckConstraint(
             "methode IN ('DSWX', 'LOG_RATIO', 'VEG_INONDEE', 'FUSION')", name="methode"
         ),
@@ -57,6 +72,8 @@ class CarteInondation(Horodatage, Base):
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
     evenement_id: Mapped[int] = mapped_column(ForeignKey("evenement_inondation.id"), index=True)
     methode: Mapped[str] = mapped_column(String(20))
+    # Un épisode peut avoir plusieurs cartes dans le temps (ex. septembre puis octobre 2024).
+    date_observation: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     chemin_raster: Mapped[str] = mapped_column(Text)
     geom: Mapped[WKBElement | None] = mapped_column(Geometry("MULTIPOLYGON", srid=4326))
     surface_ha: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
@@ -97,7 +114,8 @@ class ReferenceImpact(Horodatage, Base):
     __tablename__ = "reference_impact"
     __table_args__ = (
         CheckConstraint(
-            "type_impact IN ('inondation', 'deces', 'deplacement')", name="type_impact"
+            "type_impact IN ('inondation', 'deces', 'deplacement', 'menages_touches')",
+            name="type_impact",
         ),
         CheckConstraint("nb_menages >= 0 AND nb_deces >= 0", name="bilans_positifs"),
         # Seuls des liens http(s) : empêche un lien javascript: affiché dans l'application.

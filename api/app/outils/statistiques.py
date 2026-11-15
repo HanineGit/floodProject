@@ -1,5 +1,8 @@
 """Statistiques par quartier calculées en PostGIS (étape 8 du pipeline).
 
+Quand un épisode a des cartes à plusieurs dates, les statistiques portent sur l'ÉTENDUE
+MAXIMALE de l'épisode (union de toutes les dates de la méthode retenue).
+
 Réutilisé par le jeu d'exemple et par les chargeurs du lot 3 : surfaces en hectares sur
 l'ellipsoïde (geography), donc exactes quel que soit le système de coordonnées d'origine.
 """

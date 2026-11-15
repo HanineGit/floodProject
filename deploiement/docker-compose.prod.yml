@@ -1,0 +1,33 @@
+# Surcharge de production : s'ajoute à docker-compose.yml sans le modifier.
+#   docker compose -f docker-compose.yml -f deploiement/docker-compose.prod.yml up -d
+#
+# Différences avec le local :
+#   - Caddy, devant nginx, publie les ports 80 et 443 et obtient seul le certificat HTTPS (Let's Encrypt) ;
+#   - nginx (service web) n'est plus publié sur la machine : seul Caddy l'atteint, par le réseau Docker ;
+#   - nginx lit l'adresse réelle du visiteur transmise par Caddy, sinon tous les visiteurs partageraient
+#     la même limite de requêtes (celle de l'adresse de Caddy).
+
+services:
+  web:
+    ports: !reset []
+    volumes:
+      # Même configuration que le backend (copiée par installer.sh) + lecture de l'adresse réelle du visiteur.
+      - ./deploiement/genere/nginx-conf.d:/etc/nginx/conf.d:ro
+
+  caddy:
+    image: caddy:2.8.4-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      DOMAINE: ${DOMAINE:?Renseigner DOMAINE dans .env}
+    volumes:
+      - ./deploiement/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      web: { condition: service_healthy }
+    networks: [public]
+
+volumes:
+  caddy_data:
+  caddy_config:

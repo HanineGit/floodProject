@@ -99,59 +99,7 @@
             "content": {
               "application/geo+json": {
                 "schema": {
-                  "$defs": {
-                    "Feature": {
-                      "properties": {
-                        "type": {
-                          "const": "Feature",
-                          "default": "Feature",
-                          "title": "Type",
-                          "type": "string"
-                        },
-                        "geometry": {
-                          "anyOf": [
-                            {
-                              "additionalProperties": true,
-                              "type": "object"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ],
-                          "title": "Geometry"
-                        },
-                        "properties": {
-                          "type": "object",
-                          "additionalProperties": true,
-                          "title": "Properties"
-                        }
-                      },
-                      "required": [
-                        "geometry",
-                        "properties"
-                      ],
-                      "title": "Feature",
-                      "type": "object"
-                    }
-                  },
-                  "description": "Réponse GeoJSON en EPSG:4326 (section 10.1), produite directement par PostGIS.",
-                  "properties": {
-                    "type": {
-                      "const": "FeatureCollection",
-                      "default": "FeatureCollection",
-                      "title": "Type",
-                      "type": "string"
-                    },
-                    "features": {
-                      "items": {
-                        "$ref": "#/$defs/Feature"
-                      },
-                      "title": "Features",
-                      "type": "array"
-                    }
-                  },
-                  "title": "FeatureCollection",
-                  "type": "object"
+                  "$ref": "#/components/schemas/FeatureCollection"
                 }
               }
             }
@@ -234,59 +182,7 @@
             "content": {
               "application/geo+json": {
                 "schema": {
-                  "$defs": {
-                    "Feature": {
-                      "properties": {
-                        "type": {
-                          "const": "Feature",
-                          "default": "Feature",
-                          "title": "Type",
-                          "type": "string"
-                        },
-                        "geometry": {
-                          "anyOf": [
-                            {
-                              "additionalProperties": true,
-                              "type": "object"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ],
-                          "title": "Geometry"
-                        },
-                        "properties": {
-                          "type": "object",
-                          "additionalProperties": true,
-                          "title": "Properties"
-                        }
-                      },
-                      "required": [
-                        "geometry",
-                        "properties"
-                      ],
-                      "title": "Feature",
-                      "type": "object"
-                    }
-                  },
-                  "description": "Réponse GeoJSON en EPSG:4326 (section 10.1), produite directement par PostGIS.",
-                  "properties": {
-                    "type": {
-                      "const": "FeatureCollection",
-                      "default": "FeatureCollection",
-                      "title": "Type",
-                      "type": "string"
-                    },
-                    "features": {
-                      "items": {
-                        "$ref": "#/$defs/Feature"
-                      },
-                      "title": "Features",
-                      "type": "array"
-                    }
-                  },
-                  "title": "FeatureCollection",
-                  "type": "object"
+                  "$ref": "#/components/schemas/FeatureCollection"
                 }
               }
             }
@@ -527,6 +423,25 @@
             "description": "Par défaut : la meilleure"
           },
           {
+            "name": "date_observation",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Jour d'observation (UTC). Par défaut : le pic de crue",
+              "title": "Date Observation"
+            },
+            "description": "Jour d'observation (UTC). Par défaut : le pic de crue"
+          },
+          {
             "name": "tolerance",
             "in": "query",
             "required": false,
@@ -545,59 +460,7 @@
             "content": {
               "application/geo+json": {
                 "schema": {
-                  "$defs": {
-                    "Feature": {
-                      "properties": {
-                        "type": {
-                          "const": "Feature",
-                          "default": "Feature",
-                          "title": "Type",
-                          "type": "string"
-                        },
-                        "geometry": {
-                          "anyOf": [
-                            {
-                              "additionalProperties": true,
-                              "type": "object"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ],
-                          "title": "Geometry"
-                        },
-                        "properties": {
-                          "type": "object",
-                          "additionalProperties": true,
-                          "title": "Properties"
-                        }
-                      },
-                      "required": [
-                        "geometry",
-                        "properties"
-                      ],
-                      "title": "Feature",
-                      "type": "object"
-                    }
-                  },
-                  "description": "Réponse GeoJSON en EPSG:4326 (section 10.1), produite directement par PostGIS.",
-                  "properties": {
-                    "type": {
-                      "const": "FeatureCollection",
-                      "default": "FeatureCollection",
-                      "title": "Type",
-                      "type": "string"
-                    },
-                    "features": {
-                      "items": {
-                        "$ref": "#/$defs/Feature"
-                      },
-                      "title": "Features",
-                      "type": "array"
-                    }
-                  },
-                  "title": "FeatureCollection",
-                  "type": "object"
+                  "$ref": "#/components/schemas/FeatureCollection"
                 }
               }
             }
@@ -806,6 +669,87 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Vulnerabilite"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pluie/zone": {
+      "get": {
+        "tags": [
+          "Analyses"
+        ],
+        "summary": "Pluie Zone",
+        "description": "Pluie journalière de la ville et jours d'inondation documentés (graphique F-10).",
+        "operationId": "pluie_zone_api_v1_pluie_zone_get",
+        "parameters": [
+          {
+            "name": "zone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$",
+              "description": "Code de zone (DLA, EXN). Voir GET /zones",
+              "default": "DLA",
+              "title": "Zone"
+            },
+            "description": "Code de zone (DLA, EXN). Voir GET /zones"
+          },
+          {
+            "name": "debut",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Debut"
+            }
+          },
+          {
+            "name": "fin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Fin"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeriePluieZone"
                 }
               }
             }
@@ -1178,59 +1122,141 @@
             "content": {
               "application/geo+json": {
                 "schema": {
-                  "$defs": {
-                    "Feature": {
-                      "properties": {
-                        "type": {
-                          "const": "Feature",
-                          "default": "Feature",
-                          "title": "Type",
-                          "type": "string"
-                        },
-                        "geometry": {
-                          "anyOf": [
-                            {
-                              "additionalProperties": true,
-                              "type": "object"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ],
-                          "title": "Geometry"
-                        },
-                        "properties": {
-                          "type": "object",
-                          "additionalProperties": true,
-                          "title": "Properties"
-                        }
-                      },
-                      "required": [
-                        "geometry",
-                        "properties"
-                      ],
-                      "title": "Feature",
-                      "type": "object"
-                    }
+                  "$ref": "#/components/schemas/FeatureCollection"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projections/quartiers": {
+      "get": {
+        "tags": [
+          "Analyses"
+        ],
+        "summary": "Projections Quartiers",
+        "description": "Quartiers exposés pour une projection, du plus concerné au moins concerné.",
+        "operationId": "projections_quartiers_api_v1_projections_quartiers_get",
+        "parameters": [
+          {
+            "name": "zone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$",
+              "description": "Code de zone (DLA, EXN). Voir GET /zones",
+              "default": "DLA",
+              "title": "Zone"
+            },
+            "description": "Code de zone (DLA, EXN). Voir GET /zones"
+          },
+          {
+            "name": "annee",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Annee",
+              "default": 2050
+            }
+          },
+          {
+            "name": "ssp",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Ssp",
+              "default": "SSP2-4.5"
+            }
+          },
+          {
+            "name": "borne",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Borne",
+              "default": "mediane"
+            }
+          },
+          {
+            "name": "scenario_mangrove",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ScenarioMangrove",
+              "default": "tendance"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/QuartierExpose"
                   },
-                  "description": "Réponse GeoJSON en EPSG:4326 (section 10.1), produite directement par PostGIS.",
-                  "properties": {
-                    "type": {
-                      "const": "FeatureCollection",
-                      "default": "FeatureCollection",
-                      "title": "Type",
-                      "type": "string"
-                    },
-                    "features": {
-                      "items": {
-                        "$ref": "#/$defs/Feature"
-                      },
-                      "title": "Features",
-                      "type": "array"
-                    }
-                  },
-                  "title": "FeatureCollection",
-                  "type": "object"
+                  "title": "Response Projections Quartiers Api V1 Projections Quartiers Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projections/resume": {
+      "get": {
+        "tags": [
+          "Analyses"
+        ],
+        "summary": "Projections Resume",
+        "description": "Pleine mer de référence, totaux, limites à afficher et scénario mangrove.",
+        "operationId": "projections_resume_api_v1_projections_resume_get",
+        "parameters": [
+          {
+            "name": "zone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$",
+              "description": "Code de zone (DLA, EXN). Voir GET /zones",
+              "default": "DLA",
+              "title": "Zone"
+            },
+            "description": "Code de zone (DLA, EXN). Voir GET /zones"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumeProjections"
                 }
               }
             }
@@ -1272,6 +1298,731 @@
             "description": "Fichier CSV (séparateur ;)",
             "content": {
               "text/csv": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "tags": [
+          "Authentification"
+        ],
+        "summary": "Connexion",
+        "operationId": "connexion_api_v1_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Connexion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JetonAcces"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "tags": [
+          "Authentification"
+        ],
+        "summary": "Rafraichir",
+        "description": "Rotation à chaque usage. Un jeton déjà utilisé qui revient = vol probable :\ntous les jetons du compte sont révoqués (détection de réutilisation).",
+        "operationId": "rafraichir_api_v1_auth_refresh_post",
+        "parameters": [
+          {
+            "name": "flood_refresh",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Flood Refresh"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JetonAcces"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "tags": [
+          "Authentification"
+        ],
+        "summary": "Deconnexion",
+        "operationId": "deconnexion_api_v1_auth_logout_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "flood_refresh",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Flood Refresh"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/evenements": {
+      "get": {
+        "tags": [
+          "Administration - épisodes"
+        ],
+        "summary": "Liste",
+        "operationId": "liste_api_v1_admin_evenements_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "zone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Z]{3}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Code de zone (ex. DLA, EXN). Voir GET /zones",
+              "title": "Zone"
+            },
+            "description": "Code de zone (ex. DLA, EXN). Voir GET /zones"
+          },
+          {
+            "name": "statut",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/StatutEpisode"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Statut"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_EpisodeAdmin_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Administration - épisodes"
+        ],
+        "summary": "Creer",
+        "operationId": "creer_api_v1_admin_evenements_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreationEpisode"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EpisodeAdmin"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/evenements/{evenement_id}": {
+      "patch": {
+        "tags": [
+          "Administration - épisodes"
+        ],
+        "summary": "Modifier",
+        "operationId": "modifier_api_v1_admin_evenements__evenement_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "evenement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "title": "Evenement Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModificationEpisode"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EpisodeAdmin"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/references": {
+      "get": {
+        "tags": [
+          "Administration - références"
+        ],
+        "summary": "Liste",
+        "description": "Références à vérifier (ou vérifiées) : écran de la seconde personne (section 12.5).",
+        "operationId": "liste_api_v1_admin_references_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "statut",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/StatutReference"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Statut"
+            }
+          },
+          {
+            "name": "evenement_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Evenement Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Reference_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Administration - références"
+        ],
+        "summary": "Ajouter",
+        "operationId": "ajouter_api_v1_admin_references_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreationReference"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reference"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/references/{reference_id}/verification": {
+      "post": {
+        "tags": [
+          "Administration - références"
+        ],
+        "summary": "Verifier",
+        "operationId": "verifier_api_v1_admin_references__reference_id__verification_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "reference_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "title": "Reference Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reference"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/pipeline/runs": {
+      "get": {
+        "tags": [
+          "Administration - pipeline"
+        ],
+        "summary": "Historique",
+        "operationId": "historique_api_v1_admin_pipeline_runs_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Execution_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Administration - pipeline"
+        ],
+        "summary": "Demander",
+        "operationId": "demander_api_v1_admin_pipeline_runs_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemandeExecution"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Execution"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/audit": {
+      "get": {
+        "tags": [
+          "Administration - audit"
+        ],
+        "summary": "Journal",
+        "operationId": "journal_api_v1_admin_audit_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "action",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(connexion|echec_connexion|verrouillage|deconnexion|reutilisation_jeton|creation|modification|verification|suppression|declenchement)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Action"
+            }
+          },
+          {
+            "name": "depuis",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Depuis"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_EntreeAudit_"
+                }
+              }
             }
           },
           "422": {
@@ -1329,8 +2080,10 @@
       "Annee": {
         "type": "integer",
         "enum": [
+          2020,
           2030,
           2050,
+          2070,
           2100
         ],
         "title": "Annee"
@@ -1361,6 +2114,322 @@
           "haute"
         ],
         "title": "Borne"
+      },
+      "ComparaisonCapteurs": {
+        "properties": {
+          "image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image"
+          },
+          "ecart_jours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ecart Jours"
+          },
+          "eau_dswx_ha": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eau Dswx Ha"
+          },
+          "eau_nisar_confirmee_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eau Nisar Confirmee Pct"
+          },
+          "eau_dswx_retrouvee_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eau Dswx Retrouvee Pct"
+          },
+          "f1": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "F1"
+          },
+          "vegetation_nisar_confirmee_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vegetation Nisar Confirmee Pct"
+          }
+        },
+        "type": "object",
+        "title": "ComparaisonCapteurs",
+        "description": "Contrôle croisé NISAR / OPERA DSWx : deux capteurs, deux dates, pas une validation."
+      },
+      "Connexion": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "format": "email",
+            "title": "Email"
+          },
+          "mot_de_passe": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Mot De Passe"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "email",
+          "mot_de_passe"
+        ],
+        "title": "Connexion"
+      },
+      "CreationEpisode": {
+        "properties": {
+          "nom": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 3,
+            "title": "Nom"
+          },
+          "date_debut": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Date Debut"
+          },
+          "date_fin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Fin"
+          },
+          "pluie_24h_mm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pluie 24H Mm"
+          },
+          "pluie_72h_mm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 2000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pluie 72H Mm"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "statut": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StatutEpisode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "zone": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "title": "Zone"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "nom",
+          "date_debut",
+          "zone"
+        ],
+        "title": "CreationEpisode"
+      },
+      "CreationReference": {
+        "properties": {
+          "evenement_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evenement Id"
+          },
+          "quartier_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quartier Id"
+          },
+          "quartier_texte": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 2,
+            "title": "Quartier Texte"
+          },
+          "type_impact": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TypeImpact"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "nb_menages": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nb Menages"
+          },
+          "nb_deces": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nb Deces"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 2,
+            "title": "Source"
+          },
+          "url": {
+            "type": "string",
+            "minLength": 1,
+            "format": "uri",
+            "title": "Url"
+          },
+          "date_consultation": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Consultation"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "quartier_texte",
+          "source",
+          "url"
+        ],
+        "title": "CreationReference"
+      },
+      "DemandeExecution": {
+        "properties": {
+          "etape": {
+            "$ref": "#/components/schemas/EtapePipeline"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "etape"
+        ],
+        "title": "DemandeExecution"
       },
       "DernierEpisode": {
         "properties": {
@@ -1459,6 +2528,204 @@
           "pct_inonde"
         ],
         "title": "DetailValidation"
+      },
+      "EntreeAudit": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "horodatage": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Horodatage"
+          },
+          "utilisateur": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utilisateur"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "ressource": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ressource"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details"
+          },
+          "adresse_ip": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adresse Ip"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "horodatage",
+          "utilisateur",
+          "action",
+          "ressource",
+          "details",
+          "adresse_ip"
+        ],
+        "title": "EntreeAudit"
+      },
+      "EpisodeAdmin": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "zone": {
+            "type": "string",
+            "title": "Zone"
+          },
+          "nom": {
+            "type": "string",
+            "title": "Nom"
+          },
+          "statut": {
+            "type": "string",
+            "title": "Statut"
+          },
+          "date_debut": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Date Debut"
+          },
+          "date_fin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Fin"
+          },
+          "pluie_24h_mm": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pluie 24H Mm"
+          },
+          "pluie_72h_mm": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pluie 72H Mm"
+          },
+          "surface_inondee_ha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Surface Inondee Ha"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "zone",
+          "nom",
+          "statut",
+          "date_debut",
+          "date_fin",
+          "pluie_24h_mm",
+          "pluie_72h_mm",
+          "surface_inondee_ha",
+          "description",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "EpisodeAdmin"
+      },
+      "EtapePipeline": {
+        "type": "string",
+        "enum": [
+          "ingest",
+          "preprocess",
+          "detect",
+          "floodmap",
+          "aggregate",
+          "vulnerability",
+          "tide",
+          "model",
+          "forecast",
+          "project",
+          "publish"
+        ],
+        "title": "EtapePipeline",
+        "description": "Liste fermée des étapes déclenchables (section 7) : rien d'autre ne peut être lancé."
       },
       "EtatSante": {
         "properties": {
@@ -1568,6 +2835,86 @@
           "surface_inondee_ha"
         ],
         "title": "EvenementResume"
+      },
+      "Execution": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "etape": {
+            "type": "string",
+            "title": "Etape"
+          },
+          "statut": {
+            "type": "string",
+            "title": "Statut"
+          },
+          "debut": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Debut"
+          },
+          "fin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fin"
+          },
+          "parametres": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Parametres"
+          },
+          "version_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version Code"
+          },
+          "declenche_par": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Declenche Par"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "etape",
+          "statut",
+          "debut",
+          "fin",
+          "parametres",
+          "version_code",
+          "declenche_par"
+        ],
+        "title": "Execution"
       },
       "FenetreCritique": {
         "properties": {
@@ -1693,12 +3040,54 @@
             ],
             "title": "Description"
           },
+          "capteur": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capteur",
+            "description": "Capteur principal (ex. NISAR) ; null si Sentinel-1"
+          },
+          "reference_sans_crue": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Sans Crue",
+            "description": "Date de l'image de référence sans crue"
+          },
+          "surfaces_ha": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SurfacesParType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "methodes_disponibles": {
             "items": {
               "type": "string"
             },
             "type": "array",
             "title": "Methodes Disponibles"
+          },
+          "observations": {
+            "items": {
+              "$ref": "#/components/schemas/Observation"
+            },
+            "type": "array",
+            "title": "Observations"
           },
           "nb_quartiers_touches": {
             "type": "integer",
@@ -1723,7 +3112,11 @@
           "pluie_72h_mm",
           "surface_inondee_ha",
           "description",
+          "capteur",
+          "reference_sans_crue",
+          "surfaces_ha",
           "methodes_disponibles",
+          "observations",
           "nb_quartiers_touches",
           "acquisitions"
         ],
@@ -1804,6 +3197,12 @@
           "nb_episodes_inondes": {
             "type": "integer",
             "title": "Nb Episodes Inondes"
+          },
+          "nb_citations_verifiees": {
+            "type": "integer",
+            "title": "Nb Citations Verifiees",
+            "description": "Références d'impact vérifiées (presse, OCHA) citant le quartier",
+            "default": 0
           },
           "indice_vulnerabilite": {
             "anyOf": [
@@ -1990,6 +3389,63 @@
         ],
         "title": "IndiceResume"
       },
+      "JetonAcces": {
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "title": "Access Token"
+          },
+          "token_type": {
+            "type": "string",
+            "title": "Token Type",
+            "default": "bearer"
+          },
+          "expire_dans": {
+            "type": "integer",
+            "title": "Expire Dans"
+          },
+          "utilisateur": {
+            "$ref": "#/components/schemas/UtilisateurPublic"
+          }
+        },
+        "type": "object",
+        "required": [
+          "access_token",
+          "expire_dans",
+          "utilisateur"
+        ],
+        "title": "JetonAcces"
+      },
+      "JourPluie": {
+        "properties": {
+          "jour": {
+            "type": "string",
+            "format": "date",
+            "title": "Jour"
+          },
+          "pluie_moyenne_mm": {
+            "type": "string",
+            "title": "Pluie Moyenne Mm"
+          },
+          "pluie_max_mm": {
+            "type": "string",
+            "title": "Pluie Max Mm"
+          },
+          "episode": {
+            "type": "boolean",
+            "title": "Episode",
+            "description": "Jour d'inondation documenté"
+          }
+        },
+        "type": "object",
+        "required": [
+          "jour",
+          "pluie_moyenne_mm",
+          "pluie_max_mm",
+          "episode"
+        ],
+        "title": "JourPluie"
+      },
       "Methode": {
         "type": "string",
         "enum": [
@@ -1999,6 +3455,42 @@
           "VEG_INONDEE"
         ],
         "title": "Methode"
+      },
+      "ModeleExposition": {
+        "properties": {
+          "nom": {
+            "type": "string",
+            "title": "Nom"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "algorithme": {
+            "type": "string",
+            "title": "Algorithme"
+          },
+          "auc": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auc",
+            "description": "AUC sur quartiers jamais vus à l'apprentissage (auc_quartier_cache)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nom",
+          "version",
+          "algorithme",
+          "auc"
+        ],
+        "title": "ModeleExposition"
       },
       "ModeleResume": {
         "properties": {
@@ -2022,6 +3514,217 @@
           "algorithme"
         ],
         "title": "ModeleResume"
+      },
+      "ModificationEpisode": {
+        "properties": {
+          "nom": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 150,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nom"
+          },
+          "date_debut": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Debut"
+          },
+          "date_fin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Fin"
+          },
+          "pluie_24h_mm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pluie 24H Mm"
+          },
+          "pluie_72h_mm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 2000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pluie 72H Mm"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "statut": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StatutEpisode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ModificationEpisode",
+        "description": "Tous les champs sont facultatifs ; seuls ceux envoyés sont modifiés."
+      },
+      "Observation": {
+        "properties": {
+          "methode": {
+            "type": "string",
+            "title": "Methode"
+          },
+          "date_observation": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Observation"
+          },
+          "surface_ha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Surface Ha"
+          },
+          "confiance_moyenne": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confiance Moyenne"
+          }
+        },
+        "type": "object",
+        "required": [
+          "methode",
+          "date_observation",
+          "surface_ha",
+          "confiance_moyenne"
+        ],
+        "title": "Observation"
+      },
+      "Page_EntreeAudit_": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "elements": {
+            "items": {
+              "$ref": "#/components/schemas/EntreeAudit"
+            },
+            "type": "array",
+            "title": "Elements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "elements"
+        ],
+        "title": "Page[EntreeAudit]"
+      },
+      "Page_EpisodeAdmin_": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "elements": {
+            "items": {
+              "$ref": "#/components/schemas/EpisodeAdmin"
+            },
+            "type": "array",
+            "title": "Elements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "elements"
+        ],
+        "title": "Page[EpisodeAdmin]"
       },
       "Page_EvenementResume_": {
         "properties": {
@@ -2053,6 +3756,68 @@
           "elements"
         ],
         "title": "Page[EvenementResume]"
+      },
+      "Page_Execution_": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "elements": {
+            "items": {
+              "$ref": "#/components/schemas/Execution"
+            },
+            "type": "array",
+            "title": "Elements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "elements"
+        ],
+        "title": "Page[Execution]"
+      },
+      "Page_Reference_": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "elements": {
+            "items": {
+              "$ref": "#/components/schemas/Reference"
+            },
+            "type": "array",
+            "title": "Elements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "elements"
+        ],
+        "title": "Page[Reference]"
       },
       "PointPluie": {
         "properties": {
@@ -2257,6 +4022,200 @@
         ],
         "title": "PrevisionsQuartier"
       },
+      "QuartierExpose": {
+        "properties": {
+          "quartier_id": {
+            "type": "integer",
+            "title": "Quartier Id"
+          },
+          "quartier": {
+            "type": "string",
+            "title": "Quartier"
+          },
+          "arrondissement": {
+            "type": "string",
+            "title": "Arrondissement"
+          },
+          "surface_ha": {
+            "type": "string",
+            "title": "Surface Ha"
+          },
+          "part_surface": {
+            "type": "string",
+            "title": "Part Surface",
+            "description": "Part de la surface du quartier exposée (0 à 1)"
+          },
+          "population": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Population"
+          }
+        },
+        "type": "object",
+        "required": [
+          "quartier_id",
+          "quartier",
+          "arrondissement",
+          "surface_ha",
+          "part_surface",
+          "population"
+        ],
+        "title": "QuartierExpose"
+      },
+      "Reference": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "evenement_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evenement Id"
+          },
+          "quartier_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quartier Id"
+          },
+          "quartier_texte": {
+            "type": "string",
+            "title": "Quartier Texte"
+          },
+          "type_impact": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Impact"
+          },
+          "nb_menages": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nb Menages"
+          },
+          "nb_deces": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nb Deces"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "date_consultation": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Consultation"
+          },
+          "saisi_par": {
+            "type": "string",
+            "title": "Saisi Par"
+          },
+          "verifie_par": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verifie Par"
+          },
+          "statut": {
+            "$ref": "#/components/schemas/StatutReference"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "evenement_id",
+          "quartier_id",
+          "quartier_texte",
+          "type_impact",
+          "nb_menages",
+          "nb_deces",
+          "source",
+          "url",
+          "date_consultation",
+          "saisi_par",
+          "verifie_par",
+          "statut"
+        ],
+        "title": "Reference"
+      },
+      "ResumeProjections": {
+        "properties": {
+          "zone": {
+            "type": "string",
+            "title": "Zone"
+          },
+          "mis_a_jour": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Mis A Jour"
+          },
+          "contenu": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Contenu",
+            "description": "resume.json : pleine mer de référence, totaux, limites, scénario mangrove"
+          }
+        },
+        "type": "object",
+        "required": [
+          "zone",
+          "mis_a_jour",
+          "contenu"
+        ],
+        "title": "ResumeProjections"
+      },
       "RisqueQuartier": {
         "properties": {
           "quartier_id": {
@@ -2331,6 +4290,28 @@
           "points"
         ],
         "title": "SeriePluie"
+      },
+      "SeriePluieZone": {
+        "properties": {
+          "zone": {
+            "type": "string",
+            "title": "Zone"
+          },
+          "jours": {
+            "items": {
+              "$ref": "#/components/schemas/JourPluie"
+            },
+            "type": "array",
+            "title": "Jours"
+          }
+        },
+        "type": "object",
+        "required": [
+          "zone",
+          "jours"
+        ],
+        "title": "SeriePluieZone",
+        "description": "Pluie journalière de la ville et jours d'inondation (relation pluie-inondation, F-10)."
       },
       "Source": {
         "properties": {
@@ -2449,8 +4430,102 @@
         ],
         "title": "StatQuartier"
       },
+      "StatutEpisode": {
+        "type": "string",
+        "enum": [
+          "brouillon",
+          "valide",
+          "archive"
+        ],
+        "title": "StatutEpisode"
+      },
+      "StatutReference": {
+        "type": "string",
+        "enum": [
+          "a_verifier",
+          "verifiee"
+        ],
+        "title": "StatutReference"
+      },
+      "SurfacesParType": {
+        "properties": {
+          "eau_libre_ha": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eau Libre Ha"
+          },
+          "vegetation_inondee_ha": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vegetation Inondee Ha"
+          }
+        },
+        "type": "object",
+        "title": "SurfacesParType"
+      },
+      "TypeImpact": {
+        "type": "string",
+        "enum": [
+          "inondation",
+          "deces",
+          "deplacement",
+          "menages_touches"
+        ],
+        "title": "TypeImpact"
+      },
+      "UtilisateurPublic": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "role"
+        ],
+        "title": "UtilisateurPublic"
+      },
       "Validation": {
         "properties": {
+          "carte_officielle": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValidationCarte"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null si aucune carte officielle n'existe (épisodes NISAR de 2026)"
+          },
+          "comparaison_capteurs": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComparaisonCapteurs"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "seuil_pct": {
             "type": "string",
             "title": "Seuil Pct"
@@ -2488,6 +4563,8 @@
         },
         "type": "object",
         "required": [
+          "carte_officielle",
+          "comparaison_capteurs",
           "seuil_pct",
           "nb_references",
           "nb_concordantes",
@@ -2496,6 +4573,108 @@
           "details"
         ],
         "title": "Validation"
+      },
+      "ValidationCarte": {
+        "properties": {
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "zone_comparee_km2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone Comparee Km2"
+          },
+          "surface_officielle_km2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Surface Officielle Km2"
+          },
+          "surface_detectee_km2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Surface Detectee Km2"
+          },
+          "surface_commune_km2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Surface Commune Km2"
+          },
+          "precision": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precision"
+          },
+          "rappel": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rappel"
+          },
+          "f1": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "F1"
+          },
+          "iou": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iou"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reference"
+        ],
+        "title": "ValidationCarte",
+        "description": "Comparaison pixel à pixel avec la carte officielle (Copernicus EMS)."
       },
       "ValidationError": {
         "properties": {
@@ -2548,6 +4727,16 @@
             "format": "date-time",
             "title": "Date Calcul"
           },
+          "modele": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ModeleExposition"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "quartiers": {
             "items": {
               "$ref": "#/components/schemas/IndiceQuartier"
@@ -2560,6 +4749,7 @@
         "required": [
           "version",
           "date_calcul",
+          "modele",
           "quartiers"
         ],
         "title": "Vulnerabilite"
@@ -2622,6 +4812,66 @@
           "emprise"
         ],
         "title": "Zone"
+      },
+      "Feature": {
+        "properties": {
+          "type": {
+            "const": "Feature",
+            "default": "Feature",
+            "title": "Type",
+            "type": "string"
+          },
+          "geometry": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Geometry"
+          },
+          "properties": {
+            "type": "object",
+            "additionalProperties": true,
+            "title": "Properties"
+          }
+        },
+        "required": [
+          "geometry",
+          "properties"
+        ],
+        "title": "Feature",
+        "type": "object"
+      },
+      "FeatureCollection": {
+        "description": "Réponse GeoJSON en EPSG:4326 (section 10.1), produite directement par PostGIS.",
+        "properties": {
+          "type": {
+            "const": "FeatureCollection",
+            "default": "FeatureCollection",
+            "title": "Type",
+            "type": "string"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/Feature"
+            },
+            "title": "Features",
+            "type": "array"
+          }
+        },
+        "title": "FeatureCollection",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "description": "Jeton d'accès renvoyé par /auth/login",
+        "scheme": "bearer"
       }
     }
   }

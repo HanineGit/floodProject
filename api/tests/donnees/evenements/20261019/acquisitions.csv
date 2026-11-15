@@ -1,0 +1,3 @@
+identifiant_produit,capteur,produit,date_acquisition,direction,trace,polarisations,chemin_fichier,sha256
+TEST_NISAR_L2_GCOV_101_20260621,NISAR,GCOV,2026-06-21T04:10:00Z,ascendante,101,HH+HV,https://nisar.asf.earthdatacloud.nasa.gov/TEST_20260621.h5,
+TEST_NISAR_L2_GCOV_101_20261019,NISAR,GCOV,2026-10-19T04:10:00Z,ascendante,101,HH+HV,https://nisar.asf.earthdatacloud.nasa.gov/TEST_20261019.h5,

@@ -102,3 +102,28 @@ aggregate:
     densite_population: 0.20
     hauteur_basse: 0.15
     taux_bati: 0.10
+
+# Prévision 72 h (pipeline/forecast.py) : déclenchement appris sur IMERG + marée, puis susceptibilité des quartiers
+prevision:
+  version: "prev-20261114"
+  mois_apprentissage: [3, 4, 5, 6, 7, 8, 9, 10, 11]
+  regularisation_c: 0.5         # régularisation forte : seulement 9 épisodes positifs
+  # Seuils des niveaux en part des jours de saison des pluies. Les épisodes documentés surviennent avec des pluies
+  # fortes mais pas extrêmes (20 à 35 mm/jour) : avec 10 % et 3 %, seuls 2 épisodes sur 9 atteignaient « modéré ».
+  part_jours_modere: 0.30       # vigilance
+  part_jours_eleve: 0.05        # 0,10 donnait environ 26 jours « élevé » par saison pour 9 épisodes en 11 ans
+  centile_pluie_eleve: 0.99     # garde-fou : pluie sur 2 jours au-delà de ce centile => « élevé » (environ 86 mm)
+  susceptibilite_exposee: 0.5   # sous cette probabilité apprise, le niveau du quartier est abaissé d'un cran
+  seuil_pluie_6h_mm: 10         # fenêtre critique : au moins 10 mm en 6 h sur la case la plus arrosée
+  seuil_maree_haute_m: 0.8      # marée haute pendant la fenêtre
+
+# Projections de la montée de la mer (pipeline/projections.py) : baignoire connectée sur le Copernicus DEM
+projections:
+  annees: [2020, 2030, 2050, 2070, 2100]
+  annee_maree: 2026          # pleine mer maximale prévue cette année-là par le modèle harmonique
+  simplification_m: 15
+  surface_min_ha: 0.5
+
+# Export au format du contrat de données du backend (docs/backend/CONTRAT_DONNEES.md)
+export:
+  version_vulnerabilite: "rl-20261114"

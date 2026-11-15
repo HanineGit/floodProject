@@ -41,7 +41,7 @@ Configuration : `nginx/conf.d/default.conf` et `nginx/snippets/` (en-têtes de s
 
 | Chemin | Rôle | Protections |
 |---|---|---|
-| `/api/` | reverse proxy vers `api:8000` | 120 requêtes/min par IP (rafale de 40), IP réelle transmise |
+| `/api/` | reverse proxy vers `api:8000` | 60 requêtes/min par IP (section 12.7, rafale de 60 : en local tout le navigateur partage une IP), IP réelle transmise |
 | `/api/v1/auth/login` | connexion | **5 requêtes/min par IP** (force brute) |
 | `/static/` | images avant/après, fichiers du pipeline (`data/processed/web/`) | GET seul, `.html`/`.js`/`.svg` refusés, pas de listing |
 | `/assets/` | fichiers compilés du frontend | cache 7 jours (noms versionnés par Vite) |
@@ -53,12 +53,83 @@ Configuration : `nginx/conf.d/default.conf` et `nginx/snippets/` (en-têtes de s
 conteneur en lecture seule.
 
 La CSP autorise les tuiles `*.tile.openstreetmap.org` pour le fond de carte : à ajuster si R5
-utilise un autre fournisseur. HTTPS et HSTS sont à activer au déploiement (ligne prête en
-commentaire).
+utilise un autre fournisseur. Le projet est présenté **en local, sans déploiement** : pas de
+HTTPS ni de HSTS (ligne prête en commentaire si un déploiement est décidé un jour).
 
 **Point corrigé pendant les tests** : nginx transforme l'`ETag` en ETag faible (`W/"…"`)
 quand il compresse. L'API compare désormais les ETag en mode faible (RFC 9110), sinon les
 réponses 304 ne fonctionnaient plus derrière le proxy.
+
+## Authentification et administration (sections 10.3, 10.5, 12.7)
+
+Code : `app/securite/` (mots de passe, jetons, dépendances, audit), `app/routers/auth/` et
+`app/routers/admin/`.
+
+| Mécanisme | Mise en œuvre |
+|---|---|
+| Mots de passe | Argon2id (RFC 9106) ; 12 à 128 caractères ; refus des 1 259 mots de passe courants (SecLists) et de l'identifiant de l'email ; rehachage automatique si les paramètres évoluent |
+| Jeton d'accès | JWT HS256 de 15 min (algorithme figé côté serveur), émetteur, audience, `jti` ; gardé **en mémoire** par le frontend |
+| Jeton de rafraîchissement | aléatoire (256 bits), 7 jours, cookie `HttpOnly`, `Secure`, `SameSite=Strict`, limité à `/api/v1/auth` ; **seule son empreinte SHA-256 est en base** |
+| Rotation | nouveau jeton à chaque `/auth/refresh` ; **un jeton déjà utilisé qui revient révoque toute la session** (vol détecté, action `reutilisation_jeton`) |
+| Force brute | 5 tentatives/min par IP (nginx) ; verrouillage 15 min après 10 échecs consécutifs (et révocation des sessions) ; compteur protégé par `SELECT … FOR UPDATE` |
+| Découverte des comptes | même message et **même durée** de réponse que le compte existe ou non (vérification d'un hachage factice) |
+| CSRF | `SameSite=Strict` + refus des requêtes d'une origine hors liste blanche sur `/auth/*` |
+| Rôles | `analyste` < `admin`, contrôlés par dépendance FastAPI ; **rôle et état du compte relus en base à chaque requête** (un compte désactivé perd ses droits immédiatement) |
+| Entrées | schémas Pydantic stricts, **champs inconnus refusés**, liste fermée pour les statuts, types d'impact et étapes du pipeline |
+| Audit | connexions, échecs, verrouillages, déconnexions, réutilisations de jeton, créations, modifications, vérifications, déclenchements ; jamais de mot de passe ni de jeton ; adresse IP validée |
+
+### Routes (section 10.3)
+
+| Route | Rôle | Remarque |
+|---|---|---|
+| `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout` | public / cookie / authentifié | |
+| `GET /admin/evenements` | analyste | brouillons compris, `?zone=`, `?statut=` |
+| `POST /admin/evenements`, `PATCH /admin/evenements/{id}` | admin | brouillon par défaut ; colonnes modifiables en liste fermée |
+| `GET /admin/references?statut=a_verifier\|verifiee&evenement_id=` | analyste | liste paginée pour l'écran de vérification |
+| `POST /admin/references` | analyste | lien `http(s)` uniquement |
+| `POST /admin/references/{id}/verification` | analyste | **par une autre personne** que celle qui a saisi (aussi garanti en base) |
+| `GET /admin/pipeline/runs` | analyste | |
+| `POST /admin/pipeline/runs` | admin | étape en **liste fermée** ; enregistrée `en_attente`, exécutée par le service pipeline (l'API n'exécute rien) |
+| `GET /admin/audit` | admin | filtres `action`, `depuis` |
+
+Création des comptes : `python -m app.outils.creer_utilisateur` (mot de passe saisi masqué, deux fois).
+
+## Chargeurs (étape 10)
+
+Code : `app/chargeurs/` ; service Compose `charger` (rôle `flood_pipeline`, `data/` en lecture
+seule, sans internet). Aucune dépendance géospatiale lourde : PostGIS lit le GeoJSON
+(`ST_GeomFromGeoJSON`), la bibliothèque standard lit les CSV.
+
+| Garantie | Mise en œuvre (`commun.py`) |
+|---|---|
+| Tout ou rien | une transaction par chargement |
+| Idempotence | mise à jour sur clé naturelle (`ON CONFLICT`), jamais de doublon |
+| Traçabilité | ligne `pipeline_run` (chemin, SHA-256, compteurs, avertissements, durée, erreur) écrite dans une **connexion séparée** : les échecs restent enregistrés |
+| Contrôles | FeatureCollection, EPSG:4326 (coordonnées projetées détectées), polygones valides (`ST_IsValid` + raison), zone d'étude, propriétés obligatoires, doublons, plages de valeurs ; erreur désignant fichier et entité |
+| Vérification | `--verifier` : tous les contrôles, aucune écriture |
+
+**Référentiel OSM** (`referentiel.py`) : zone déduite de la position de chaque arrondissement ;
+arrondissement sans quartier → unité « arrondissement entier » (Manoka) ; quartiers absents du
+fichier signalés mais jamais supprimés (ils peuvent porter statistiques et prévisions).
+
+**Épisodes radar** (`evenements.py`) : un dossier `{AAAAMMJJ}` par épisode, clé
+`code_collecte` = `{zone}-{AAAAMMJJ}` (migration 0009). Cartes remplacées par (épisode, méthode,
+date) ; acquisitions par `identifiant_produit` ; images par (épisode, moment) ; statistiques
+recalculées. Un épisode nouveau est en brouillon (publication humaine), un épisode existant
+garde son statut. Les PNG sont servis par nginx via une route en liste fermée
+(`/static/evenements/{8 chiffres}/{avant|apres}.png`) : rasters, GeoJSON et CSV du même dossier
+restent inaccessibles.
+
+**Vulnérabilité et prévisions** (`vulnerabilite.py`, `previsions.py`, `modeles.py`) : un modèle
+chargé devient l'actif de sa zone pour son usage ; les anciens sont désactivés, jamais supprimés
+(les prévisions passées restent rattachées à leur modèle pour le rejeu).
+
+**Références d'impact** (`references.py`) : `flood_pipeline` n'a toujours **aucun droit
+d'écriture** sur `reference_impact`. Le chargeur passe par la fonction `importer_reference()`
+(migration 0010, `SECURITY DEFINER`, exécutable par `flood_pipeline` seul) : elle n'ajoute que
+des références « à vérifier » au nom d'un compte technique inactif, ne renseigne jamais
+`verifie_par` et ne modifie jamais une référence vérifiée. Le contrôle à deux personnes reste
+entier (empoisonnement des données, section 12.5).
 
 ## Zones d'étude (décision du 13/11)
 
@@ -71,7 +142,9 @@ satellite (premier passage 40 h après la crue du 10-11/09/2026). La plateforme 
 | `DLA` | Douala | `prevoir`, `projeter` | crues éclair urbaines, marée, montée de la mer |
 | `EXN` | Extrême-Nord, couloir du Logone (Yagoua - Kousséri) | `observer`, `prevoir` | crues de fleuve persistantes, bien vues au radar |
 
+- Emprises : DLA 9,60-9,85 E / 3,95-4,15 N ; EXN 14,60-15,60 E / **9,95**-12,20 N (étendue au sud de Yagoua par la migration 0007, où s'étend la crue).
 - Les tables `arrondissement`, `evenement_inondation`, `fenetre_critique` et `modele` portent un `zone_id`.
+- `modele.usage` (`exposition` ou `prevision`) : un seul modèle actif **par zone et par usage**. Douala a les deux en même temps (vulnérabilité et prévision). Les routes de prévision lisent le modèle `prevision`.
 - Dans l'Extrême-Nord, « arrondissement » désigne un département et « quartier » une commune ou un village (noms techniques inchangés).
 - **Un modèle actif par zone.** Les crues du Logone dépendent de la pluie cumulée sur le bassin (7 à 30 jours), celles de Douala de la pluie locale et de la marée.
 - **Année de référence (Extrême-Nord)** : les plaines du Logone sont inondées chaque année. L'image « avant » doit être prise à la même saison d'une année normale, et non en saison sèche.
@@ -85,6 +158,8 @@ satellite (premier passage 40 h après la crue du 10-11/09/2026). La plateforme 
   - `0002` : droits par rôle, journal en ajout seul, maintien de `updated_at`
   - `0003` : table `image_evenement`
   - `0004` : zones d'étude, `zone_id` (données existantes rattachées à Douala), un modèle actif par zone
+  - `0005` : actions d'audit `reutilisation_jeton` et `verification`, statut `en_attente` du pipeline
+  - `0006` : `date_observation` des cartes (plusieurs dates par épisode), unité `methode_contour = 'arrondissement'` (Manoka)
 
 ### Écarts par rapport à la section 9
 
@@ -138,7 +213,7 @@ insensibles à la casse (`citext`).
 | `GET /quartiers/{id}` | champs de la section 10.6 |
 | `GET /sources` | 14 sources, licences et attributions |
 | `GET /evenements` | épisodes **validés uniquement**, `?zone=`, pagination `limit` (≤ 200) / `offset` |
-| `GET /evenements/{id}` (+ `/emprise`, `/statistiques`, `/images`, `/validation`) | brouillon = 404 |
+| `GET /evenements/{id}` (+ `/emprise`, `/statistiques`, `/images`, `/validation`) | brouillon = 404 ; la fiche liste les `observations` datées ; `/emprise?methode=&date_observation=` (par défaut : **pic de crue**) |
 | `GET /vulnerabilite` | `?zone=`, `?version=` (dernière version par défaut) |
 | `GET /pluie` | `quartier_id`, `debut`, `fin` (avec fuseau, 366 jours maximum) |
 | `GET /previsions`, `GET /previsions/quartiers/{id}` | `?zone=` (DLA par défaut), `?date_emission=` pour **rejouer** une prévision passée |
@@ -148,6 +223,14 @@ insensibles à la casse (`citext`).
 
 **Validation (F-18)** : seules les références d'impact vérifiées par une seconde personne entrent
 dans le taux de concordance. Un quartier est « détecté » au-delà de 1 % de surface inondée.
+
+**Plusieurs dates par épisode** : une carte par méthode et par date d'observation (ex. Yagoua :
+septembre confirmé par DSWx, octobre vu par Sentinel-1 seul avec une confiance de 60). Les
+statistiques portent sur l'**étendue maximale** de l'épisode (union des dates).
+
+**Unité « arrondissement entier »** : quand OSM n'a aucun point de quartier (Douala VI, île de
+Manoka), une unité unique couvre l'arrondissement (`methode_contour = 'arrondissement'`, exposé
+dans `/quartiers` pour que le frontend puisse l'indiquer).
 
 **Statistiques par quartier** : calculées en PostGIS à partir de l'emprise et des quartiers
 (`app/outils/statistiques.py`), avec des surfaces géodésiques en hectares. La population exposée
@@ -174,7 +257,10 @@ est approximée en supposant la population répartie uniformément dans le quart
 api/tests/
   test_config.py, test_sante.py, test_csv_securise.py    tests unitaires (sans base)
   integration/test_schema_securite.py                    droits et contraintes, rôle par rôle
+  test_securite_unitaire.py                              mots de passe, JWT (expiré, falsifié, « alg: none »)
   integration/test_api_publique.py                       les 19 routes sur le jeu d'exemple (2 zones)
+  integration/test_auth_admin.py                         authentification, rôles, administration, scénarios d'attaque
+  integration/test_chargeurs.py                          socle des chargeurs et référentiel OSM (fichiers non conformes)
 ```
 
 - Tests unitaires, en local (Python 3.12) :
@@ -184,8 +270,13 @@ api/tests/
   pip install -r requirements.txt pytest httpx
   pytest
   ```
-- Tests d'intégration : ils demandent une base migrée, le jeu d'exemple et les variables
-  `TEST_API_URL`, `TEST_PIPELINE_URL` et `TEST_MIGRATOR_URL`. Sans ces variables, ils sont
-  ignorés. Un service de test Docker est prévu avec la CI (voir `AVANCEMENT.md`).
+- **Tous les tests, en une commande** : `docker compose --profile tests run --rm tests`.
+  Services `db_test` (PostGIS en mémoire, réseau isolé) et `tests` (image `Dockerfile.tests` :
+  dépendances de production + `requirements-dev.txt`, toutes verrouillées par empreinte). Le
+  script `api/tests/executer.sh` enchaîne migrations, `alembic check`, jeu d'exemple, ruff, mypy
+  et pytest.
+- **CI GitHub Actions** (`.github/workflows/ci.yml`) à chaque push et PR vers `main` : la même
+  commande, `pip-audit` sur `requirements.txt`, gitleaks sur tout l'historique
+  (exceptions documentées dans `.gitleaks.toml`).
 
-État au 13/11, minuit : **67 tests passent**, configuration nginx testée devant l'API (routage, limitation de débit, en-têtes, gzip, 304), ruff (avec les règles de sécurité Bandit) et mypy en mode strict sans erreur.
+État au 14/11, 22 h : **200 tests passent**, configuration nginx testée devant l'API (routage, limitation de débit, en-têtes, gzip, 304), ruff (avec les règles de sécurité Bandit) et mypy en mode strict sans erreur.

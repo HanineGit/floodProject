@@ -1,5 +1,7 @@
 # floodProject
 
+[![CI](https://github.com/HanineGit/floodProject/actions/workflows/ci.yml/badge.svg)](https://github.com/HanineGit/floodProject/actions/workflows/ci.yml)
+
 Plateforme de suivi, de prévision et de projection des inondations au Cameroun à partir de
 données satellitaires radar (NASA OPERA, NISAR, Sentinel-1) et de données ouvertes.
 Projet réalisé lors du hackathon des 14 et 15 novembre 2026.
@@ -68,7 +70,20 @@ docker compose run --rm migrate python -m app.outils.donnees_exemple
 Tout passe par nginx (port 80). L'API elle-même n'est pas exposée : elle reste isolée sur le
 réseau interne Docker.
 
-### 5. Brancher le frontend en développement (R5)
+### 5. Créer un compte d'administration
+
+```bash
+docker compose run --rm api python -m app.outils.creer_utilisateur --email prenom.nom@exemple.cm --role admin
+```
+
+Le mot de passe est demandé deux fois, sans s'afficher : 12 caractères minimum, et il ne doit pas
+figurer dans la liste des mots de passe courants. Rôles : `admin` (tout) ou `analyste` (consultation,
+saisie et vérification des références d'impact).
+
+Pour tester la connexion : http://localhost/api/v1/docs → `POST /auth/login` → copier
+`access_token` → bouton « Authorize ».
+
+### 6. Brancher le frontend en développement (R5)
 
 Le serveur Vite renvoie les appels `/api` vers nginx : même origine, donc **pas de CORS à gérer**.
 
@@ -81,6 +96,63 @@ export default {
 
 Dans le code, appeler des chemins relatifs : `fetch("/api/v1/zones")`.
 En production, `npm run build` produit `frontend/dist/`, servi directement par nginx.
+
+## Charger les données de l'équipe
+
+Les fichiers sont rangés dans `data/` selon [`docs/backend/CONTRAT_DONNEES.md`](docs/backend/CONTRAT_DONNEES.md).
+
+```bash
+# 1. Contrôler sans rien écrire
+docker compose run --rm charger referentiel /data/interim/D10 --verifier
+# 2. Charger
+docker compose run --rm charger referentiel /data/interim/D10
+```
+
+Un chargement est **tout ou rien** : à la moindre erreur, rien n'est écrit et le message indique
+le fichier et l'entité en cause. Relancer le même chargement met à jour sans dupliquer. Chaque
+exécution (succès ou échec) est visible dans `GET /api/v1/admin/pipeline/runs`.
+
+| Type | Chemin | Statut |
+|---|---|---|
+| `referentiel` | `/data/interim/D10` (arrondissements et quartiers OSM) | disponible |
+| `evenements` | `/data/processed/evenements` (tous) ou `/data/processed/evenements/20241018` | disponible ; épisodes créés en brouillon, à publier dans l'administration |
+| `vulnerabilite` | `/data/processed` (indicateurs, `vulnerabilite_{version}.csv`, `modele.json`) | disponible |
+| `previsions` | `/data/processed` (`previsions_*.csv` le plus récent, `modele_prevision.json`, `fenetres_critiques.csv`) | disponible |
+| `projections` | `/data/processed/projections` (30 couches, `quartiers_exposes.csv`, `resume.json`) | disponible |
+| `references` | `/data/processed` (`references_impact.csv`) | disponible ; références « à vérifier » |
+| `pluie` | `/data/processed` (`pluie_journaliere.csv`) | disponible |
+
+Ordre de chargement : `referentiel`, puis `evenements`, `vulnerabilite`, `previsions`,
+`projections`, `references`, `pluie` (les quartiers et épisodes doivent exister avant ce qui
+s'y rattache). Chaque commande accepte `--verifier`.
+
+Les **références d'impact** (OCHA, presse) ne se chargent pas par fichier : elles sont saisies
+via l'API d'administration, puis vérifiées par une seconde personne (section 12.5).
+
+## Lancer les tests
+
+```bash
+docker compose --profile tests run --rm tests
+```
+
+Base de test **jetable** (en mémoire, recréée à chaque fois, jamais votre base de développement),
+puis : migrations → jeu d'exemple → ruff → mypy → tous les tests. La CI GitHub exécute exactement
+la même commande à chaque push, plus un audit des dépendances et une recherche de secrets.
+
+## Démo en local (pas de déploiement)
+
+La plateforme tourne entièrement sur un PC avec Docker. Trois règles pour la démo :
+
+1. **Présenter depuis le PC qui fait tourner Docker, via `http://localhost`** (relié au
+   projecteur). Depuis un autre appareil (`http://192.168.x.x`), les pages publiques
+   fonctionnent mais **pas la connexion admin** : le cookie de session est `Secure` (accepté
+   seulement sur HTTPS ou `localhost`) et l'origine n'est pas dans la liste autorisée.
+2. **Le fond de carte OpenStreetMap a besoin d'internet.** Sans Wi-Fi, seuls nos polygones
+   s'affichent. Prévoir un fond de carte hors ligne des deux zones (PMTiles servi par nginx)
+   ou, au minimum, une **vidéo de secours** de la démo.
+3. **Limitation de débit** : 60 requêtes/min (rafale de 60) par adresse IP. En local, toutes
+   les requêtes du navigateur ont la même adresse : **faire une répétition complète** de la
+   démo avec le frontend pour vérifier qu'aucune erreur 429 n'apparaît.
 
 ## Organisation du dépôt
 
@@ -102,6 +174,8 @@ data/           Données (jamais dans Git, partagées sur le Drive)
 - [`docs/openapi.json`](docs/openapi.json) : contrat de l'API (fait foi pour le frontend)
 
 ## Règles de travail
+
+Procédure complète de fusion : [`docs/FUSION.md`](docs/FUSION.md).
 
 - On ne travaille jamais sur `main` : une branche par tâche (`feature/…`, `fix/…`, `data/…`), puis pull request relue.
 - Aucun secret ni aucune donnée dans Git.
