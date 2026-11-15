@@ -1,0 +1,257 @@
+FLOODSCOPE
+Discours du pitch et réponses aux questions du jury
+Accompagne la présentation docs/presentation/FloodScope_presentation.pptx (16 diapositives et une annexe)
+
+
+COMMENT UTILISER CE DOCUMENT
+
+Durée : environ 10 minutes de présentation, dont 1 minute 30 de démonstration, puis les questions. Si le temps accordé est plus court, voir les coupes proposées en partie 4.
+Les phrases en retrait sont à dire telles quelles. Les indications entre crochets sont des gestes ou des clics.
+Les chiffres sont tous vérifiés dans nos fichiers de résultats. Ne pas les arrondir à la hausse.
+Règle d'or : si une question dépasse ce document, dire ce que l'on sait, ce que l'on ne sait pas, et comment on le vérifierait.
+
+
+PARTIE 1. LE DISCOURS, DIAPOSITIVE PAR DIAPOSITIVE
+
+Diapositive 1. Voir l'eau venir (20 secondes)
+[Laisser l'image à l'écran deux secondes avant de parler.]
+    Ce que vous voyez est réel. C'est la plaine du Logone, à Yagoua, vue par NISAR, le nouveau satellite radar de la NASA et de l'agence spatiale indienne.
+    À gauche, en juin. À droite, le 19 octobre 2026. Tout ce qui est coloré, c'est l'eau de crue que notre programme a détectée.
+    Nous sommes l'équipe [nom], et voici FloodScope : voir l'eau venir.
+
+Diapositive 2. Notre parcours en cinq temps (15 secondes)
+    Voici notre parcours. D'abord le problème, chiffres à l'appui. Ensuite notre approche. Puis les preuves. Une démonstration en direct. Et pour finir, ce qui est nouveau et ce que FloodScope change.
+
+Diapositive 3. L'eau revient chaque année, au même endroit (40 secondes)
+    Commençons par les chiffres.
+    À Douala, nous avons croisé la population de WorldPop avec la hauteur au-dessus des cours d'eau : 1,16 million d'habitants, 39 % de la ville, vivent à moins de deux mètres au-dessus d'un cours d'eau.
+    Dans la presse et les rapports de l'OCHA, nous avons retrouvé dix inondations depuis 2015, dont quatre cette année, avec au moins 2 000 ménages touchés et six morts. Et c'est un minimum.
+    Dans l'Extrême-Nord, en 2024, plus de 448 000 personnes ont été touchées, une trentaine sont mortes, et à Yagoua des digues ont cédé le 28 août.
+    Le risque est récurrent, massif, et les habitants n'ont aucune information locale pour s'y préparer.
+
+Diapositive 4. Ce qui manque : savoir avant, et où (30 secondes)
+    Nous avons identifié trois besoins.
+    Les habitants veulent savoir si leur quartier est exposé, et si les trois prochains jours sont risqués.
+    Les mairies et la Communauté urbaine doivent choisir où curer les caniveaux et où investir en premier.
+    Les secours et les ONG doivent savoir où est l'eau, et où elle va arriver.
+    Les cartes d'urgence officielles existent pour les grandes crues, une fois l'événement passé. Les crues éclair de Douala, elles, passent entre les satellites.
+
+Diapositive 5. Le radar arrive après la crue éclair (40 secondes)
+[Montrer du doigt le pic bleu puis les triangles.]
+    Voici la contrainte qui a guidé tout notre projet.
+    Un satellite radar repasse au mieux tous les six jours, souvent douze. En 2024, un seul Sentinel-1 fonctionnait.
+    À Douala, la crue dure quelques heures : le satellite arrive presque toujours après.
+    Dans l'Extrême-Nord, la crue dure des semaines : il la voit à coup sûr.
+    Nous avons donc refusé de fabriquer une image de crue de Douala. Montrer une telle image aurait été malhonnête.
+
+Diapositive 6. Le bon outil au bon endroit (30 secondes)
+    Notre réponse tient en une règle : utiliser le radar là où il est utile, et dire clairement où il ne l'est pas.
+    Dans l'Extrême-Nord, on constate et on vérifie. C'est là que nous validons notre chaîne de traitement.
+    À Douala, on utilise d'autres données spatiales pour trois choses : comprendre quels quartiers sont exposés, prévoir à 72 heures, et projeter la montée de la mer.
+    Les quatre modules sont développés et tournent sur des données réelles.
+
+Diapositive 7. Quinze sources ouvertes, une grille de 30 m (25 secondes)
+    Tout repose sur des données ouvertes, en majorité de la NASA : NISAR, les produits OPERA du JPL, la pluie GPM IMERG, l'outil de projection du niveau de la mer.
+    Nous ramenons tout sur une grille commune de 30 mètres, pour que chaque pixel désigne le même carré de terrain dans toutes les couches.
+    Chaque fichier est enregistré avec son empreinte : chaque chiffre de cette présentation remonte à sa source.
+
+Diapositive 8. Noire sur l'eau libre, brillante sous la forêt (40 secondes)
+[Gauche, puis droite.]
+    Sur le radar, une eau calme réfléchit le signal comme un miroir. Il ne revient pas : le pixel est noir.
+    Sous la végétation, c'est l'inverse. L'onde rebondit sur l'eau puis sur les tiges, et revient renforcée : le pixel devient brillant.
+    Sentinel-1, en bande C, voit mal ce second cas. NISAR, en bande L, avec une onde de 24 centimètres, traverse le feuillage.
+    Nous avons codé les deux règles, avec des garde-fous. Sans le contrôle entre polarisations, nous détections 674 kilomètres carrés de végétation inondée. C'était irréaliste, et nous l'avons corrigé.
+
+Diapositive 9. Face à la carte officielle européenne (45 secondes)
+[Montrer le turquoise : « là, les deux cartes sont d'accord ».]
+    Pour la crue d'octobre 2024, le service européen d'urgence Copernicus a publié une carte officielle. Nous nous y sommes comparés, pixel par pixel, sur près de 2 000 kilomètres carrés.
+    Précision : 75 %. Quand nous disons « eau », c'est de l'eau trois fois sur quatre.
+    Rappel : 56 %. Ce qui nous échappe est surtout de l'eau sous la végétation, que la bande C voit mal.
+    C'est exactement là que NISAR apporte quelque chose : en octobre 2026, il classe plus de 1 100 hectares en eau sous végétation.
+    Il n'existe pas encore de carte officielle pour 2026. Nous le présentons donc comme un contrôle croisé, pas comme une validation.
+
+Diapositive 10. Pourquoi ce quartier et pas un autre (45 secondes)
+    À Douala, nous avons découpé la ville en 92 quartiers et calculé onze indicateurs : hauteur au-dessus des cours d'eau, bâti, caniveaux, densité, mangroves perdues.
+    Un modèle apprend, à partir de 45 signalements de la presse et de l'OCHA, quels quartiers sont touchés.
+    Nous avons volontairement choisi un modèle simple. Un modèle plus puissant obtenait 0,88, mais tombait à 0,59 sur des quartiers jamais vus : il apprenait par cœur.
+    Le nôtre obtient 76 sur 100 sur des quartiers jamais vus. Le hasard ferait 50.
+    Et le facteur le plus prédictif, ce sont les habitants qui vivent à moins de deux mètres au-dessus d'un cours d'eau. C'est cohérent avec la recherche : à Douala, c'est l'urbanisation des zones basses qui explique les inondations.
+
+Diapositive 11. 72 heures pour se préparer (40 secondes)
+    La prévision combine trois ingrédients.
+    La pluie prévue, recalée sur les mesures satellite de la NASA.
+    La marée, reconstruite à partir de huit ondes astronomiques, avec une erreur de onze centimètres.
+    Et la pluie des jours précédents, parce qu'un sol déjà saturé n'absorbe plus.
+    Le modèle apprend sur onze ans et neuf inondations documentées. Sur des épisodes qu'il n'a jamais vus, il en retrouve six sur neuf au moins en niveau modéré, avec environ quinze jours d'alerte élevée par saison.
+    C'est pour cela que nous l'appelons, honnêtement, une prévision expérimentale.
+
+Diapositive 12. 2050 : la mer gagne les bas-fonds (40 secondes)
+    Pour 2050, nous partons de la plus haute marée prévue cette année, 1,18 mètre, et nous ajoutons la montée de la mer projetée par le GIEC.
+    Une zone n'est comptée que si elle est basse et reliée à l'estuaire. On n'inonde pas des cuvettes isolées.
+    Aujourd'hui, environ 5 400 habitants vivent sous ce niveau. En 2050, plus de 8 000. En 2100, dans le scénario d'émissions fortes, plus de 50 000.
+    Nous avons aussi mesuré les mangroves : leur surface est stable entre 1996 et 2020. Nous n'avons donc pas inventé de scénario de perte.
+
+Diapositive 13. FloodScope en action (1 minute 30)
+[Basculer sur le navigateur, http://localhost, déjà ouvert sur l'accueil.]
+    Voici l'application, avec nos données réelles.
+[Accueil] Les trois vignettes sont des données réelles : la dernière image radar, les trois quartiers les plus exposés, la vigilance de demain.
+[Observation radar, octobre 2024, faire glisser le curseur] Le noir qui s'étend, c'est l'eau. Le bleu, c'est ce que notre programme a détecté.
+[Quartiers, taper « bonaberi » sans accent] Un habitant tape son quartier, même sans accent. Il voit son score, et surtout pourquoi.
+[Prévision, panneau « Pourquoi ce niveau »] Ici, la pluie prévue face à une journée habituelle. Aujourd'hui elle est faible, donc même un quartier très exposé reste en vert.
+[Projection, passer à 2100 et SSP5-8.5] Et voici Douala en 2100 si les émissions continuent.
+[Revenir à la présentation.]
+
+Diapositive 14. Ce que FloodScope ajoute à l'existant (45 secondes)
+    Il existe déjà des dispositifs au Cameroun, et FloodScope les complète.
+    L'ONACC publie une alerte tous les dix jours, mais à l'échelle des régions. Nous donnons un niveau par quartier, à 24, 48 et 72 heures, avec sa cause.
+    La Communauté urbaine de Douala surveille le niveau des rivières, comme la Ngonguè : l'alerte vient quand l'eau monte déjà. Nous anticipons à partir de la pluie, de la marée et du sol.
+    Google Flood Hub couvre le Cameroun, mais seulement les crues de rivières. Nous traitons les crues éclair urbaines.
+    Enfin, les cartes d'urgence arrivent après l'événement, et pour quelques crues seulement. Nous produisons une carte radar automatique, vérifiée face à elles, sans attendre une activation officielle.
+
+Diapositive 15. Ce que FloodScope ne prétend pas (30 secondes)
+    Nous affichons nos limites dans l'application elle-même.
+    FloodScope n'est pas un système d'alerte officiel. La prévision est expérimentale. Les quartiers sont approximés, faute de limites officielles. Le relief a une erreur d'environ un mètre. Et les résultats NISAR de 2026 attendent une carte officielle.
+    Chaque chiffre que vous avez vu a été mesuré sur ce que les modèles n'avaient jamais vu.
+
+Diapositive 16. Ce que FloodScope change, et pour qui (40 secondes)
+    Concrètement, ce que FloodScope change.
+    Pour les habitants : 1,16 million de personnes en zone basse peuvent connaître le risque de leur quartier trois jours à l'avance.
+    Pour les mairies : dix quartiers prioritaires, 613 000 habitants dont 255 000 en zone basse. C'est là qu'il faut curer d'abord.
+    Pour les secours : une quinzaine de jours d'alerte élevée par saison, assez rares pour être pris au sérieux.
+    Pour la planification : d'ici 2100, dans le scénario d'émissions fortes, le nombre d'habitants sous la pleine mer est multiplié par 9,5.
+    Ce qui reste à faire, nous le disons : automatiser la prévision, le déploiement est prêt ; valider NISAR ; présenter l'outil à la Communauté urbaine de Douala.
+[Pause.]
+    À Douala, le satellite ne verra jamais la crue. Mais il peut aider à voir l'eau venir. Merci.
+
+Annexe. Sources
+Ne pas la présenter. La laisser à l'écran pendant les questions.
+
+
+PARTIE 2. LA DÉMONSTRATION : CHECKLIST DU JOUR J
+
+La veille ou le matin même :
+Relancer la prévision pour que la date d'émission soit celle du jour (scripts/actualiser.ps1 forecast, ou python -m pipeline forecast puis le chargement des prévisions).
+Vérifier que les 4 épisodes sont publiés et que la recherche « bonaberi » ouvre bien la fiche.
+Se connecter une fois à l'administration depuis http://localhost (et non localhost:5173).
+Ouvrir à l'avance, dans le navigateur, l'accueil de l'application, et dans PowerPoint, la présentation.
+Prévoir un plan B sans réseau : les figures des diapositives 9 à 12 (radar, quartiers, pluie, mer) suffisent à raconter la démo si l'application ne répond pas.
+Pendant la démo, ne pas montrer l'administration sauf si on vous le demande.
+
+
+PARTIE 3. QUESTIONS PROBABLES DU JURY ET RÉPONSES
+
+Sur le radar et la détection
+
+Pourquoi ne pas utiliser d'images optiques, comme Sentinel-2 ou Landsat ?
+Pendant une inondation, le ciel est couvert. L'optique ne voit pas à travers les nuages. Le radar envoie son propre signal et voit de jour comme de nuit, quelle que soit la météo. C'est tout l'intérêt du défi.
+
+Pourquoi le radar ne marche-t-il pas à Douala ?
+Le radar marche, mais il passe trop rarement : au mieux tous les six jours, souvent douze. La crue de Douala dure quelques heures. La probabilité que le satellite passe pendant la crue est très faible, et nous n'avons trouvé aucune image prise au bon moment. Plutôt que de forcer, nous avons utilisé le radar là où il est utile.
+
+Pourquoi n'avez-vous pas validé à Douala ?
+Il n'existe pas de carte officielle des crues de Douala, justement parce qu'elles sont trop courtes pour les satellites. Nous avons validé autrement : le modèle des quartiers est testé contre 45 signalements réels, sur des quartiers qu'il n'a jamais vus.
+
+75 % de précision et 56 % de rappel, n'est-ce pas faible ?
+Pour une méthode automatique comparée à une carte produite par des analystes, c'est un résultat solide sur la précision. Le rappel est plus bas parce que la bande C voit mal l'eau sous la végétation, ce que la carte officielle inclut. C'est précisément ce que NISAR, en bande L, vient compléter. Nous préférons publier un chiffre honnête que l'optimiser sur la même carte.
+
+Et novembre 2024 ?
+Précision 39 %, rappel 26 %. C'était la décrue : 24 kilomètres carrés d'eau officielle contre 89 en octobre, une eau fragmentée en flaques et souvent sous la végétation. Nous l'affichons tel quel dans l'application. C'est aussi ce qui montre que nous ne choisissons pas nos résultats.
+
+Comment savez-vous que la végétation inondée de NISAR est vraie ?
+Nous ne pouvons pas encore le prouver, il n'existe pas de carte officielle pour 2026. Nous avons trois garde-fous : une hausse du signal de plus de 3 décibels, une hausse du rapport entre polarisations, et une recherche limitée aux zones de végétation basses. Une limite connue : près de Yagoua, les bâtiments produisent aussi un double rebond. Une partie de ces pixels doit donc être confirmée. C'est pour cela que nous parlons de contrôle croisé et non de validation.
+
+Qu'est-ce que la méthode d'Otsu ?
+Une méthode classique qui trouve automatiquement le seuil entre deux populations dans un histogramme. Ici, l'eau sombre et la terre claire. Nous la plafonnons à une valeur physique, sinon les sols secs et nus, sombres eux aussi, étaient pris pour de l'eau.
+
+Pourquoi 30 mètres ?
+C'est la résolution du relief Copernicus et de l'indice de hauteur au-dessus du drainage, qui sont au cœur du projet. Descendre plus bas n'apporterait rien sans un relief plus fin.
+
+Sur le modèle des quartiers
+
+Qu'est-ce que l'AUC, en une phrase ?
+Si l'on tire au hasard un quartier inondé et un quartier épargné, c'est la probabilité que le modèle classe l'inondé au-dessus. 0,5 c'est le hasard, 1 c'est parfait. Nous avons 0,76 sur des quartiers jamais vus.
+
+Pourquoi une régression logistique et pas de l'intelligence artificielle plus avancée ?
+Nous avons testé un modèle plus puissant, LightGBM. Il atteignait 0,88 en apparence, mais seulement 0,59 sur des quartiers qu'il n'avait jamais vus : il apprenait par cœur nos 38 cas d'inondation. Avec si peu d'exemples, un modèle simple et explicable est plus fiable, et chaque habitant peut comprendre pourquoi son quartier a ce score.
+
+45 signalements, n'est-ce pas trop peu ?
+C'est peu, et c'est la réalité des données disponibles pour Douala. C'est pour cela que nous mesurons la fiabilité sur des quartiers cachés, et que nous affichons ce chiffre dans l'application. Chaque nouveau signalement, vérifié par deux personnes de l'équipe, améliore le modèle.
+
+La presse ne parle-t-elle pas surtout des quartiers connus ?
+Oui, c'est un biais réel. Au départ, notre modèle utilisait la population totale et favorisait les grands quartiers, plus cités. Nous l'avons remplacée par la population vivant en zone basse, qui mesure l'exposition et non la notoriété.
+
+Comment avez-vous tracé les quartiers ?
+OpenStreetMap donne le nom et la position de chaque quartier, mais pas ses limites. Nous avons attribué chaque point du territoire au quartier le plus proche, puis découpé selon les arrondissements. C'est une approximation, affichée comme telle.
+
+Sur la prévision
+
+Une prévision sur 72 heures, est-ce fiable ?
+Elle est expérimentale et nous le disons à l'écran. Sur des épisodes cachés, elle en retrouve six sur neuf au moins en niveau modéré. Elle déclenche environ quinze jours d'alerte élevée par saison, ce qui reste exploitable sans crier au loup en permanence.
+
+Pourquoi la marée ?
+Douala est sur un estuaire. Quand une forte pluie tombe à marée haute, l'eau s'évacue mal vers la mer. La marée est reconstruite à partir de huit ondes astronomiques, avec onze centimètres d'erreur.
+
+D'où vient la pluie prévue ?
+D'Open-Meteo, un service ouvert de prévision. Elle est recalée sur les mesures satellite GPM IMERG de la NASA : sur 89 jours communs, la prévision sous-estimait la pluie, et nous la corrigeons d'un facteur 1,26.
+
+Envoyez-vous des alertes ?
+Non. L'écran montre le message que l'on pourrait envoyer, mais aucun message n'est envoyé. Un système d'alerte relève des autorités ; FloodScope peut les aider, pas les remplacer.
+
+Sur la projection 2050
+
+Pourquoi un modèle de « baignoire » ? N'est-ce pas trop simple ?
+C'est une méthode de premier niveau, reconnue et transparente. Nous l'avons améliorée en exigeant que la zone soit reliée à l'estuaire. Elle ne simule pas l'écoulement de l'eau ; elle dit où la mer pourrait entrer lors des plus hautes marées. Une simulation hydraulique complète serait l'étape suivante.
+
+Quelle est la précision du relief ?
+Environ un mètre, et c'est un modèle de surface qui inclut toits et arbres. C'est notre principale incertitude, et c'est pour cela que nous affichons trois bornes, basse, médiane et haute.
+
+Pourquoi les mangroves ne changent-elles rien ?
+Parce que nous les avons mesurées. Entre 1996 et 2020, Douala a gagné 203 hectares et perdu 183. La tendance ne projette aucune perte. Nous aurions pu inventer un scénario dramatique ; nous avons préféré afficher la mesure.
+
+Sur la technique
+
+Où tourne l'application ?
+Sur une architecture conteneurisée : traitement des données en Python, base de données géographique PostgreSQL et PostGIS, serveur FastAPI, interface React. Le tout démarre avec Docker sur un seul ordinateur, et peut être déployé sur un serveur.
+
+Comment garantissez-vous la qualité des données ?
+645 contrôles automatiques à chaque production, une empreinte pour chaque fichier, un chargement en tout ou rien, et la règle des deux personnes pour les signalements.
+
+Combien coûte le fonctionnement ?
+Les données sont gratuites. Le coût se limite à un petit serveur. Nous ne l'avons pas encore chiffré précisément pour un déploiement public.
+
+Sur l'impact et la suite
+
+D'où vient le chiffre de 1,16 million d'habitants en zone basse ?
+De notre calcul : pour chaque carré de 100 mètres, la population WorldPop 2025, et la hauteur au-dessus du cours d'eau le plus proche (HAND). Nous comptons les habitants des carrés situés à moins de deux mètres. C'est une estimation : 39 % des 3 millions d'habitants des 92 quartiers.
+
+Les 10 inondations et les 6 morts, c'est tout ?
+Non, c'est un minimum : ce sont les événements que nous avons retrouvés et sourcés dans la presse et chez l'OCHA. La réalité est probablement plus lourde, et c'est justement pour cela que chaque nouveau signalement peut être ajouté dans l'administration.
+
+Qu'est-ce qui est vraiment innovant ?
+Ce que FloodScope ajoute à ce qui existe au Cameroun. L'ONACC alerte tous les dix jours, par région : nous descendons au quartier, à trois jours. La Communauté urbaine surveille le niveau des rivières : nous anticipons avant que l'eau ne monte, à partir de la pluie, de la marée et du sol. Google Flood Hub ne traite que les crues de rivières : nous traitons les crues éclair urbaines. Les cartes d'urgence arrivent après l'événement : nous produisons une carte radar automatique, vérifiée face à elles.
+
+Vous faites concurrence à l'ONACC ou à la Communauté urbaine ?
+Non, nous les complétons. L'ONACC donne la tendance régionale, la Communauté urbaine mesure les rivières en temps réel ; FloodScope ajoute l'échelle du quartier et l'anticipation des crues éclair. L'idéal serait que leurs données, comme les niveaux de la Ngonguè, alimentent aussi notre modèle.
+
+En quoi est-ce utile à la Communauté urbaine ?
+Le classement des quartiers et ce qui explique chaque score : les dix premiers regroupent 613 000 habitants, dont 255 000 en zone basse. C'est une liste objective pour prioriser le curage des caniveaux et les travaux.
+
+Qui va utiliser FloodScope ?
+Trois publics : les habitants, les mairies et la Communauté urbaine pour prioriser le curage et les travaux, les secours et les ONG pour se prépositionner. Les mairies sont le premier partenaire visé.
+
+Peut-on l'appliquer à d'autres villes ?
+La chaîne est générique : elle a besoin d'une zone, de signalements d'inondation et des mêmes données ouvertes, disponibles partout dans le monde. Les villes côtières d'Afrique de l'Ouest et centrale sont les candidates naturelles. Nous ne l'avons pas encore fait.
+
+Qu'est-ce qui est réellement fait, et qu'est-ce qui est un projet ?
+Fait : la détection radar et sa validation, le score des quartiers, la prévision, la projection 2050, l'application complète et le serveur. Projet : l'automatisation quotidienne, la validation NISAR officielle, le partenariat avec la ville, l'extension à d'autres villes.
+
+Qu'avez-vous appris ?
+Que la contrainte la plus forte du défi, la rareté des passages du satellite, était aussi notre meilleure idée. Et qu'un résultat honnête et vérifié convainc plus qu'un chiffre spectaculaire.
+
+
+PARTIE 4. PHRASES DE SECOURS
+
+Si l'on vous interrompt sur un chiffre : « Ce chiffre est mesuré sur des données que le modèle n'avait jamais vues ; je peux vous montrer d'où il vient. »
+Si la démo plante : revenir aux diapositives 9 à 12 et dire « Ce sont exactement les résultats que l'application affiche ; je vous les commente. »
+Si vous ne savez pas : « Je ne veux pas vous donner un chiffre approximatif. Ce que je sais, c'est… Et voici comment nous le vérifierions. »
+Si le temps manque : sauter les diapositives 7 et 8, et garder 3, 5, 9, 10, 14 et 16.

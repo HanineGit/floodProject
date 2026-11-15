@@ -1,0 +1,324 @@
+FLOODSCOPE
+Comprendre le projet pour le présenter
+Document de préparation au pitch, état au 15 novembre 2026
+
+
+PARTIE 1. LE PROJET ET SON CONTEXTE
+
+1.1 En une phrase
+FloodScope utilise les satellites (radar, pluie, relief) pour voir les inondations au Cameroun, comprendre pourquoi certains quartiers sont touchés, prévenir 72 heures à l'avance, et projeter l'effet de la montée de la mer jusqu'en 2050 et au delà.
+
+1.2 Le cadre : NASA Space Apps Challenge 2026
+C'est un hackathon mondial organisé par la NASA. Des équipes dans de nombreuses villes, dont Douala, répondent à des défis posés par la NASA et ses partenaires, avec uniquement des données ouvertes.
+Notre défi s'appelle « Dancing with the SARs ». SAR signifie Synthetic Aperture Radar, le radar à synthèse d'ouverture embarqué sur des satellites. La question du défi : comment utiliser ces images radar pour comprendre un phénomène réel ?
+Le jury attend trois choses : un usage intelligent des données NASA, un vrai problème local, et un résultat compréhensible par le public.
+
+1.3 Le problème : deux réalités opposées au Cameroun
+Douala connaît des crues éclair. C'est la capitale économique du pays, au bord de l'estuaire du Wouri, et l'une des villes les plus pluvieuses d'Afrique. La ville est basse et plate, entourée de mangroves et soumise à la marée de l'océan. Une partie de la population vit dans des zones basses, près de cours d'eau et de caniveaux souvent encombrés. Lors d'une grosse averse, l'eau monte en quelques heures dans certains quartiers puis redescend. Exemple dans nos données : le 21 août 2020, 118 mm de pluie en une journée et plusieurs quartiers inondés.
+L'Extrême Nord, autour de Yagoua et de la plaine du Logone, connaît des crues lentes. Le fleuve Logone déborde pendant la saison des pluies, l'eau s'étale sur des kilomètres et reste des semaines. En 2024 la crue a été majeure, au point que le service européen de cartographie d'urgence (Copernicus EMS) a produit des cartes officielles. Nous en utilisons deux : EMSR772 (octobre 2024) et EMSR779 (novembre 2024).
+
+1.4 Pourquoi le radar satellite
+Un satellite optique fonctionne comme un appareil photo : il ne voit rien à travers les nuages, or pendant une inondation le ciel est couvert.
+Le radar envoie son propre signal et mesure ce qui revient. Il voit de jour comme de nuit et à travers les nuages.
+Une eau calme se comporte comme un miroir : elle renvoie le signal ailleurs que vers le satellite et apparaît donc noire sur l'image. Pour repérer une inondation, on compare une image sans crue et une image pendant la crue : ce qui est devenu noir, c'est l'eau.
+Nous utilisons deux satellites radar. Sentinel 1 (Europe) travaille en bande C, une onde courte. NISAR (NASA et agence spatiale indienne ISRO, lancé en 2025) travaille en bande L, une onde plus longue qui traverse le feuillage : il voit aussi l'eau sous la végétation, ce que Sentinel 1 voit très mal.
+
+1.5 La limite qui structure tout le projet
+Un satellite radar ne repasse au dessus d'un même endroit que tous les 12 jours environ.
+À Douala la crue dure quelques heures : le satellite la rate presque toujours. Montrer une image radar de crue à Douala serait malhonnête.
+Dans l'Extrême Nord la crue dure des semaines : le satellite la voit forcément.
+D'où notre choix. Dans l'Extrême Nord, le radar voit la crue : on constate (avant et après) et on vérifie face aux cartes officielles. À Douala, le radar rate la crue : on explique quels quartiers sont exposés et pourquoi, on prévoit à 72 heures et on projette jusqu'en 2100, avec d'autres données satellite (pluie NASA, relief, population).
+On utilise le radar là où il est utile, et on dit clairement où il ne l'est pas. C'est l'argument le plus fort du pitch.
+
+1.6 Les quatre questions auxquelles FloodScope répond
+Constater : où est l'eau pendant la crue du Logone ? C'est l'écran Observation radar.
+Comprendre : pourquoi tel quartier de Douala est plus exposé qu'un autre ? C'est l'écran Quartiers.
+Prévenir : quels quartiers risquent d'être touchés dans les trois prochains jours ? C'est l'écran Prévision 72 h.
+Anticiper : avec la montée de la mer, quelles zones de Douala seront sous la pleine mer en 2050 ? C'est l'écran Projection 2050.
+
+1.7 Ce que FloodScope n'est pas
+Ce n'est pas un système d'alerte officiel : chaque écran rappelle qu'en cas de danger il faut suivre les consignes des autorités.
+Ce n'est pas une prévision certaine : c'est une estimation, et la page Comment ça marche dit où elle se trompe.
+La projection 2050 n'est pas une prévision. Elle dit : si la mer monte comme le prévoit le GIEC, voici les zones basses concernées.
+
+1.8 Comment le projet est construit
+Trois briques forment une chaîne.
+La collecte et l'analyse (notre partie, appelée pipeline) télécharge les images satellite et les données, détecte l'eau, calcule les scores, la prévision et les projections, et produit des fichiers.
+Le serveur (équipe backend) range ces fichiers dans une base de données et les met à disposition du site de façon sécurisée.
+Le site (frontend) affiche le tout sous forme de cartes, jauges et graphiques.
+
+
+PARTIE 2. LES DONNÉES UTILISÉES
+
+Toutes sont ouvertes et gratuites. Chacune porte un code (D01 à D15) et chaque fichier téléchargé est enregistré dans un catalogue avec son empreinte SHA 256, qui prouve que la donnée n'a pas été modifiée.
+
+2.1 Les images radar, pour voir l'eau
+D03, OPERA RTC S1 (NASA JPL, distribué par ASF). Images radar Sentinel 1 déjà corrigées du relief, en décibels. Sert à la méthode du changement : comparer avant et pendant la crue, dans l'Extrême Nord, en 2024.
+D02, OPERA DSWx S1 (NASA JPL). Carte d'eau déjà calculée par la NASA à partir de Sentinel 1, avec les classes eau libre, eau partielle et végétation inondée. Sert de deuxième méthode de détection, puis au contrôle croisé de NISAR.
+D01, NISAR L2 GCOV (NASA et ISRO, distribué par ASF). Images du nouveau satellite NISAR en bande L, avec deux polarisations appelées HH et HV. Sert aux cartes des crues de 2026 dans l'Extrême Nord, y compris l'eau sous la végétation.
+
+2.2 La pluie, la mer, la marée
+D04, GPM IMERG (NASA). Pluie mesurée par satellite, une case d'environ 10 km, depuis 2015. Sert à apprendre le lien entre pluie et inondations à Douala, et au graphique pluie et inondations.
+D11, Open Meteo Forecast. Prévision de pluie heure par heure. Donne la pluie des trois prochains jours pour la prévision.
+D12, Open Meteo Marine. Hauteur de la mer heure par heure devant Douala. Sert à calculer la marée passée et à venir.
+D13, NASA Sea Level Projection Tool (NASA, d'après le sixième rapport du GIEC). Montée de la mer prévue par année et par scénario. Sert aux projections de 2020 à 2100.
+D05, NASA POWER. Pluie journalière en un point. Téléchargée mais non utilisée au final, car IMERG est plus précis. Ne pas la citer au pitch.
+
+2.3 Le terrain, la population, la ville
+D06, Copernicus DEM GLO 30 (ESA). Altitude du sol tous les 30 m. Sert à l'altitude et à la pente des quartiers, et à la projection de la mer.
+D07, HAND GLO 30 (ASF et NASA). Height Above Nearest Drainage : la hauteur de chaque point au dessus du cours d'eau le plus proche. C'est l'indicateur clé : à moins de 2 m au dessus d'un cours d'eau, on est inondable.
+D15, ESA WorldCover. Occupation du sol tous les 10 m : bâti, arbres, eau, cultures. Sert au taux de bâti, au bâti construit près des cours d'eau, et à repérer la végétation pour NISAR.
+D09, WorldPop (Université de Southampton). Nombre d'habitants tous les 100 m environ. Sert à la population des quartiers et des zones exposées.
+D08, Global Mangrove Watch. Cartes des mangroves en 1996 et en 2020. Sert à la perte de mangrove par quartier et au scénario mangrove.
+D10, OpenStreetMap. Arrondissements, noms de quartiers, cours d'eau, caniveaux. Sert au découpage en quartiers et aux réseaux d'eau.
+
+2.4 La vérité terrain
+D14, références d'impact (OCHA, presse, rapports publics). 45 mentions du type « tel quartier inondé tel jour », sur 10 dates, chacune avec sa source. Sert à apprendre quels quartiers sont touchés et quels jours ont connu une inondation.
+Copernicus EMS (EMSR772 et EMSR779). Cartes officielles des crues de 2024. Sert à vérifier notre détection radar.
+
+
+PARTIE 3. LES ALGORITHMES
+
+3.1 Préparation : une grille commune
+Chaque donnée a sa résolution (10 m, 30 m, 100 m, 10 km). Le pipeline les reprojette toutes sur une même grille de 30 m, pour qu'un pixel corresponde au même carré de terrain partout. L'altitude est moyennée, la population est additionnée pour ne perdre aucun habitant, et pour les classes (bâti, mangrove) on garde la classe majoritaire.
+
+3.2 Détecter l'eau sur le radar (Extrême Nord)
+Principe : l'eau calme est sombre. Le signal se mesure en décibels (dB), plus c'est bas plus c'est sombre.
+Méthode A, la carte d'eau de la NASA : on prend les cartes OPERA DSWx de la période de crue et leurs pixels eau libre, eau partielle et végétation inondée.
+Méthode B, le changement entre deux images Sentinel 1. Un pixel est de l'eau de crue s'il remplit deux conditions. D'abord il est sombre pendant la crue : le seuil est trouvé par la méthode d'Otsu. L'histogramme des valeurs de l'image a deux bosses, l'eau sombre et la terre claire, et Otsu trouve automatiquement le creux entre les deux. Ce seuil est plafonné à une limite physique de l'eau, sinon les sols nus et secs, sombres eux aussi, étaient pris pour de l'eau. Ensuite il s'est assombri d'au moins 3 dB par rapport à l'image sans crue, ce qui élimine ce qui était déjà sombre avant, comme une route.
+Fusion des deux méthodes, puis filtres. On retire l'eau habituelle (lit du fleuve, mares permanentes) grâce à une carte de fréquence de l'eau sur de nombreuses images. On retire ce qui est physiquement impossible : un pixel trop haut au dessus du cours d'eau le plus proche ne peut pas être inondé. On nettoie les pixels isolés, qui sont du bruit radar, et les surfaces trop petites. Enfin on attribue une confiance : 100 si les deux méthodes sont d'accord, 60 si une seule détecte l'eau.
+NISAR, crues de 2026. Eau libre : l'image s'assombrit de plus de 3 dB et passe sous moins 18 dB (ou sous le seuil d'Otsu s'il est plus bas). Végétation inondée, la vraie nouveauté : en bande L, l'onde traverse les feuilles, rebondit sur l'eau puis sur les tiges et revient vers le satellite. C'est le double rebond, qui rend la végétation inondée plus brillante et non plus sombre. On retient un pixel si le signal HH augmente de plus de 3 dB et si le rapport entre les deux polarisations HH et HV augmente aussi de plus de 3 dB, seulement dans les zones de végétation basses (hauteur au dessus du drainage de 5 m au plus). Sans ce double contrôle, on détectait 674 km² de végétation inondée, ce qui était irréaliste.
+
+3.3 Vérifier face à la carte officielle Copernicus
+On superpose notre carte et la carte officielle, et on compte.
+La précision dit : quand nous disons « eau », combien de fois c'est vraiment de l'eau. Le rappel dit : quelle part de l'eau officielle nous retrouvons. Le score F1 et l'IoU résument les deux.
+Octobre 2024 : précision 75 %, rappel 56 %, F1 0,64. C'est notre meilleur résultat et celui à montrer.
+Novembre 2024 : précision 39 %, rappel 26 %. C'est faible. La crue était en décrue : l'eau restante (24 km² officiels contre 89 en octobre) était fragmentée, en flaques et sous la végétation, ce que la bande C voit mal. Si le jury demande, il faut le dire honnêtement.
+Pour NISAR en 2026, il n'existe pas de carte officielle : voir le contrôle croisé en partie 5.4.
+
+3.4 Découper Douala en quartiers
+OpenStreetMap donne un point par quartier (son nom) mais pas ses limites. On utilise des polygones de Voronoï : chaque morceau de territoire est attribué au point de quartier le plus proche, puis découpé selon les limites des arrondissements. Résultat : 92 quartiers. C'est une approximation, et on le dit. Douala VI (île de Manoka) n'a aucun quartier dans OpenStreetMap : il est traité comme une seule unité, non évaluée.
+
+3.5 Les indicateurs de chaque quartier
+Hauteur moyenne au dessus du drainage, et part du quartier à moins de 2 m. Altitude et pente moyennes. Taux de bâti. Densité de cours d'eau et densité de caniveaux. Part du quartier bâtie à moins de 50 m d'un cours d'eau ou d'un caniveau. Densité de population. Population basse, c'est à dire les habitants à moins de 2 m au dessus d'un cours d'eau. Mangrove perdue entre 1996 et 2020 dans un rayon de 2 km. Le détail de chacune est en partie 5.1.
+
+3.6 Le modèle d'exposition, qui donne le score des quartiers
+L'algorithme est une régression logistique. Chaque indicateur reçoit un poids appris par le modèle. On fait la somme pondérée, puis une fonction en forme de S transforme ce total en probabilité entre 0 et 1. Le score affiché est cette probabilité multipliée par 100.
+Le modèle apprend sur 828 exemples, chacun étant un couple (quartier, épisode). L'exemple vaut 1 si la presse ou l'OCHA cite ce quartier comme inondé pour cet épisode (38 cas), 0 sinon.
+Pourquoi cet algorithme : il est simple et explicable, on peut dire quels indicateurs pèsent. Un modèle plus puissant (LightGBM) semblait meilleur (0,88) mais tombait à 0,59 sur des quartiers jamais vus : il apprenait par cœur. Il a été rejeté.
+Fiabilité, mesurée honnêtement : on cache un quartier, on entraîne sur tous les autres, et on regarde si le modèle le reconnaît. C'est l'AUC, qui vaut 0,757 : si on tire au hasard un quartier inondé et un quartier épargné, le modèle classe l'inondé au dessus 76 fois sur 100. Le hasard ferait 50. En cachant un arrondissement entier, l'AUC est de 0,72.
+Correction apportée : le modèle utilisait au départ la population totale, ce qui avantageait les quartiers peuplés, plus cités par la presse. On l'a remplacée par la population en zone basse.
+
+3.7 La prévision à 72 heures, en deux étages
+Premier étage : la ville va t elle connaître un épisode ? C'est encore une régression logistique, avec trois entrées par jour. La pluie sur 2 jours dans la case IMERG la plus arrosée. La marée haute des 2 jours. La pluie des 5 jours précédents, car un sol déjà gorgé d'eau n'absorbe plus.
+Elle apprend sur 1 353 jours de 2015 à 2026, dont les 9 jours d'inondation documentés, en compensant le fait que les inondations sont rares.
+La marée est reconstruite par analyse harmonique. La marée est la somme de 8 ondes régulières dues à la Lune et au Soleil, de périodes connues (12,42 heures, 12 heures, 23,93 heures et d'autres). On ajuste leurs amplitudes sur la série Open Meteo, ce qui permet de recalculer la marée passée et de prévoir la future. Erreur : 11 cm, pour une marée qui varie d'environ 50 cm.
+La pluie prévue par Open Meteo est recalée sur IMERG : sur 89 jours communs, Open Meteo sous estime, on multiplie donc par 1,26.
+Les niveaux. Modéré correspond aux jours les plus risqués, environ 81 jours par saison. Élevé correspond aux 5 % de jours les plus risqués, ou à plus de 92,7 mm de pluie en 2 jours, un cumul que seuls 1 % des jours dépassent. Cette règle sur la pluie a été ajoutée parce que les 118 mm d'août 2020 ne sortaient qu'en modéré. Cela donne environ 15 jours élevés par saison.
+Fiabilité : en cachant chaque épisode tour à tour, 6 épisodes sur 9 sortent au moins en modéré. Ce n'est pas parfait, c'est pourquoi on parle de prévision expérimentale.
+Second étage : quel quartier ? La probabilité du quartier est la probabilité de la ville multipliée par le score d'exposition du quartier (ramené entre 0 et 1). Le niveau du quartier est celui de la ville, abaissé d'un cran si le quartier est peu exposé (score inférieur à 50).
+Les fenêtres critiques sont les périodes de plus de 10 mm de pluie en 6 heures dans les 72 heures à venir, avec la marée au même moment.
+
+3.8 La projection de la mer : la baignoire connectée
+Le niveau de l'eau est la plus haute marée prévue en 2026 (1,18 m) plus la montée de la mer du GIEC pour l'année et le scénario choisis.
+Une case de 30 m est exposée si son altitude est inférieure ou égale à ce niveau, et si elle est reliée à la mer par d'autres cases exposées. Le programme part de l'estuaire et avance de case en case comme de l'eau qui se répand. Sans cette condition on inonderait des cuvettes isolées à l'intérieur des terres.
+On compte ensuite les hectares et les habitants touchés, quartier par quartier.
+
+3.9 Le contrôle qualité
+À la fin, le pipeline vérifie automatiquement les empreintes des fichiers, la part de pixels valides, les plages de valeurs (un radar à plus 80 dB serait une erreur), les colonnes attendues par le backend et les géométries. Résultat : 645 contrôles, dont 391 conformes. Les autres sont surtout des tuiles hors zone, signalées et ignorées.
+
+
+PARTIE 4. LES ÉCRANS UN PAR UN
+
+Ordre conseillé pour la démo : Accueil, puis Observation radar, puis Quartiers, Prévision 72 h, Projection 2050, et enfin Comment ça marche. On montre d'abord que le radar marche là où il voit la crue, puis ce qu'on fait à Douala, où il ne la voit pas.
+
+Éléments communs. La barre de gauche range les écrans par zone. En haut à droite : le choix de zone et la langue. Le pied de page cite les sources, comme les licences l'exigent. Sur chaque carte : le zoom, l'infobulle au survol, et le panneau Calques qui permet d'afficher ou de masquer chaque couche et le fond de carte.
+
+4.1 Accueil
+Le bandeau « Douala sous l'eau » porte le message du projet : voir, comprendre, anticiper.
+Les trois chiffres : 92 quartiers suivis, 4 épisodes radar publiés, et 72 heures d'anticipation.
+La carte en fond montre les quartiers colorés selon leur score d'exposition : plus le bleu est foncé, plus le quartier est exposé.
+La bande Vigilance Douala donne le niveau pour la ville à 24, 48 et 72 heures. Chaque niveau a un motif en plus de sa couleur (points pour faible, hachures pour modéré, hachures serrées pour élevé), pour rester lisible par les daltoniens et à l'impression.
+Les deux cartes Douala et Extrême Nord rappellent les deux usages.
+Les trois vignettes affichent de vraies données et mènent chacune à son écran. Constater montre la dernière image radar publiée (NISAR, 19 octobre 2026) avec la surface d'eau détectée (21,8 km²). Comprendre montre les trois quartiers les plus exposés avec leur score (Bonadouma 92, Vallée Bessengué 91, Makepe II Bonamoussadi 84). Prévoir montre la vraie jauge de vigilance de la ville à 24 heures, avec la date de la prévision.
+
+4.2 Observation radar (Extrême Nord, Yagoua)
+Les boutons de dates choisissent l'épisode : octobre et novembre 2024 (Sentinel 1), septembre et octobre 2026 (NISAR).
+Le comparateur superpose deux images radar avec un curseur. À gauche sans crue, à droite pendant la crue. Le noir, c'est l'eau calme. En glissant le curseur, on voit le noir s'étendre : c'est l'inondation.
+Les zones bleues sont l'eau détectée par notre algorithme. Au survol : le type (eau libre ou végétation inondée) et la surface. On peut les masquer dans Calques pour voir l'image brute.
+Les anneaux précision et rappel (épisodes 2024) comparent notre carte à la carte officielle Copernicus, avec la référence officielle et le score F1 en dessous.
+Le contrôle croisé (épisodes NISAR 2026) est expliqué en partie 5.4.
+Les observations donnent la surface totale, l'eau libre et la végétation inondée (100 hectares font 1 km²). Un encadré rappelle qu'il n'y a pas de découpage en quartiers dans l'Extrême Nord, ce qui est normal.
+Les acquisitions listent les images utilisées (satellite, produit, date) : chaque image est publique et vérifiable.
+Phrase pour le pitch : ici, sur la plaine du Logone, la crue dure des semaines, le radar la voit, et on la mesure face à la carte officielle européenne.
+
+4.3 Quartiers (Douala)
+Le champ Rechercher un quartier permet de taper un nom, avec ou sans accents (« bonaberi » trouve Bonabéri) ; la fiche s'ouvre directement. C'est le premier parcours du cahier des charges.
+L'encadré Fiabilité du modèle affiche 76 : sur des quartiers jamais vus, un quartier inondé est classé au dessus d'un quartier épargné 76 fois sur 100.
+La carte des scores montre les 92 quartiers, du bleu clair (peu exposé) au bleu foncé (très exposé). Les traits noirs épais sont les arrondissements. Survol : nom et score. Clic : ouvre la fiche.
+La fiche du quartier est détaillée en partie 5.1.
+Le classement trie les 92 quartiers par score (Bonadouma, Vallée Bessengué, Makepe II Bonamoussadi en tête). Un clic ouvre la fiche.
+Piège à éviter : un score de 92 ne veut pas dire 92 % de chances d'être inondé demain. Il veut dire : parmi les quartiers de Douala, c'est l'un des plus exposés lors des fortes pluies.
+
+4.4 Prévision 72 h (Douala)
+Le bandeau jaune rappelle que c'est une prévision expérimentale qui ne remplace pas les autorités. À dire au pitch.
+La ligne « Émise le » donne la date de calcul et le modèle. Elle doit dater du jour de la démo : il faut relancer la prévision le matin même.
+Les boutons plus 24, plus 48 et plus 72 heures changent l'échéance de tout l'écran.
+Niveau pour la ville : le pire niveau parmi les quartiers.
+Quartiers par niveau : combien de quartiers en élevé, modéré, faible. Quand la pluie prévue est faible, tout est en faible : c'est normal, et cela montre que l'outil n'alerte pas à tort.
+Fenêtres critiques : les créneaux à plus de 10 mm en 6 heures, avec la marée. Vide quand aucune grosse pluie n'est prévue.
+La carte Niveau par quartier montre le motif du niveau de chaque quartier.
+Quartiers les plus exposés : les 10 plus hautes probabilités. Le chiffre (par exemple 0,07) est la probabilité d'être touché à cette échéance.
+Pourquoi ce niveau : détaillé en partie 5.2.
+Alerte simulée : le message qu'on enverrait au quartier choisi. Au niveau faible : aucun message. Aucun message n'est réellement envoyé.
+Pluie et inondations depuis 2015 : chaque semaine, la pluie maximale sur 2 jours. Les points rouges sont les 9 jours d'inondation documentés, le pointillé rouge est le seuil de 92,7 mm. Au survol : la semaine, sa pluie, et l'inondation s'il y en a une. Le lien Voir les chiffres, sous le graphique, donne les 9 jours d'inondation et leur pluie sous forme de tableau. Ce graphique prouve que les inondations suivent les grosses pluies, mais que chaque grosse pluie n'en provoque pas une : la marée et le sol déjà gorgé d'eau comptent aussi, d'où un modèle à plusieurs facteurs.
+
+4.5 Projection 2050 (Douala)
+Détaillée en partie 5.3.
+
+4.6 Comment ça marche
+Les deux courbes : à gauche Douala, dont le pic de crue éclair tombe entre deux passages du satellite (le radar la manque) ; à droite le Logone, dont le plateau de crue lente est vu par le satellite (le radar la voit). C'est l'argument central.
+Les six étapes : Récupérer, Voir l'eau, Vérifier, Comprendre, Prévoir, Projeter.
+Les sources et licences sont repliées en bas de page.
+
+4.7 Administration (équipe seulement, connexion obligatoire)
+Références : la liste des articles et rapports « tel quartier inondé tel jour ». Règle des deux personnes : celui qui saisit une référence ne peut pas la vérifier, une seconde personne doit le faire. Un formulaire permet d'en ajouter.
+Épisodes : publier, archiver ou repasser en brouillon un épisode radar. Un épisode en brouillon n'apparaît pas au public.
+Exécutions : l'historique des chargements de données et leur état.
+Journal : qui a fait quoi et quand.
+Connexion : depuis l'adresse http://localhost. Le serveur refuse les connexions venant d'une autre adresse, par sécurité.
+
+
+PARTIE 5. LES INFORMATIONS DÉTAILLÉES, COMMENT LES LIRE
+
+5.1 La fiche du quartier, variable par variable
+Exemple utilisé : Bonadouma, Douala I, score 92.
+
+L'anneau (92) est le score d'exposition. C'est la probabilité, apprise sur les inondations passées, que le quartier soit cité comme inondé lors d'un épisode de fortes pluies, multipliée par 100. C'est un classement entre quartiers, pas une prévision du jour.
+
+Le profil radar (la toile) place le quartier sur 7 indicateurs. Chaque branche va de 0 (le quartier le plus faible de Douala sur cet indicateur) à 1 (le plus fort). Le pointillé est la médiane de la ville. Plus la forme bleue s'éloigne du centre, plus le quartier est exposé sur cet indicateur. Les 7 branches :
+Taux bâti : la part de la surface du quartier couverte de bâtiments (98,8 % à Bonadouma). Plus c'est bâti, moins le sol absorbe l'eau et plus elle ruisselle.
+Proche du drainage : l'inverse de la hauteur moyenne au dessus du cours d'eau le plus proche (1,79 m à Bonadouma, donc très proche). Plus un quartier est bas par rapport à ses cours d'eau, plus il est inondable.
+Habitants en zone basse : le nombre d'habitants vivant à moins de 2 m au dessus d'un cours d'eau (7 708 à Bonadouma). C'est l'indicateur le plus lié aux inondations signalées.
+Densité : le nombre d'habitants par km² (22 552 à Bonadouma). Une forte densité signifie plus de personnes touchées et souvent moins d'espace pour l'eau.
+Bâti dans les couloirs : la part du quartier bâtie à moins de 50 m d'un cours d'eau ou d'un caniveau (87 % à Bonadouma). Ce sont des maisons construites dans le lit de l'eau.
+Caniveaux : la longueur de caniveaux et fossés par km² de quartier, d'après OpenStreetMap (9,8 km par km²). Beaucoup de caniveaux signifie une zone où l'eau converge, et des caniveaux qui débordent s'ils sont bouchés.
+Cours d'eau : la longueur de rivières, ruisseaux et canaux par km² (9,8 km par km²). Plus il y a de cours d'eau, plus il y a de points de débordement.
+
+Les quatre cartes sous le profil :
+Habitants : la population du quartier (WorldPop).
+Mètres au dessus du drainage : la même hauteur que plus haut, en clair. L'icône devient rouge sous 2 m.
+Surface bâtie : le taux de bâti en pourcentage.
+Prévision du quartier : le niveau prévu à 24 heures (faible, modéré, élevé).
+
+La carte Citations indique combien de fois le quartier a été cité comme inondé par la presse ou l'OCHA. Seules les références vérifiées par une seconde personne de l'équipe sont comptées, conformément à la règle des deux personnes. Tant que personne ne les a vérifiées dans l'administration, la carte affiche « Aucune citation vérifiée pour l'instant ».
+La ligne des épisodes radar n'apparaît que si le radar a vu le quartier sous l'eau, ce qui n'arrive pas à Douala (crues trop courtes).
+Sur le profil radar, la branche Zone basse correspond aux habitants en zone basse.
+
+5.2 Pourquoi ce niveau (écran Prévision 72 h)
+Ce panneau explique le niveau du quartier choisi. Il a deux blocs.
+Le premier bloc, Météo prévue sur toute la ville, a trois lignes : la pluie prévue sur 2 jours, la marée haute, et la pluie des 5 jours précédents. Pour chacune, l'écran donne la valeur prévue et la valeur d'une journée habituelle, par exemple « 5 mm prévus, 13 mm une journée habituelle ». Une flèche vers le haut, en rouge, signifie que ce facteur pousse le risque vers le haut parce qu'il est plus fort que d'habitude. Une flèche vers le bas signifie qu'il le pousse vers le bas. La longueur de la barre indique la force de l'effet dans le modèle. Ces trois lignes sont les mêmes pour tous les quartiers, puisqu'il pleut sur toute la ville.
+Le second bloc, Exposition du quartier, montre le score d'exposition du quartier sur 100 dans un anneau. Il amplifie le risque météo de la ville : la probabilité du quartier est la probabilité de la ville multipliée par cette exposition.
+Comment lire l'exemple du 15 novembre : 5 mm de pluie prévus contre 13 d'habitude, une marée de 0,67 m contre 0,87, une pluie passée normale. Trois flèches vers le bas : le risque de la ville est faible. Vallée Bessengué est très exposée (91 sur 100), mais sans forte pluie, même un quartier très exposé reste en faible. D'où une probabilité de 0,03.
+
+5.3 Projection 2050 et les mangroves
+Les sélecteurs. L'année : 2020 (aujourd'hui, référence), 2030, 2050, 2070, 2100. Le scénario : SSP2 4.5, des émissions qui se stabilisent, ou SSP5 8.5, des émissions qui continuent d'augmenter fortement. La borne : basse, médiane ou haute, la fourchette d'incertitude du GIEC (la médiane est la valeur centrale).
+Les trois chiffres. Montée de la mer : de combien la mer sera plus haute qu'en 1995 à 2014. Surface sous le niveau : la surface des zones basses reliées à l'estuaire qui se trouvent sous la plus haute marée. Habitants sous le niveau : les habitants qui y vivent aujourd'hui. Exemple 2050, scénario modéré, médiane : plus 0,23 m, 8,3 km², 8 036 habitants. Aujourd'hui : 7,5 km² et 5 442 habitants.
+La carte rouge : là où l'eau de mer pourrait entrer lors des plus hautes marées. Ce n'est pas une inondation permanente : c'est là où l'eau s'évacuera de plus en plus mal lors des pluies.
+La règle Montée de la mer : un repère visuel de la hauteur gagnée.
+La courbe de 2020 à 2100 : le nombre d'habitants concernés au fil du temps pour le scénario choisi. La ligne est la médiane, la bande est la fourchette entre borne basse et borne haute, le pointillé vertical est l'année choisie. La bande s'élargit avec le temps : plus on regarde loin, plus c'est incertain. En 2100, scénario fort, médiane : 1 547 ha et 51 791 habitants. Le lien Voir les chiffres donne le tableau année par année.
+Les quartiers les plus concernés : pour chacun, les habitants sous le niveau et la part de sa surface concernée. En 2050 : Ndogpassi III (2 464 habitants), Bonangang, Mabanda.
+Les mangroves. Les mangroves protègent la côte : elles freinent les vagues et retiennent le sol. Le cahier des charges demandait un scénario « et si on continue à détruire les mangroves ». Nous avons mesuré l'évolution réelle entre 1996 et 2020 avec Global Mangrove Watch : 10 539 ha en 1996, 10 559 ha en 2020, soit 203 ha gagnés et 183 ha perdus. Le bilan est légèrement positif (plus 0,9 ha par an). La tendance ne projette donc aucune perte : le scénario mangrove est identique au scénario de base, et l'écran l'explique au lieu d'inventer une perte. Limite : à 25 m de résolution, les petits défrichements en bordure de ville peuvent échapper à la mesure.
+
+5.4 Observation radar : le contrôle croisé avec Sentinel 1
+Pour les crues de 2026 vues par NISAR, il n'existe pas de carte officielle Copernicus. On compare donc la carte NISAR à la carte d'eau OPERA DSWx, calculée par la NASA à partir de Sentinel 1, prise au plus près (2 jours d'écart).
+Deux chiffres sont affichés. Le premier est la part de l'eau vue par NISAR qui est aussi vue par Sentinel 1. Le second est la part de l'eau vue par Sentinel 1 qui est aussi retrouvée par NISAR. Septembre 2026 : 39 % et 39 %. Octobre 2026 : 29 % et 46 %, F1 0,35.
+Pourquoi ces chiffres sont modestes. Deux jours d'écart : en crue, l'eau bouge. Deux longueurs d'onde : NISAR voit l'eau sous la végétation, Sentinel 1 non (en octobre, 1 109 ha de végétation inondée vus par NISAR). Résolutions et méthodes différentes.
+Comment le présenter : ce n'est pas une validation, c'est un contrôle de cohérence entre deux satellites. Il montre que NISAR retrouve bien une partie de l'eau connue, et qu'il apporte en plus l'eau sous la végétation. La vraie validation viendra quand une carte officielle 2026 sera disponible.
+
+
+PARTIE 6. LES ILLUSTRATIONS : SCHÉMAS OU DONNÉES ?
+
+Presque tout ce que l'application affiche est calculé à partir des vraies données : les cartes, la vigilance, les chiffres et les trois vignettes de l'accueil, les scores, la fiche quartier, la prévision et ses facteurs, la courbe de pluie, la courbe 2020 à 2100, les quartiers concernés, la précision et le rappel, le contrôle croisé, les surfaces.
+Il reste deux schémas pédagogiques, assumés comme tels. Sur Comment ça marche, les deux courbes de crue éclair et de crue lente expliquent une idée (le satellite passe entre deux crues éclair mais voit une crue lente) et ne prétendent pas montrer des mesures. Sur Projection 2050, la règle Montée de la mer est un dessin, mais la hauteur affichée est réelle.
+Au départ, les vignettes de l'accueil étaient aussi des schémas ; elles ont été remplacées par des données réelles le 15 novembre.
+
+
+PARTIE 7. LA CIBLE ET POURQUOI
+
+Le cahier des charges (section 1.4) définit trois publics, tous en consultation libre, et l'équipe pour l'administration.
+Le grand public et les habitants veulent connaître l'exposition de leur quartier et savoir si les prochains jours sont risqués.
+La Communauté urbaine et les mairies d'arrondissement veulent prioriser le curage des caniveaux, les drains et les travaux.
+La protection civile, la Croix Rouge, les ONG et l'OCHA veulent anticiper et cibler leurs interventions.
+L'équipe projet administre les données (références, épisodes) depuis l'écran réservé.
+
+Pourquoi ce choix, si le jury le demande.
+Ce sont ceux qui subissent (les habitants), ceux qui peuvent prévenir (les mairies) et ceux qui interviennent (les secours). Un même outil leur sert, avec une lecture différente.
+Les données sont publiques et payées par des agences publiques : il est logique que le résultat soit en accès libre, sans compte.
+Les acteurs locaux manquent d'une vue quartier par quartier : les cartes officielles d'urgence n'existent que pour les grandes crues, et pas pour les crues éclair de Douala.
+C'est pour ce public large que l'interface privilégie les images, les couleurs doublées de motifs, le français et l'anglais, et des phrases simples plutôt que des chiffres bruts.
+Parcours prévus par le cahier des charges. Un habitant cherche son quartier, voit son exposition et la prévision. Un élu ouvre le classement, prend les cinq premiers quartiers et regarde ce qui explique leur score pour prioriser les travaux. Une ONG regarde un épisode avant et après, puis la prévision pour anticiper.
+
+
+PARTIE 8. CE QUI MANQUE ET LES AMÉLIORATIONS POSSIBLES
+
+8.1 À faire avant la démo (indispensable)
+Fait : les 4 épisodes sont publiés, un second compte existe pour la règle des deux personnes.
+Reste : vérifier quelques références d'impact avec le second compte (elles apparaîtront alors dans les fiches quartier), relancer la prévision le matin de la démo, préparer la page projet Space Apps (résumé, données NASA utilisées, lien) et la présentation courte, commiter et fusionner les branches.
+
+8.2 Améliorations réalisées le 15 novembre
+Vignettes de l'accueil branchées sur les vraies données (image radar, trois quartiers, jauge).
+Recherche de quartier, insensible aux accents et aux majuscules.
+Pourquoi ce niveau : valeurs prévues et valeurs habituelles affichées, exposition du quartier séparée de la météo.
+Fiche quartier : nombre de citations vérifiées par la presse et l'OCHA.
+Tableau Voir les chiffres sous les deux graphiques.
+Profil radar corrigé : la hauteur au dessus du drainage était dans le mauvais sens.
+Affichage sur téléphone vérifié.
+ESA WorldCover ajouté à la liste des sources (15 sources).
+Le compteur de l'accueil exclut l'île de Manoka, qui n'est pas un quartier.
+
+8.3 Améliorations encore possibles
+Relire entièrement la version anglaise (certains textes venant du serveur restent en français).
+Afficher le lien d'export CSV prévu par le cahier des charges (option F 24).
+Relier les 21 références d'impact restantes à leur quartier (orthographes et noms regroupés comme « Ndogpassi » ou « Douala ensemble »).
+Retirer ou marquer NASA POWER (D05), téléchargé mais non utilisé.
+Automatiser la prévision (une exécution chaque matin) au lieu de la relancer à la main.
+
+8.4 Limites à assumer au pitch
+Novembre 2024 : précision 39 % et rappel 26 % face à la carte officielle, à cause de la décrue et de l'eau fragmentée.
+Prévision : 6 épisodes sur 9 retrouvés au moins en modéré.
+Quartiers dessinés par Voronoï, faute de limites officielles dans OpenStreetMap.
+Relief à environ 1 m près pour la projection, digues et affaissement ignorés.
+
+
+PARTIE 9. PHRASES CLÉS POUR LE PITCH
+
+À Douala, la crue dure trois heures et le satellite passe tous les douze jours : il ne la verra jamais. Alors on utilise le radar là où il voit l'eau, dans l'Extrême Nord, pour prouver que la méthode marche, et à Douala on utilise les satellites pour expliquer, prévenir et anticiper.
+Notre modèle reconnaît un quartier inondé 76 fois sur 100 sur des quartiers qu'il n'a jamais vus.
+Avec NISAR, lancé en 2025, on voit pour la première fois l'eau cachée sous la végétation.
+En 2050, plus de 8 000 habitants de Douala vivront sous le niveau des plus hautes marées. En 2100, dans le scénario le plus pessimiste, plus de 50 000.
+Tout est construit sur des données ouvertes, et nos chiffres sont vérifiés sur ce que les modèles n'ont jamais vu.
+
+
+PARTIE 10. QUESTIONS EN BREF
+
+Que veut dire chaque variable de la fiche quartier ?
+Le profil radar place le quartier sur 7 indicateurs. Plus la forme s'éloigne du centre, plus le quartier est exposé sur cet indicateur. Le pointillé est la médiane de Douala. Exemple de Bonadouma : 98,8 % de surface bâtie, 1,8 m au dessus du cours d'eau le plus proche, 7 708 habitants en zone basse, 87 % du quartier bâti à moins de 50 m d'un cours d'eau ou d'un caniveau. Détail en partie 5.1.
+
+Comment lire Pourquoi ce niveau ?
+Le premier bloc compare la météo prévue sur toute la ville à une journée habituelle : flèche vers le haut si elle augmente le risque, vers le bas si elle le diminue. Le second bloc donne l'exposition propre au quartier, qui amplifie ce risque. Sans forte pluie, même un quartier très exposé reste en faible. Détail en partie 5.2.
+
+Que montrent la projection 2050 et les mangroves ?
+La carte rouge montre où la mer pourrait entrer lors des plus hautes marées. La courbe donne les habitants concernés jusqu'en 2100, avec la fourchette d'incertitude du GIEC. Pour les mangroves, nous avons mesuré l'évolution réelle entre 1996 et 2020 : 203 ha gagnés et 183 ha perdus. Aucune perte n'est donc projetée, et l'écran le dit au lieu d'en inventer une. Détail en partie 5.3.
+
+Qu'est ce que le contrôle croisé avec Sentinel 1 ?
+En 2026, il n'existe pas de carte officielle des crues. On compare donc la carte NISAR à la carte d'eau calculée à partir de Sentinel 1, prise 2 jours plus tard. L'accord est de 30 à 45 %. C'est modeste parce que l'eau bouge en 2 jours, parce que NISAR voit l'eau sous la végétation et Sentinel 1 non, et parce que les méthodes diffèrent. C'est un contrôle de cohérence, pas une validation. Détail en partie 5.4.
+
+Les images de l'accueil et de Comment ça marche sont elles réelles ?
+Les trois vignettes de l'accueil affichent maintenant de vraies données. Les deux courbes de Comment ça marche restent des schémas pédagogiques, assumés comme tels. Détail en partie 6.
+
+Quelle est la cible, et pourquoi ?
+Trois publics, en accès libre : les habitants, qui subissent ; les mairies et la Communauté urbaine, qui peuvent prévenir par le curage et les travaux ; la protection civile, les ONG et l'OCHA, qui interviennent. Les données sont publiques et financées par des agences publiques, le résultat doit l'être aussi. Et les cartes officielles d'urgence n'existent pas pour les crues éclair de Douala : FloodScope comble ce vide quartier par quartier. Détail en partie 7.
+
+Quel résultat éviter de mettre en avant ?
+Novembre 2024 : précision 39 % et rappel 26 %, à cause de la décrue. Montrer octobre 2024 (75 % et 56 %) et, si le jury pose la question, expliquer honnêtement. Détail en partie 8.4.

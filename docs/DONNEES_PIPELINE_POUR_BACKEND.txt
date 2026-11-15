@@ -1,0 +1,400 @@
+FLOODPROJECT - DONNEES LIVREES PAR LE PIPELINE ET ACTIONS ATTENDUES COTE BACKEND
+Etat au 14/11/2026. Reference : docs/backend/CONTRAT_DONNEES.md (branche feature/socle-backend, commit c899dfc).
+
+Ce document a deux parties :
+  PARTIE 1 - Format exact des fichiers livres par le pipeline.
+  PARTIE 2 - Ce que le backend doit corriger ou ajouter, dans quel ordre, et comment verifier.
+
+
+================================================================================
+PARTIE 1 - FORMAT DES DONNEES LIVREES
+================================================================================
+
+Conventions communes
+  - Systeme de coordonnees : EPSG:4326.
+  - Dates : ISO 8601 en UTC, suffixe Z (ex. 2026-11-14T14:00:00Z).
+  - Encodage : UTF-8 sans BOM.
+  - CSV : separateur virgule, point decimal.
+  - Les fichiers sont deposes sous data/ et ne sont jamais versionnes dans Git.
+  - Production : python -m pipeline tout (toutes les etapes, deux zones, export, controle qualite).
+    En conteneur : docker compose --profile pipeline run --rm pipeline tout
+
+--------------------------------------------------------------------------------
+1.1 Referentiel des quartiers : data/interim/D10/
+--------------------------------------------------------------------------------
+arrondissements.geojson : 6 entites
+  code  texte  DLA1 a DLA6
+  nom   texte  Douala I a Douala VI
+
+quartiers.geojson : 92 entites
+  nom                  texte
+  arrondissement_code  texte  DLA1 a DLA5
+  methode_contour      texte  voronoi
+
+Controles deja passes (memes regles que votre chargeur referentiel) :
+  - geometries valides ;
+  - aucun doublon nom + arrondissement ;
+  - point interieur de chaque geometrie dans la zone DLA.
+Douala VI (ile de Manoka) n'a aucun quartier dans OpenStreetMap : votre chargeur cree lui-meme
+l'unite "arrondissement entier" (migration 0006).
+
+--------------------------------------------------------------------------------
+1.2 Episodes radar (Extreme-Nord, Yagoua) : data/processed/evenements/{AAAAMMJJ}/
+--------------------------------------------------------------------------------
+Quatre dossiers, nommes d'apres la date de l'image "pendant la crue" :
+  20241018/  Sentinel-1 (bande C), valide par Copernicus EMS EMSR772
+  20241123/  Sentinel-1 (bande C), valide par Copernicus EMS EMSR779
+  20260925/  NISAR (bande L), sans carte officielle
+  20261019/  NISAR (bande L), sans carte officielle
+
+evenement.json
+  zone        "EXN"
+  nom         ex. "Crue du Logone, octobre 2024"
+  debut, fin  UTC
+  validation  episode, reference, zone_comparee_km2, surface_officielle_km2,
+              surface_detectee_km2, surface_commune_km2, precision, rappel, f1, iou
+              -> null pour les episodes NISAR (pas de carte Copernicus EMS en 2026)
+  Champs supplementaires des episodes NISAR :
+    capteur                "NISAR"
+    reference_sans_crue    date de l'image de reference (2026-06-21)
+    surfaces_ha            eau_libre_ha, vegetation_inondee_ha
+    comparaison_sentinel1  controle croise avec la carte d'eau OPERA DSWx la plus proche :
+                           image, ecart_jours, eau_dswx_ha, eau_nisar_confirmee_pct,
+                           eau_dswx_retrouvee_pct, f1, vegetation_nisar_confirmee_pct
+                           (ce n'est pas une validation : deux capteurs, deux dates)
+
+  Exemple (octobre 2024) :
+    reference "Copernicus EMS EMSR772 (2024-10-24T09:19:00)"
+    surface_officielle_km2 89.0, surface_detectee_km2 66.1, surface_commune_km2 49.5
+    precision 0.748, rappel 0.556, f1 0.638, iou 0.468
+
+emprise_FUSION_{AAAAMMJJ}.geojson
+  Polygones d'eau de crue, eau habituelle deja retiree.
+  La date du nom de fichier est la date d'observation (carte_inondation.date_observation).
+  Octobre 2024 : 305 polygones. Novembre 2024 : 265. Septembre 2026 : 63. Octobre 2026 : 244.
+  Proprietes :
+    type        texte   "eau libre" ou "vegetation inondee"
+    surface_ha  reel    hectares (minimum observe 0,09)
+    confiance   entier  0 a 100 (60 a 91 dans les fichiers actuels)
+    methode     texte   "FUSION"
+
+carte_FUSION.tif
+  Raster COG, EPSG:4326, uint8.
+  Codes : 0 sec, 1 eau libre, 2 vegetation inondee, 255 sans donnee.
+
+avant.png, apres.png
+  Image radar en niveaux de gris (eau = noir), transparente hors donnees.
+  Sentinel-1 VV pour 2024, NISAR HH (bande L) pour 2026.
+  Reprojetees en EPSG:3857 (projection des fonds de carte web) : superposition exacte avec
+  une source "image" MapLibre (4 coins = emprise de images.json), utilisee par le frontend.
+
+images.json
+  Pour chaque image : emprise [ouest, sud, est, nord] en degres, projection_image ("EPSG:3857"),
+  date (AAAA-MM-JJ), capteur.
+
+acquisitions.csv
+  Colonnes du contrat : identifiant_produit, capteur, produit, date_acquisition, direction,
+  trace, polarisations, chemin_fichier, sha256.
+  Sentinel-1 : 8 granules OPERA RTC-S1 par episode, colonne direction vide.
+  NISAR : 2 granules GCOV (reference et crue), direction "ascendante", trace 101 ;
+  chemin_fichier = adresse du fichier distant (lecture a distance, pas de copie locale),
+  sha256 vide.
+
+--------------------------------------------------------------------------------
+1.3 Geo et modeles (Douala) : data/processed/
+--------------------------------------------------------------------------------
+quartiers_indicateurs.csv : 92 lignes
+  quartier, arrondissement_code, population, hand_moyen_m, altitude_moyenne_m, taux_bati,
+  mangrove_perdue_ha
+  Exemple : KM 6,DLA2,12421,1.17,12.13,0.983,0.0
+  population entier (WorldPop 2025) ; taux_bati de 0 a 1 ; hauteurs en m ; surfaces en ha.
+
+vulnerabilite_rl-20261114.csv : 92 lignes, triees par score decroissant
+  quartier, arrondissement_code, score, population_basse, densite_cours_eau_km_km2,
+  densite_drains_km_km2, part_bati_en_couloir, densite_population, hand_moyen_m, taux_bati
+  Exemple : Bonadouma,DLA1,91.6,7708.0,9.83,9.77,0.874,22552.0,1.79,0.988
+  score de 0 a 100 = probabilite apprise x 100 (regression logistique).
+  population_basse = habitants a moins de 2 m au-dessus du reseau de drainage (HAND).
+
+modele.json (modele d'exposition des quartiers)
+  nom, version, algorithme, variables, metriques, periode_apprentissage, sha256.
+  Artefact : data/models/susceptibilite_rl-20261114.json
+  metriques :
+    auc_quartier_cache        0.757  <- valeur a afficher (quartier jamais vu)
+    auc_arrondissement_cache  0.723
+    auc_episode_cache         0.809  (flatteuse : un quartier cite plusieurs fois reste vu)
+
+previsions_{AAAAMMJJTHH}.csv : 92 quartiers x 3 horizons = 276 lignes
+  quartier, arrondissement_code, date_emission, date_cible, horizon_h, probabilite, niveau,
+  facteurs
+  Exemple :
+    KM 6,DLA2,2026-11-14T14:00:00Z,2026-11-15T14:00:00Z,24,0.0597,faible,"[...]"
+  horizon_h    24, 48 ou 72
+  probabilite  0 a 1
+  niveau       faible, modere ou eleve
+  facteurs     tableau JSON de 4 objets {variable, contribution}, toujours dans cet ordre :
+                 pluie_2j_max_mm, maree_haute_2j_m, pluie_anterieure_5j_mm
+                   (contribution sur l'echelle de la regression, positive = augmente le risque)
+                 exposition_quartier
+                   (probabilite apprise du quartier, de 0 a 1)
+  Un fichier par emission ; le plus recent fait foi.
+
+fenetres_critiques.csv
+  debut, fin, pluie_prevue_mm, maree_max_m, niveau
+  Une ligne par fenetre (pluie superieure a 10 mm en 6 h). Peut ne contenir que l'en-tete.
+
+modele_prevision.json (modele de prevision, hors contrat)
+  Memes champs que modele.json, plus :
+    - metriques : seuil_modere, seuil_eleve, seuil_pluie_eleve_mm, niveau par episode,
+      jours d'alerte par saison ;
+    - maree (coefficients harmoniques) ;
+    - echelle_pluie (correction Open-Meteo vers IMERG) ;
+    - emission ;
+    - horizons (niveau de la ville a chaque horizon).
+  Artefact : data/models/declenchement_prev-20261114.json
+
+pluie_journaliere.csv : 4 330 lignes (01/01/2015 au 08/11/2026)  -- relation pluie et inondation (F-10)
+  date, pluie_moyenne_mm, pluie_max_mm, episode
+  pluie IMERG sur les 9 cases couvrant Douala (moyenne et case la plus arrosee) ;
+  episode = 1 pour les 9 jours d'inondation documentes, 0 sinon.
+
+references_impact.csv : 45 lignes, 10 dates
+  Colonnes du contrat + verifie_par (vide tant qu'une deuxieme personne n'a pas verifie).
+
+--------------------------------------------------------------------------------
+1.4 Projections de la montee de la mer (Douala) : data/processed/projections/
+--------------------------------------------------------------------------------
+Methode : niveau d'eau = pleine mer maximale prevue en 2026 (1,18 m) + montee du GIEC AR6.
+Une cellule de 30 m est exposee si son altitude est inferieure ou egale a ce niveau ET si elle
+est reliee a l'estuaire par d'autres cellules exposees.
+
+{annee}_{ssp}_{borne}_pleine-mer.geojson : 30 fichiers
+  annee  2020 (reference "aujourd'hui"), 2030, 2050, 2070, 2100
+  ssp    ssp245, ssp585
+  borne  basse, mediane, haute (quantiles 17, 50 et 83 % du GIEC)
+  Proprietes des polygones :
+    montee_mer_m  reel    montee de la mer (m, reference 1995-2014)
+    niveau_eau_m  reel    pleine mer + montee (m, niveau moyen)
+    surface_ha    reel    surface du polygone (>= 0,5 ha)
+    population    entier  habitants dans le polygone (WorldPop 2025)
+
+quartiers_exposes.csv
+  annee, ssp, borne, quartier, arrondissement_code, surface_ha, part_surface, population
+  Exemple : 2020,ssp245,basse,Bonantone,DLA1,2.16,0.0256,16
+
+resume.json
+  Totaux par fichier (surface_ha, population), pleine mer de reference, point du GIEC
+  utilise, limites a afficher, et scenario_mangrove (F-16) :
+    tendance Global Mangrove Watch 1996-2020 : 183 ha perdus, 203 ha gagnes, +0,9 ha/an.
+    La tendance etant nulle ou positive, aucune perte de mangrove n'est projetee : le
+    scenario se confond avec le scenario de base. A afficher tel quel.
+
+Valeurs de controle (mediane) :
+  2020 reference      niveau 1,24 m    746 ha     5 442 habitants
+  2050 SSP2-4.5       niveau 1,41 m    826 ha     8 036 habitants
+  2100 SSP2-4.5       niveau 1,76 m  1 124 ha    23 157 habitants
+  2100 SSP5-8.5       niveau 2,00 m  1 547 ha    51 791 habitants
+
+Limites :
+  - Copernicus DEM = modele de surface (batiments et arbres inclus), erreur de l'ordre du metre ;
+  - digues, affaissement du sol et urbanisation future ignores.
+C'est une projection, pas une prevision.
+
+--------------------------------------------------------------------------------
+1.5 Controle qualite : data/processed/qualite.json et qualite.csv
+--------------------------------------------------------------------------------
+Une ligne par controle (cahier des charges 6.6) : fichiers et empreintes du catalogue,
+pixels valides, plages de valeurs (retrodiffusion, pluie, maree), colonnes du contrat,
+geometries. Etat au 14/11 : 391 controles conformes sur 645.
+  - 250 tuiles DSWx partielles (hors zone) : signalees, ignorees par la detection ;
+  - 4 emprises EXN hors de votre zone actuelle : corrigees par la migration 0007 (2.1).
+
+--------------------------------------------------------------------------------
+1.6 Ecarts par rapport au contrat
+--------------------------------------------------------------------------------
+  - Seule la methode FUSION est livree. DSWX, LOG_RATIO et VEG_INONDEE ne le sont pas.
+    La vegetation inondee figure dans la propriete type de l'emprise FUSION.
+  - acquisitions.csv : colonne direction vide pour Sentinel-1. Pour NISAR, chemin_fichier est
+    une adresse https (fichier lu a distance) et sha256 est vide : pas de copie locale a empreinter.
+  - references_impact.csv : type_impact vaut inondation, deces ou menages_touches
+    (votre enum TypeImpact ne connait pas menages_touches, voir 2.9).
+  - modele_prevision.json : fichier supplementaire (le contrat ne prevoit qu'un modele.json).
+  - Projections : le {scenario} du contrat vaut "pleine-mer".
+    Les fichiers quartiers_exposes.csv et resume.json sont livres en plus.
+  - references_impact.csv : colonne supplementaire verifie_par.
+
+
+================================================================================
+PARTIE 2 - CE QUE LE BACKEND DOIT CORRIGER OU AJOUTER
+================================================================================
+
+--------------------------------------------------------------------------------
+2.1 BLOQUANT - Migration de la zone Extreme-Nord (a faire en premier)
+--------------------------------------------------------------------------------
+Probleme :
+  - La migration 0004 fixe la zone EXN de 14,60 a 15,60 E et de 10,20 a 12,20 N.
+  - La zone d'etude de Yagoua va de 10,00 a 10,40 N, et la crue s'etend au sud de la ville.
+  - Votre controle zone_contenant refuserait 161 polygones sur 305 (octobre 2024), 66 sur 265
+    (novembre 2024), 42 sur 63 (septembre 2026) et 49 sur 244 (octobre 2026).
+A faire :
+  - Nouvelle migration 0007 qui met a jour flood.zone.emprise pour le code EXN :
+      POLYGON((14.60 9.95, 15.60 9.95, 15.60 12.20, 14.60 12.20, 14.60 9.95))
+  - Ne pas modifier la 0004 : les bases deja migrees ne la rejoueraient pas.
+Verification :
+  - Tous les polygones de evenements/*/emprise_FUSION_*.geojson ont leur point interieur dans EXN.
+
+--------------------------------------------------------------------------------
+2.2 Chargeur des episodes radar (evenements)
+--------------------------------------------------------------------------------
+  - evenement.json : creer ou mettre a jour l'episode (zone, nom, debut, fin) et conserver le
+    bloc validation, affiche sur l'ecran radar. Accepter validation = null (episodes NISAR) et
+    conserver capteur, surfaces_ha et comparaison_sentinel1.
+  - emprise_FUSION_{AAAAMMJJ}.geojson : une carte par fichier ; date_observation = date du nom.
+  - carte_FUSION.tif : referencer le raster (codes 0, 1, 2, 255).
+  - avant.png, apres.png, images.json : images du comparateur et leurs emprises.
+  - acquisitions.csv : accepter direction et sha256 vides, et une adresse https dans
+    chemin_fichier (NISAR, lecture a distance).
+  - Les statistiques par quartier restent calculees par le backend.
+Verification :
+  - 4 episodes EXN : 305, 265, 63 et 244 polygones ;
+  - precision 74,8 % et rappel 55,6 % pour octobre 2024 ;
+  - octobre 2026 (NISAR) : 1 074 ha d'eau libre, 1 109 ha de vegetation inondee, F1 0,35 face a
+    Sentinel-1.
+
+--------------------------------------------------------------------------------
+2.3 Chargeur de la vulnerabilite (vulnerabilite)
+--------------------------------------------------------------------------------
+  - Lire vulnerabilite_rl-20261114.csv, quartiers_indicateurs.csv et modele.json.
+  - Jointure sur (quartier, arrondissement_code) avec le referentiel deja charge.
+    Les 92 quartiers doivent trouver leur correspondance.
+  - Douala VI ("arrondissement entier") : pas de score. L'API renvoie null et le frontend
+    affiche "non evalue".
+  - Metrique a afficher : auc_quartier_cache = 0,757. Ne pas mettre en avant auc_episode_cache.
+Verification :
+  - 92 scores, premier Bonadouma (91,6), un seul modele actif pour DLA.
+
+--------------------------------------------------------------------------------
+2.4 Chargeur des previsions (previsions)
+--------------------------------------------------------------------------------
+  - Charger le fichier previsions_*.csv le plus recent. Une nouvelle emission remplace la
+    precedente pour les memes date_cible et horizon_h.
+  - fenetres_critiques.csv peut ne contenir que l'en-tete : ce n'est pas une erreur.
+  - DECISION A PRENDRE : accepter modele_prevision.json comme second fichier de modele, ou
+    nous dire si vous preferez un fichier unique avec un champ usage.
+Verification :
+  - Fichier le plus recent : previsions_20261114T14.csv.
+  - 276 lignes, date_emission 2026-11-14T14:00:00Z, niveau "faible" partout.
+  - previsions_20261114T09.csv vient de l'ancienne version du modele ; l'emission de 14 h le
+    remplace.
+
+--------------------------------------------------------------------------------
+2.5 Chargeur des references d'impact (references)
+--------------------------------------------------------------------------------
+  - Lire references_impact.csv (45 lignes) et accepter la colonne verifie_par.
+  - Elle sert a la regle des deux personnes de l'ecran d'administration.
+Verification :
+  - 45 references au statut "a verifier".
+
+--------------------------------------------------------------------------------
+2.6 Chargeur des projections (projections)
+--------------------------------------------------------------------------------
+  - Charger les 30 couches {annee}_{ssp}_{borne}_pleine-mer.geojson, quartiers_exposes.csv
+    et resume.json.
+  - 2020 = reference "aujourd'hui". Affichage par defaut : borne mediane ; les bornes basse
+    et haute donnent la fourchette.
+  - Zone DLA seule (le refus 422 pour EXN reste valable).
+Verification :
+  - 30 couches.
+  - 2050, SSP2-4.5, mediane : 826 ha et 8 036 habitants.
+  - Ndogpassi III est le quartier le plus concerne.
+
+--------------------------------------------------------------------------------
+2.7 Pluie journaliere (relation pluie et inondation, F-10)
+--------------------------------------------------------------------------------
+  - pluie_journaliere.csv : a charger ou a servir tel quel pour le graphique pluie et episodes
+    (le contrat ne le prevoit pas encore).
+Verification :
+  - 4 330 jours, 9 jours avec episode = 1.
+
+--------------------------------------------------------------------------------
+2.8 Ordre conseille et test de bout en bout
+--------------------------------------------------------------------------------
+  1. Migration 0007 (zone EXN).
+  2. docker compose run --rm charger referentiel /data/interim/D10 --verifier, puis sans
+     --verifier. Attendu : 6 arrondissements, 92 quartiers, 1 unite "arrondissement entier".
+  3. Chargeurs evenements, vulnerabilite, references, previsions, projections ; chacun teste
+     d'abord avec --verifier.
+  4. Controle visuel sur le site :
+       - carte des quartiers coloree par score ;
+       - ecran radar de Yagoua avec ses quatre episodes (2 Sentinel-1, 2 NISAR) ;
+       - prevision sur 72 h ;
+       - projection 2050 avec ses quartiers concernes.
+
+--------------------------------------------------------------------------------
+2.9 Service pipeline : l'image Docker existe
+--------------------------------------------------------------------------------
+  - pipeline/Dockerfile et pipeline/.dockerignore sont livres. Votre service "pipeline"
+    (build: ./pipeline) se construit tel quel.
+  - Image python:3.14-slim. Python 3.14 est obligatoire : rioxarray 0.24 n'existe pas en 3.12.
+  - Utilisateur non root (uid 10001), point d'entree "python -m pipeline", donnees sous /data.
+  - Identifiants Earthdata lus dans l'environnement (EARTHDATA_USERNAME / EARTHDATA_PASSWORD),
+    jamais dans l'image.
+Verification :
+  - docker compose --profile pipeline build pipeline
+  - docker compose --profile pipeline run --rm pipeline model
+    -> memes AUC qu'en local (0,757 / 0,723 / 0,809).
+
+--------------------------------------------------------------------------------
+2.10 Ecarts entre l'API et les donnees, constates en branchant le frontend
+--------------------------------------------------------------------------------
+Le frontend (dossier frontend/) est branche sur votre OpenAPI (types generes) et tourne
+derriere votre nginx. Les points suivants bloquent ou appauvrissent l'affichage.
+
+  1. Enum Annee (projections) : 2030, 2050, 2100 seulement.
+     -> ajouter 2020 (reference "aujourd'hui") et 2070 : les fichiers existent.
+  2. Enum Ssp : "SSP2-4.5" / "SSP5-8.5" dans l'API, "ssp245" / "ssp585" dans les noms de
+     fichiers. -> faire la correspondance dans le chargeur des projections.
+  3. Enum TypeImpact : inondation, deces, deplacement.
+     -> ajouter menages_touches (1 de nos 45 references), ou nous dire vers quoi le convertir.
+  4. Validation d'un episode : /evenements/{id}/validation renvoie seulement la concordance
+     avec les references de presse. Il manque :
+       - le bloc validation de evenement.json (precision, rappel, f1, iou, surfaces) ;
+       - pour NISAR : capteur, surfaces_ha et comparaison_sentinel1.
+     -> les exposer dans la fiche de l'episode ou dans /validation.
+  5. Metriques du modele : aucune route ne renvoie metriques.auc_quartier_cache de modele.json.
+     -> l'ajouter a la reponse vulnerabilite (bloc modele), comme pour les previsions.
+  6. Pluie (F-10) : /pluie est par quartier. Le graphique "pluie et episodes" attend la serie
+     de la ville : pluie_journaliere.csv (date, pluie_moyenne_mm, pluie_max_mm, episode).
+     -> route par zone, ou fichier statique (voir question 4 ci-dessous).
+  7. References d'impact : on peut en ajouter et en verifier, mais aucune route GET ne les
+     liste. Sans liste, la deuxieme personne ne peut pas les verifier depuis l'ecran.
+     -> GET /admin/references (filtre statut).
+  8. Fiche episode : l'API actuellement deployee ne renvoie pas toujours le tableau
+     observations. -> toujours renvoyer observations et acquisitions, vides si besoin ([]).
+  9. Donnees d'exemple : /static/evenements/exemple_logone/avant.png et apres.png renvoient
+     404 (images.json les reference mais les fichiers ne sont pas servis).
+ 10. OpenAPI : les schemas utilisent des $ref vers "#/$defs/..." non resolubles.
+     openapi-typescript echoue ; nous contournons avec frontend/scripts/preparer-openapi.mjs.
+     -> faire sortir ces schemas dans components/schemas.
+ 11. CSP : seules les tuiles OpenStreetMap sont autorisees, et c'est ce qu'utilise le frontend.
+     Si l'equipe veut un fond satellite, il faudra ajouter son domaine a img-src et connect-src
+     (nous ne le ferons pas sans votre accord).
+
+--------------------------------------------------------------------------------
+2.11 Frontend : construction et service
+--------------------------------------------------------------------------------
+  - Votre nginx sert ./frontend/dist (deja prevu dans docker-compose.yml).
+  - Construction : cd frontend ; npm ci ; npm run build
+  - Une seule variable : VITE_API_URL (vide = meme origine, /api passe par nginx).
+  - Jeton d'acces garde en memoire uniquement, aucun HTML injecte : la CSP actuelle suffit.
+  - Teste avec vos donnees d'exemple : accueil, quartiers, prevision 72 h, projection 2050,
+    radar, methode, administration. Aucune erreur dans la console hors point 9 ci-dessus.
+
+--------------------------------------------------------------------------------
+2.12 Questions auxquelles nous attendons une reponse
+--------------------------------------------------------------------------------
+  1. La migration 0007 (zone EXN) peut-elle etre faite en premier ?
+  2. modele_prevision.json en second fichier, ou fichier unique avec un champ usage ?
+  3. A quelle heure pensez-vous avoir les chargeurs evenements et previsions, pour tester ensemble ?
+  4. pluie_journaliere.csv : chargement en base ou fichier statique servi par l'API ?
+  5. Points 1 a 7 de 2.10 : lesquels pouvez-vous prendre, et lesquels doit-on contourner ?
