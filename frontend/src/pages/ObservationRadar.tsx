@@ -1,153 +1,279 @@
-export default function ObservationRadar() {
+import { useEffect, useMemo, useState } from 'react'
+import type { FeatureCollection } from 'geojson'
+import ComparateurAvantApres from '../components/ComparateurAvantApres'
+import Etat from '../components/Etat'
+import ModuleIndisponible from '../components/ModuleIndisponible'
+import { useZone } from '../context/ZoneContext'
+import { useEmprise, useEvenements, useImagesEvenement, useValidation } from '../hooks/useApi'
+import { dateCourte, moisAnnee, nombre, numerique } from '../lib/format'
+import { lireImages, nombreDe, pourcent, surfaceKm2, texteDe, type Emprise } from '../lib/lecture'
+import type { Evenement } from '../services/api'
+
+function Anneau({ valeur, libelle, taille = 'h-14 w-14' }: { valeur: number | null; libelle: string; taille?: string }) {
+  const v = valeur === null ? 0 : Math.max(0, Math.min(100, valeur))
   return (
-    <div className="space-y-6 p-6 max-w-[1520px] mx-auto pb-12">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+    <div className="flex flex-col items-center">
+      <div className={`relative flex items-center justify-center ${taille}`} role="img" aria-label={`${libelle} : ${valeur === null ? 'non disponible' : `${Math.round(v)} pour cent`}`}>
+        <svg className={`${taille} -rotate-90`} viewBox="0 0 36 36" aria-hidden="true">
+          <circle cx="18" cy="18" r="15" fill="none" stroke="#F1F5F9" strokeWidth="3" />
+          <circle cx="18" cy="18" r="15" fill="none" stroke="#2563EB" strokeWidth="3" strokeLinecap="round" strokeDasharray="94.2" strokeDashoffset={94.2 * (1 - v / 100)} />
+        </svg>
+        <span className="absolute text-xs font-bold text-slate-800">{valeur === null ? '—' : `${Math.round(v)}%`}</span>
+      </div>
+      <div className="mt-2 text-[10px] font-bold uppercase leading-tight tracking-wider text-slate-700">{libelle}</div>
+    </div>
+  )
+}
+
+function indicateurs(v: unknown) {
+  return {
+    precision: pourcent(nombreDe(v, /precis/i)),
+    rappel: pourcent(nombreDe(v, /rappel|recall/i)),
+    f1: nombreDe(v, /^f1|f1_score|f_1/i),
+    officielle: surfaceKm2(v, /(officiel|reference|ems|copernicus).*(km|ha)|(km|ha).*(officiel|reference|ems)/i),
+    detectee: surfaceKm2(v, /(detect|radar).*(km|ha)|(km|ha).*(detect|radar)/i),
+    commune: surfaceKm2(v, /commun|inter/i),
+    code: texteDe(v, /emsr|code/i),
+  }
+}
+
+function CarteCrue({ ev, actif, onChoisir }: { ev: Evenement; actif: boolean; onChoisir: () => void }) {
+  const val = useValidation(ev.id)
+  const i = indicateurs(val.data)
+  const detectee = i.detectee ?? ((numerique(ev.surface_inondee_ha) ?? NaN) / 100)
+  return (
+    <button
+      type="button"
+      onClick={onChoisir}
+      aria-pressed={actif}
+      className={`rounded-lg border p-4 text-left transition ${actif ? 'border-2 border-blue-600 shadow-sm' : 'border-slate-200 hover:border-slate-300'}`}
+    >
+      <div className="mb-3 flex items-center justify-between">
+        <span className={`text-sm font-bold ${actif ? 'text-blue-900' : 'text-slate-800'}`}>{moisAnnee(ev.date_debut)}</span>
+        <span className="text-[10px] font-medium text-slate-400">{i.code ?? ''}</span>
+      </div>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <Anneau valeur={i.precision} libelle="Préc." taille="h-11 w-11" />
+          <Anneau valeur={i.rappel} libelle="Rappel" taille="h-11 w-11" />
+        </div>
+        <div className="text-right">
+          <div className="text-xl font-bold tracking-tight text-slate-900">{Number.isFinite(detectee) ? nombre(detectee, 1) : '—'}</div>
+          <div className="text-[10px] text-slate-500">km² détectés{i.officielle !== null ? ` / ${nombre(i.officielle, 1)}` : ''}</div>
+        </div>
+      </div>
+    </button>
+  )
+}
+
+export default function ObservationRadar() {
+  const { zone } = useZone()
+  const ev = useEvenements()
+  const [choisi, setChoisi] = useState<number | null>(null)
+  const [afficherEau, setAfficherEau] = useState(true)
+
+  const elements = useMemo(
+    () => [...(ev.data?.elements ?? [])].sort((a, b) => a.date_debut.localeCompare(b.date_debut)),
+    [ev.data],
+  )
+  const idEffectif = choisi ?? elements[elements.length - 1]?.id ?? null
+  const courant = elements.find((e) => e.id === idEffectif)
+
+  const images = useImagesEvenement(idEffectif)
+  const emprise = useEmprise(idEffectif)
+  const validation = useValidation(idEffectif)
+
+  // Réinitialise la sélection si la liste change de zone
+  useEffect(() => setChoisi(null), [zone?.code])
+
+  if (zone && !zone.modules.includes('observer')) {
+    return (
+      <div className="p-6">
+        <ModuleIndisponible module="Observation radar" zoneCible="EXN" lien="/observation-radar" />
+      </div>
+    )
+  }
+
+  const lues = lireImages(images.data)
+  const cadre: Emprise | undefined = lues.apres?.emprise ?? lues.avant?.emprise ?? zone?.emprise
+  const eau =
+    emprise.data && typeof emprise.data === 'object' && (emprise.data as { type?: string }).type === 'FeatureCollection'
+      ? (emprise.data as FeatureCollection)
+      : null
+  const i = indicateurs(validation.data)
+
+  return (
+    <div className="space-y-6 p-4 sm:p-6">
+      <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div>
-          <span className="text-[11px] font-bold tracking-wider text-[#0F58B6] uppercase">EXTRÊME-NORD · YAGOUA · PLAINE DU LOGONE</span>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight mt-0.5">Crue du Logone, novembre 2024</h1>
-          <p className="text-xs text-slate-600 mt-1 max-w-3xl">Comparaison d'une image radar sans crue, prise à la même saison, et d'une image pendant la crue. Sur le radar, l'eau calme apparaît en noir.</p>
+          <span className="text-[11px] font-bold uppercase tracking-wider text-brand-blue">
+            {zone?.nom ?? 'Extrême-Nord'} · Observation radar
+          </span>
+          <h1 className="mt-0.5 text-2xl font-bold tracking-tight text-slate-900">
+            {courant ? courant.nom : 'Crue du Logone'}
+          </h1>
+          <p className="mt-1 max-w-3xl text-xs text-slate-600">
+            Comparaison d’une image radar sans crue, prise à la même saison, et d’une image pendant la crue. Sur le radar,
+            l’eau calme apparaît en noir.
+          </p>
         </div>
-        <div className="flex items-center rounded-md border border-slate-300 bg-white p-0.5 text-xs font-medium shadow-sm flex-shrink-0">
-          <button className="px-4 py-1.5 rounded text-slate-600 hover:text-slate-900 transition-all">Octobre 2024</button>
-          <button className="px-4 py-1.5 rounded bg-[#0055b8] text-white transition-all">Novembre 2024</button>
-        </div>
+        {elements.length > 1 && (
+          <div role="group" aria-label="Épisode" className="flex flex-shrink-0 items-center rounded-md border border-slate-300 bg-white p-0.5 text-xs font-medium shadow-sm">
+            {elements.map((e) => (
+              <button
+                key={e.id}
+                type="button"
+                aria-pressed={e.id === idEffectif}
+                onClick={() => setChoisi(e.id)}
+                className={`rounded px-4 py-1.5 capitalize transition-all ${e.id === idEffectif ? 'bg-brand-blue text-white' : 'text-slate-600 hover:text-slate-900'}`}
+              >
+                {moisAnnee(e.date_debut)}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Comparateur */}
-        <div className="lg:col-span-8 bg-white border border-slate-200 rounded-lg p-5 shadow-sm space-y-4">
-          <div className="flex items-center justify-between text-xs pb-1 border-b border-slate-100">
-            <h2 className="font-bold text-slate-800 text-sm">Comparateur avant / après</h2>
-            <span className="text-[11px] text-slate-400 font-mono">Sentinel-1 · OPERA RTC-S1 · polarisation VV · pixel 30 m</span>
-          </div>
-          
-          <div className="relative w-full h-[470px] bg-slate-900 rounded border border-slate-300 overflow-hidden select-none">
-            <img alt="Comparaison radar" className="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDZLvKf1zzWMKb5XECC6YxovUS8r2jDt1ymYGpOzUPoO7R5hiFSwQm2r-1R_Z5CkBdAqxidiJo2JBWPCSdoaCHaKtlI1bGWxlfWWJ772SdVBBR8pSFdS52ojbyBQhyUiposL8oU5QlwcU7zIjpfHQAyAWM0FketgmLlJRuFVNdSOTYTW_R3llpzdIqFAK7Mi1FJ9rt1zEE22rIKXsXhtK11OwA7xaGp9h101or10McEkggzsYPxejmT" />
-            
-            <div className="absolute top-3 left-14 bg-white/95 text-slate-800 text-[11px] font-medium px-2.5 py-1 rounded shadow pointer-events-none">Sans crue · 24/11/2025</div>
-            <div className="absolute top-3 right-3 bg-black/90 text-white text-[11px] font-medium px-2.5 py-1 rounded shadow pointer-events-none">Pendant la crue · 23/11/2024</div>
-            
-            <div className="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-0.5 bg-white shadow-lg z-10 flex items-center justify-center">
-              <div className="w-7 h-7 bg-white rounded-full shadow-md border border-slate-300 flex items-center justify-center text-slate-600">
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M8 9l4-4 4 4m0 6l-4 4-4-4" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" /></svg>
-              </div>
-            </div>
-          </div>
-
-          <div className="pt-2">
-            <div className="flex items-center justify-between text-xs mb-1.5"><span className="text-[11px] font-bold text-slate-500 uppercase">Position du séparateur</span></div>
-            <div className="text-xs font-semibold text-slate-600 mb-1">50 %</div>
-            <input type="range" min="0" max="100" defaultValue={50} className="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer" />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-6 pt-2 text-xs">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" defaultChecked className="rounded border-slate-300 text-blue-600 focus:ring-0 w-4 h-4" />
-              <span className="w-3.5 h-3.5 bg-sky-300/70 border border-sky-500 rounded-sm inline-block"></span>
-              <span className="text-slate-700 font-medium">Eau détectée par le radar</span>
-            </label>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" className="rounded border-slate-300 text-amber-600 focus:ring-0 w-4 h-4" />
-              <span className="w-3.5 h-3.5 border-2 border-dashed border-amber-500 rounded-sm inline-block"></span>
-              <span className="text-slate-700 font-medium">Contour officiel Copernicus EMS</span>
-            </label>
-          </div>
-        </div>
-
-        {/* Validation */}
-        <div className="lg:col-span-4 space-y-5">
-          <div className="bg-white border border-slate-200 rounded-lg p-5 shadow-sm space-y-5">
-            <div className="flex justify-between items-center border-b border-slate-100 pb-3">
-              <h2 className="font-bold text-slate-900 text-sm">Face à la carte officielle</h2>
-              <span className="text-[11px] font-semibold text-slate-400">EMSR779</span>
-            </div>
-            
-            <div className="flex flex-col items-center pt-1 pb-2">
-              <div className="relative w-64 h-36 flex items-center justify-center">
-                <div className="absolute left-4 w-32 h-32 rounded-full border-2 border-dashed border-amber-500/80 bg-amber-50/40 flex items-center justify-start pl-6"><span className="text-sm font-semibold text-slate-700">17,6</span></div>
-                <div className="absolute right-4 w-32 h-32 rounded-full border-2 border-blue-600 bg-blue-100/30 flex items-center justify-end pr-6"><span className="text-sm font-semibold text-slate-700">9,7</span></div>
-                <div className="absolute z-10 flex flex-col items-center justify-center pointer-events-none"><span className="text-base font-bold text-slate-900">6,2</span></div>
-                <span className="absolute -top-1 left-12 text-[10px] font-bold text-amber-700 uppercase tracking-wider">Officiel</span>
-                <span className="absolute -top-1 right-12 text-[10px] font-bold text-blue-700 uppercase tracking-wider">Détecté</span>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-center text-xs">
-              <div className="flex flex-col items-center">
-                <div className="relative w-14 h-14 flex items-center justify-center">
-                  <svg className="w-14 h-14 -rotate-90" viewBox="0 0 36 36"><circle className="stroke-slate-100" cx="18" cy="18" fill="none" r="15" strokeWidth="3" /><circle className="stroke-blue-600" cx="18" cy="18" fill="none" r="15" strokeDasharray="94.2" strokeDashoffset="57.4" strokeLinecap="round" strokeWidth="3" /></svg>
-                  <span className="absolute text-xs font-bold text-slate-800">39%</span>
+      <Etat query={ev} vide={(d) => d.elements.length === 0}>
+        {() => (
+          <>
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+              <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-5 shadow-sm lg:col-span-8">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-1 text-xs">
+                  <h2 className="text-sm font-bold text-slate-800">Comparateur avant / après</h2>
+                  <span className="font-mono text-[11px] text-slate-400">
+                    {lues.apres?.capteur ?? 'Sentinel-1'} · pixel 30 m
+                  </span>
                 </div>
-                <div className="mt-2 text-[10px] font-bold uppercase tracking-wider text-slate-700 leading-tight">Précision</div>
-              </div>
-              <div className="flex flex-col items-center">
-                <div className="relative w-14 h-14 flex items-center justify-center">
-                  <svg className="w-14 h-14 -rotate-90" viewBox="0 0 36 36"><circle className="stroke-slate-100" cx="18" cy="18" fill="none" r="15" strokeWidth="3" /><circle className="stroke-blue-600" cx="18" cy="18" fill="none" r="15" strokeDasharray="94.2" strokeDashoffset="69.7" strokeLinecap="round" strokeWidth="3" /></svg>
-                  <span className="absolute text-xs font-bold text-slate-800">26%</span>
-                </div>
-                <div className="mt-2 text-[10px] font-bold uppercase tracking-wider text-slate-700 leading-tight">Rappel</div>
-              </div>
-              <div className="flex flex-col items-center">
-                <div className="relative w-14 h-14 flex items-center justify-center">
-                  <svg className="w-14 h-14 -rotate-90" viewBox="0 0 36 36"><circle className="stroke-slate-100" cx="18" cy="18" fill="none" r="15" strokeWidth="3" /><circle className="stroke-blue-600" cx="18" cy="18" fill="none" r="15" strokeDasharray="94.2" strokeDashoffset="65" strokeLinecap="round" strokeWidth="3" /></svg>
-                  <span className="absolute text-xs font-bold text-slate-800">0,31</span>
-                </div>
-                <div className="mt-2 text-[10px] font-bold uppercase tracking-wider text-slate-700 leading-tight">F1</div>
-              </div>
-            </div>
-            <div className="text-center text-[11px] text-slate-600 italic bg-slate-50 p-2.5 rounded border border-slate-200/70">En décrue, les surfaces sont petites et morcelées : limite connue de la méthode.</div>
-          </div>
-        </div>
-      </div>
 
-      {/* Deux crues, deux résultats & NISAR */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-8 bg-white border border-slate-200 rounded-lg p-5 shadow-sm space-y-4">
-          <div className="flex justify-between items-center border-b border-slate-100 pb-2">
-            <h2 className="font-bold text-slate-900 text-sm">Deux crues, deux résultats</h2>
-            <span className="text-[11px] text-slate-400 font-mono">Copernicus EMS EMSR772 et EMSR779</span>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="border border-slate-200 rounded-lg p-4 bg-white hover:border-slate-300 transition">
-              <div className="flex justify-between items-center mb-3"><span className="font-bold text-slate-800 text-sm">Octobre 2024</span><span className="text-[10px] text-slate-400 font-medium">EMSR772</span></div>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="relative w-11 h-11 flex items-center justify-center"><svg className="w-11 h-11 -rotate-90" viewBox="0 0 36 36"><circle className="stroke-slate-100" cx="18" cy="18" fill="none" r="15" strokeWidth="3" /><circle className="stroke-blue-700" cx="18" cy="18" fill="none" r="15" strokeDasharray="94.2" strokeDashoffset="23.5" strokeWidth="3" /></svg><span className="absolute text-[11px] font-bold text-slate-800">75%</span></div>
-                  <div className="relative w-11 h-11 flex items-center justify-center"><svg className="w-11 h-11 -rotate-90" viewBox="0 0 36 36"><circle className="stroke-slate-100" cx="18" cy="18" fill="none" r="15" strokeWidth="3" /><circle className="stroke-slate-400" cx="18" cy="18" fill="none" r="15" strokeDasharray="94.2" strokeDashoffset="41.4" strokeWidth="3" /></svg><span className="absolute text-[11px] font-bold text-slate-800">56%</span></div>
+                {images.isLoading ? (
+                  <p role="status" className="p-4 text-xs text-slate-500">Chargement des images…</p>
+                ) : lues.avant && lues.apres && cadre ? (
+                  <ComparateurAvantApres
+                    key={idEffectif ?? 0}
+                    avant={lues.avant}
+                    apres={lues.apres}
+                    eau={eau}
+                    afficherEau={afficherEau}
+                    cadre={cadre}
+                  />
+                ) : (
+                  <p role="status" className="rounded border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600">
+                    Images avant / après indisponibles pour cet épisode
+                    {images.isError ? ` (${images.error instanceof Error ? images.error.message : 'erreur'})` : ''}. Elles sont
+                    attendues dans <code className="font-mono">avant.png</code>, <code className="font-mono">apres.png</code> et{' '}
+                    <code className="font-mono">images.json</code>.
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center gap-6 pt-2 text-xs">
+                  <label className="flex cursor-pointer items-center gap-2">
+                    <input type="checkbox" checked={afficherEau} onChange={(e) => setAfficherEau(e.target.checked)} className="h-4 w-4 rounded border-slate-300 text-blue-600" />
+                    <span className="inline-block h-3.5 w-3.5 rounded-sm border border-sky-500 bg-sky-300/70" aria-hidden="true" />
+                    <span className="font-medium text-slate-700">
+                      Eau détectée par le radar{emprise.isLoading ? ' (chargement…)' : eau ? '' : ' (indisponible)'}
+                    </span>
+                  </label>
+                  <label className="flex items-center gap-2 text-slate-400" title="Contour officiel Copernicus EMS : bientôt disponible">
+                    <input type="checkbox" disabled className="h-4 w-4 rounded border-slate-300" />
+                    <span className="inline-block h-3.5 w-3.5 rounded-sm border-2 border-dashed border-amber-500" aria-hidden="true" />
+                    <span className="font-medium">Contour officiel Copernicus EMS</span>
+                  </label>
                 </div>
-                <div className="text-right"><div className="text-xl font-bold text-slate-900 tracking-tight">66,1</div><div className="text-[10px] text-slate-500">km² détectés / 89,0</div></div>
+              </div>
+
+              <div className="space-y-5 rounded-lg border border-slate-200 bg-white p-5 shadow-sm lg:col-span-4">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                  <h2 className="text-sm font-bold text-slate-900">Face à la carte officielle</h2>
+                  <span className="text-[11px] font-semibold text-slate-400">{i.code ?? ''}</span>
+                </div>
+                {validation.isLoading ? (
+                  <p role="status" className="text-xs text-slate-500">Chargement…</p>
+                ) : (
+                  <>
+                    <dl className="grid grid-cols-3 gap-2 text-center">
+                      <div>
+                        <dd className="font-mono text-lg font-bold text-amber-700">{i.officielle === null ? '—' : nombre(i.officielle, 1)}</dd>
+                        <dt className="text-[10px] font-bold uppercase tracking-wider text-amber-700">Officiel km²</dt>
+                      </div>
+                      <div>
+                        <dd className="font-mono text-lg font-bold text-slate-900">{i.commune === null ? '—' : nombre(i.commune, 1)}</dd>
+                        <dt className="text-[10px] font-bold uppercase tracking-wider text-slate-600">En commun</dt>
+                      </div>
+                      <div>
+                        <dd className="font-mono text-lg font-bold text-blue-700">{i.detectee === null ? '—' : nombre(i.detectee, 1)}</dd>
+                        <dt className="text-[10px] font-bold uppercase tracking-wider text-blue-700">Détecté km²</dt>
+                      </div>
+                    </dl>
+                    <div className="grid grid-cols-3 gap-2 border-t border-slate-100 pt-3">
+                      <Anneau valeur={i.precision} libelle="Précision" />
+                      <Anneau valeur={i.rappel} libelle="Rappel" />
+                      <div className="flex flex-col items-center justify-center">
+                        <span className="text-2xl font-bold text-slate-900">{i.f1 === null ? '—' : nombre(i.f1, 2)}</span>
+                        <span className="mt-1 text-[10px] font-bold uppercase tracking-wider text-slate-700">F1</span>
+                      </div>
+                    </div>
+                  </>
+                )}
+                <p className="rounded border border-slate-200/70 bg-slate-50 p-2.5 text-center text-[11px] italic text-slate-600">
+                  En décrue, les surfaces sont petites et morcelées : limite connue de la méthode.
+                </p>
               </div>
             </div>
-            <div className="border-2 border-blue-600 rounded-lg p-4 bg-white relative shadow-sm">
-              <div className="flex justify-between items-center mb-3"><span className="font-bold text-blue-900 text-sm">Novembre 2024</span><span className="text-[10px] text-slate-400 font-medium">EMSR779</span></div>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="relative w-11 h-11 flex items-center justify-center"><svg className="w-11 h-11 -rotate-90" viewBox="0 0 36 36"><circle className="stroke-slate-100" cx="18" cy="18" fill="none" r="15" strokeWidth="3" /><circle className="stroke-blue-700" cx="18" cy="18" fill="none" r="15" strokeDasharray="94.2" strokeDashoffset="57.4" strokeWidth="3" /></svg><span className="absolute text-[11px] font-bold text-slate-800">39%</span></div>
-                  <div className="relative w-11 h-11 flex items-center justify-center"><svg className="w-11 h-11 -rotate-90" viewBox="0 0 36 36"><circle className="stroke-slate-100" cx="18" cy="18" fill="none" r="15" strokeWidth="3" /><circle className="stroke-slate-400" cx="18" cy="18" fill="none" r="15" strokeDasharray="94.2" strokeDashoffset="69.7" strokeWidth="3" /></svg><span className="absolute text-[11px] font-bold text-slate-800">26%</span></div>
+
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+              <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-5 shadow-sm lg:col-span-8">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                  <h2 className="text-sm font-bold text-slate-900">
+                    {elements.length > 1 ? 'Deux crues, deux résultats' : 'Résultat de l’épisode'}
+                  </h2>
+                  <span className="font-mono text-[11px] text-slate-400">Copernicus EMS</span>
                 </div>
-                <div className="text-right"><div className="text-xl font-bold text-slate-900 tracking-tight">15,9</div><div className="text-[10px] text-slate-500">km² détectés / 23,8</div></div>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  {elements.map((e) => (
+                    <CarteCrue key={e.id} ev={e} actif={e.id === idEffectif} onChoisir={() => setChoisi(e.id)} />
+                  ))}
+                </div>
+                <p className="text-[11px] text-slate-500">
+                  Épisode sélectionné : {courant?.nom ?? '—'}, du {dateCourte(courant?.date_debut)} au {dateCourte(courant?.date_fin)}.
+                </p>
+              </div>
+
+              <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-5 shadow-sm lg:col-span-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-bold text-slate-900">NISAR · saison 2026</span>
+                  <span className="rounded border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-blue-700">En préparation</span>
+                </div>
+                <div>
+                  <div className="text-xs font-bold text-slate-800">Radar bande L</div>
+                  <p className="mt-0.5 text-[11px] leading-snug text-slate-500">
+                    Traverse mieux la végétation que la bande C de Sentinel-1.
+                  </p>
+                </div>
+                <ol className="relative flex items-center justify-between pt-3" aria-label="Passages NISAR 2026">
+                  <div className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 border-t-2 border-dashed border-blue-400" aria-hidden="true" />
+                  {[
+                    ['21/06', 'Référence', false],
+                    ['25/09', 'Crue', true],
+                    ['19/10', 'Crue', true],
+                  ].map(([d, r, plein]) => (
+                    <li key={String(d)} className="relative z-10 flex flex-col items-center">
+                      <span className={`h-3.5 w-3.5 rounded-full border-2 border-blue-600 ${plein ? 'bg-blue-600' : 'bg-white'}`} />
+                      <span className="mt-1 text-[9px] font-bold leading-none text-slate-700">{d}</span>
+                      <span className="text-[8px] uppercase text-slate-400">{r}</span>
+                    </li>
+                  ))}
+                </ol>
               </div>
             </div>
-          </div>
-        </div>
-        <div className="lg:col-span-4 bg-white border border-slate-200 rounded-lg p-5 shadow-sm space-y-4">
-          <div className="flex justify-between items-center"><span className="font-bold text-slate-900 text-sm">NISAR · saison 2026</span><span className="text-[10px] bg-slate-100 text-blue-700 font-semibold px-2 py-0.5 rounded border border-slate-200">En préparation</span></div>
-          <div className="flex items-start gap-3 pt-1">
-            <div className="w-7 h-7 rounded bg-blue-50 text-blue-700 flex items-center justify-center shrink-0 border border-blue-100"><span className="text-xs">⚡</span></div>
-            <div><div className="font-bold text-xs text-slate-800">Radar bande L</div><p className="text-[11px] text-slate-500 leading-snug mt-0.5">Traverse mieux la végétation que la bande C de Sentinel-1</p></div>
-          </div>
-          <div className="pt-3">
-            <div className="text-[10px] font-semibold text-slate-400 mb-2">2026</div>
-            <div className="relative flex items-center justify-between">
-              <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-0.5 border-t-2 border-dashed border-blue-400 z-0"></div>
-              <div className="relative z-10 flex flex-col items-center"><div className="w-3.5 h-3.5 rounded-full border-2 border-blue-600 bg-white"></div><span className="text-[9px] font-bold text-slate-700 mt-1 leading-none">21/06</span><span className="text-[8px] text-slate-400 uppercase">Référence</span></div>
-              <div className="relative z-10 flex flex-col items-center"><div className="w-3.5 h-3.5 rounded-full bg-blue-600"></div><span className="text-[9px] font-bold text-slate-700 mt-1 leading-none">25/09</span><span className="text-[8px] text-slate-400 uppercase">Crue</span></div>
-              <div className="relative z-10 flex flex-col items-center"><div className="w-3.5 h-3.5 rounded-full bg-blue-600"></div><span className="text-[9px] font-bold text-slate-700 mt-1 leading-none">19/10</span><span className="text-[8px] text-slate-400 uppercase">Crue</span></div>
-            </div>
-          </div>
-        </div>
-      </div>
+          </>
+        )}
+      </Etat>
+
+      <p className="border-t border-slate-200 pt-3 text-[11px] text-slate-500">
+        Radar : Sentinel-1 (Copernicus, OPERA RTC-S1) et NISAR (NASA-ISRO). Validation : Copernicus EMS. Fond de carte © CARTO,
+        © OpenStreetMap contributors.
+      </p>
     </div>
   )
 }

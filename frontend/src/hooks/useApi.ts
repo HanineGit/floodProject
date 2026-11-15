@@ -72,3 +72,30 @@ export function useProjections(annee: number, ssp: string, actif: boolean) {
     retry: 0,
   })
 }
+
+export function useEmprise(id: number | null) {
+  return useQuery({
+    queryKey: ['emprise', id],
+    queryFn: () => api.emprise(id!),
+    enabled: id !== null,
+    retry: 0,
+  })
+}
+
+export function useImagesEvenement(id: number | null) {
+  return useQuery({
+    queryKey: ['images', id],
+    queryFn: () => api.imagesEvenement(id!),
+    enabled: id !== null,
+    retry: 0,
+  })
+}
+
+export function useValidation(id: number | null) {
+  return useQuery({
+    queryKey: ['validation', id],
+    queryFn: () => api.validation(id!),
+    enabled: id !== null,
+    retry: 0,
+  })
+}

@@ -6,9 +6,9 @@ import {
   type ExpressionSpecification,
   type GeoJSONSource,
   type MapLayerMouseEvent,
-  type StyleSpecification,
 } from 'maplibre-gl'
 import type { FeatureCollection } from 'geojson'
+import { STYLE_FOND as STYLE } from '../lib/fond'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { QuartiersGeoJSON } from '../services/api'
 
@@ -23,28 +23,6 @@ type Props = {
   overlay?: FeatureCollection | null
   overlayColor?: string
   libelle?: string
-}
-
-// Style intégré au code : aucune dépendance à un fichier de style distant (sprites, glyphes).
-// Les contours s'affichent immédiatement ; le fond raster (CARTO « Positron », données OpenStreetMap)
-// se charge derrière. À autoriser dans la CSP : img-src https://*.basemaps.cartocdn.com
-const STYLE: StyleSpecification = {
-  version: 8,
-  sources: {
-    fond: {
-      type: 'raster',
-      tiles: [
-        'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
-      ],
-      tileSize: 256,
-      maxzoom: 19,
-      attribution: '© OpenStreetMap contributors',
-    },
-  },
-  layers: [
-    { id: 'fond-uni', type: 'background', paint: { 'background-color': '#F4F6F9' } },
-    { id: 'fond', type: 'raster', source: 'fond', paint: { 'raster-opacity': 0.6 } }, // Opacité réduite pour voir les couleurs
-  ],
 }
 
 // Rampe bleue en 5 classes de 20 points (système de design)

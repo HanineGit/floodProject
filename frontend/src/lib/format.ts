@@ -59,3 +59,11 @@ export function numerique(v: unknown): number | null {
   }
   return null
 }
+
+/** « novembre 2024 » */
+export function moisAnnee(iso: string | null | undefined): string {
+  if (!iso) return '—'
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return '—'
+  return new Intl.DateTimeFormat('fr-FR', { timeZone: 'Africa/Douala', month: 'long', year: 'numeric' }).format(d)
+}
