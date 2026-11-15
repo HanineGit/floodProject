@@ -1,0 +1,23 @@
+1
+00:00:00,000 --> 00:00:04,500
+Floods hit Douala every year: 1.16 million people live just above a stream.
+
+2
+00:00:04,500 --> 00:00:09,000
+Radar satellites pass every 6 to 12 days; flash floods last only hours.
+
+3
+00:00:09,000 --> 00:00:15,500
+So in the Far North, NISAR and Sentinel-1 map the Logone flood: 75% precision against the official Copernicus map.
+
+4
+00:00:15,500 --> 00:00:22,000
+In Douala, we score 92 neighbourhoods and forecast the risk 72 hours ahead.
+
+5
+00:00:22,000 --> 00:00:26,500
+And we show who will live below high tide by 2100.
+
+6
+00:00:26,500 --> 00:00:30,000
+FloodScope. See the water coming.

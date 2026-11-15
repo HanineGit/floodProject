@@ -1,0 +1,73 @@
+FLOODSCOPE
+Vidéo de démonstration : 30 secondes au plus
+
+1. ANGLAIS OU FRANÇAIS ?
+
+Les deux sont permis. Une vidéo parlée en français est acceptée, à condition d'avoir des sous-titres anglais.
+
+Recommandation : parler en anglais, avec des sous-titres anglais incrustés dans l'image.
+Le jury mondial est anglophone, le texte ne fait que 69 mots, et les sous-titres automatiques de Clipchamp (inclus dans Windows 11) fonctionnent directement sur une voix anglaise.
+Si la personne qui enregistre est beaucoup plus à l'aise en français, la version française ci-dessous est autorisée. Il faut alors incruster les sous-titres anglais du fichier sous-titres_EN.srt.
+
+Règles à respecter dans la vidéo : 30 secondes au maximum ; aucune personne de moins de 18 ans à l'image ou au son ; le nom de l'équipe, ses membres, le défi et les données spatiales utilisées doivent apparaître (carton final).
+
+
+2. LE TEXTE ET LES PLANS (version anglaise, à lire lentement)
+
+0 à 4,5 secondes
+Image : diapositive 1 de FloodScope_submission_EN (image NISAR avant / après).
+Voix : Floods hit Douala every year: 1.16 million people live just above a stream.
+
+4,5 à 9 secondes
+Image : diapositive 3 (la frise des passages du radar).
+Voix : Radar satellites pass every 6 to 12 days; flash floods last only hours.
+
+9 à 15,5 secondes
+Image : l'application en anglais, écran Radar observation, octobre 2024. Faire glisser lentement le curseur avant / après.
+Voix : So in the Far North, NISAR and Sentinel-1 map the Logone flood: 75% precision against the official Copernicus map.
+
+15,5 à 22 secondes
+Image : écran Neighbourhoods, taper « bonaberi » dans la recherche, la fiche s'ouvre ; puis écran 72 h forecast, panneau « Why this level ».
+Voix : In Douala, we score 92 neighbourhoods and forecast the risk 72 hours ahead.
+
+22 à 26,5 secondes
+Image : écran 2050 projection, cliquer sur 2100 puis SSP5-8.5.
+Voix : And we show who will live below high tide by 2100.
+
+26,5 à 30 secondes
+Image : carton final, à faire dans PowerPoint avec le même fond bleu nuit :
+FloodScope · See the water coming
+Team [nom] · [prénoms des membres]
+NASA Space Apps 2026 · Dancing with the SARs
+Built with NASA NISAR, OPERA, GPM IMERG and the Sea Level Projection Tool
+Voix : FloodScope. See the water coming.
+
+
+3. VERSION FRANÇAISE (si vous choisissez le français ; sous-titres anglais obligatoires)
+
+Chaque année, l'eau envahit Douala : 1,16 million d'habitants vivent juste au-dessus d'un cours d'eau.
+Les satellites radar passent tous les 6 à 12 jours ; une crue éclair dure quelques heures.
+Dans l'Extrême-Nord, NISAR et Sentinel-1 cartographient la crue du Logone : 75 % de précision face à la carte officielle Copernicus.
+À Douala, nous classons 92 quartiers et prévoyons le risque 72 heures à l'avance.
+Et nous montrons qui vivra sous la pleine mer en 2100.
+FloodScope. Voir l'eau venir.
+
+
+4. COMMENT LA FABRIQUER SOUS WINDOWS, SANS LOGICIEL À INSTALLER
+
+Préparer l'application :
+ouvrir http://localhost, cliquer sur EN en haut à droite, mettre le navigateur en plein écran (F11) et fermer les autres onglets.
+
+Filmer l'écran :
+Barre de jeu Xbox, intégrée à Windows. Touches Windows + Alt + R pour démarrer, puis pour arrêter. Faire un clip par plan ; les vidéos arrivent dans Vidéos, dossier Captures.
+
+Les diapositives et le carton final :
+dans PowerPoint, Fichier, Exporter, Créer une vidéo (ou une capture de chaque diapositive).
+
+Le montage :
+Clipchamp (déjà dans Windows 11). Importer les clips et les images, les placer dans l'ordre des plans, enregistrer la voix avec le bouton d'enregistrement ou importer un fichier audio.
+Sous-titres : voix en anglais, Sous-titres puis Activer les sous-titres automatiques, et vérifier le texte avec sous-titres_EN.srt. Voix en français, ajouter les phrases de sous-titres_EN.srt en texte à l'écran, aux mêmes minutages.
+Exporter en 1080p. Vérifier que la durée est de 30 secondes au plus.
+
+La mise en ligne :
+YouTube, en vidéo publique (ou « non répertoriée » si le règlement l'accepte ; public est le plus sûr). Copier le lien et l'ouvrir dans une fenêtre de navigation privée pour vérifier qu'il fonctionne sans être connecté.
