@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prévision 72 h · floodProject</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<link rel="stylesheet" href="styles.css">
+<style>
+.contrib { display: grid; grid-template-columns: 170px minmax(0, 1fr) 64px; gap: 8px 12px; align-items: center; font-size: 14px; }
+.contrib .axis { position: relative; height: 14px; background: var(--panel-2); border: 1px solid var(--line); }
+.contrib .axis::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--ink-2); }
+.contrib .axis span { position: absolute; top: 2px; bottom: 2px; }
+.sms { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; font-size: 14.5px; line-height: 1.5; max-width: 420px; }
+.qlist { max-height: 470px; overflow-y: auto; }
+.daystrip { display: grid; gap: 2px; margin-top: 6px; }
+.daystrip i { height: 10px; display: block; border-radius: 1px; }
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="side" id="side"></aside>
+<div class="main">
+<header class="topbar" id="topbar"></header>
+<main class="content">
+
+<div class="notice warn" role="note">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L2 21h20z"/><path d="M12 10v5"/><path d="M12 18h.01"/></svg>
+  <span><strong>Prévision expérimentale.</strong> Elle ne remplace pas les alertes et les consignes des autorités. En cas de danger, suivez les consignes officielles.</span>
+</div>
+
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Douala · risque d'inondation</div>
+    <h1 id="title">Prévision à 72 heures</h1>
+    <p id="sub"></p>
+  </div>
+  <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
+    <div class="seg" role="tablist" aria-label="Mode">
+      <button type="button" role="tab" data-mode="actuelle">Prévision en cours</button>
+      <button type="button" role="tab" data-mode="rejeu">Rejeu d'un épisode</button>
+    </div>
+    <label class="field" id="ep-wrap">Épisode<select class="select" id="ep"></select></label>
+  </div>
+</div>
+
+<div class="tabs" role="tablist" aria-label="Échéance" id="htabs"></div>
+
+<section class="grid g-synth" aria-label="Synthèse">
+  <div class="panel kpi" style="align-items:center;text-align:center"><span class="kpi-label">Niveau pour la ville</span><div id="k-gauge" style="width:100%;max-width:250px"></div><span id="k-lvl"></span><span class="kpi-note" id="k-date" style="margin-top:4px"></span></div>
+  <div class="panel kpi"><span class="kpi-label">92 quartiers</span><div id="k-stack" style="margin-top:10px"></div></div>
+  <div class="panel kpi"><span class="kpi-label">Conditions retenues</span><div class="grid g-3" style="gap:10px;margin-top:10px" id="k-cond"></div></div>
+</section>
+
+<section class="grid g-main">
+  <div class="panel fill">
+    <div class="panel-h"><h2 id="map-title">Niveau par quartier</h2><span class="meta" id="map-meta"></span></div>
+    <div id="map" class="map" role="img" aria-label="Carte du niveau de risque par quartier"></div>
+    <div class="panel-f">
+      <span class="legend"><span><i class="sw-faible"></i>Faible</span><span><i class="sw-modere"></i>Modéré</span><span><i class="sw-eleve"></i>Élevé</span></span>
+      <span style="margin-left:auto">Couleur, motif et libellé : le niveau ne repose jamais sur la couleur seule.</span>
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:20px">
+    <div class="panel">
+      <div class="panel-h"><h2>Quartiers les plus exposés</h2><a href="#" style="font-size:12.5px">Tous (92)</a></div>
+      <div class="panel-b"><div class="tiles" id="qrows" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-h"><h2>Pourquoi ce niveau</h2><span class="meta">par rapport à un jour moyen</span></div>
+      <div class="panel-b" style="display:flex;flex-direction:column;gap:10px" id="contrib"></div>
+    </div>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-h"><h2 id="tl-title"></h2><span class="meta" id="tl-meta"></span></div>
+  <div class="panel-b" id="timeline"></div>
+</section>
+
+<section class="grid g-2">
+  <div class="panel">
+    <div class="panel-h"><h2>Alerte simulée</h2><span class="tag neutral">Aucun message n'est envoyé</span></div>
+    <div class="panel-b" style="display:flex;flex-direction:column;gap:14px">
+      <div class="sms" id="sms"></div>
+      <label class="field" style="max-width:320px">Quartier<select class="select" id="sms-q"></select></label>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-h"><h2>Méthode</h2><span class="tag ok">prev-20261114</span></div>
+    <div class="panel-b" style="display:flex;flex-direction:column;gap:14px">
+      <svg class="illu" viewBox="0 0 420 120" role="img" aria-label="Pluie, marée et pluie antérieure entrent dans le modèle, combiné à l'exposition du quartier, pour donner un niveau">
+        <g style="color:var(--accent)">
+          <rect x="4" y="8" width="96" height="28" rx="14" style="fill:var(--accent-soft)"/><text x="52" y="27" text-anchor="middle" font-size="12" letter-spacing="1">PLUIE 2 J</text>
+          <rect x="4" y="46" width="96" height="28" rx="14" style="fill:var(--accent-soft)"/><text x="52" y="65" text-anchor="middle" font-size="12" letter-spacing="1">MARÉE</text>
+          <rect x="4" y="84" width="96" height="28" rx="14" style="fill:var(--accent-soft)"/><text x="52" y="103" text-anchor="middle" font-size="12" letter-spacing="1">PLUIE 5 J AVANT</text>
+          <path d="M100 22 C130 22 130 60 150 60 M100 60 H150 M100 98 C130 98 130 60 150 60" fill="none" style="stroke:var(--accent)" stroke-width="1.5"/>
+          <rect x="150" y="38" width="96" height="44" rx="8" style="fill:var(--accent)"/><text x="198" y="57" text-anchor="middle" font-size="12" letter-spacing="1" style="fill:#FFFFFF">RÉGRESSION</text><text x="198" y="72" text-anchor="middle" font-size="12" letter-spacing="1" style="fill:#FFFFFF">LOGISTIQUE</text>
+          <path d="M246 60 H276" style="stroke:var(--accent)" stroke-width="1.5"/>
+          <text x="294" y="34" text-anchor="middle" font-size="18" style="fill:var(--ink)">×</text>
+          <rect x="276" y="44" width="62" height="32" rx="6" style="fill:var(--panel-2);stroke:var(--line-2)"/><text x="307" y="64" text-anchor="middle" font-size="11" letter-spacing="1">QUARTIER</text>
+          <path d="M338 60 H360" style="stroke:var(--accent)" stroke-width="1.5"/>
+          <rect x="360" y="30" width="56" height="18" rx="3" style="fill:var(--risk-high)"/><rect x="360" y="51" width="56" height="18" rx="3" style="fill:var(--risk-mid)"/><rect x="360" y="72" width="56" height="18" rx="3" style="fill:var(--risk-low)"/>
+        </g>
+      </svg>
+      <div class="grid g-3" style="gap:10px" id="m-cards"></div>
+      <a href="06_methodologie.html" style="font-size:13px">Méthode complète</a>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="footer">Prévisions : Open-Meteo Forecast et Marine (CC BY 4.0). Pluie observée : NASA GPM IMERG Late Run V07. Marée reconstruite par analyse harmonique. Modèles floodProject prev-20261114 et rl-20261114. Fond de carte © Esri.</footer>
+</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="app.js"></script>
+<script src="data/quartiers.js"></script>
+<script src="data/arrondissements.js"></script>
+<script src="data/previsions.js"></script>
+<script src="data/modeles.js"></script>
+<script>
+Shell.mount({ page: "prevision", crumbs: ["Douala", "Prévision 72 h"], zone: "DLA", status: "Open-Meteo du 12/11/2026" });
+const S = Shell.state(), fr = Shell.fr, PV = window.PREVISIONS, MP = window.MODELES.prevision, MET = MP.metriques;
+const mode = S.mode === "rejeu" ? "rejeu" : "actuelle";
+const epKeys = Object.keys(PV.rejeux).sort().reverse();
+const ep = PV.rejeux[S.ep] ? S.ep : epKeys[0];
+const LV = ["faible", "modere", "eleve"];
+const SUS = Object.fromEntries(window.QUARTIERS.features.map((f) => [f.properties.nom, f.properties.score / 100]));
+const dfmt = (d) => new Date(d).toLocaleString("fr-FR", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Douala" });
+const dday = (d) => d.split("-").reverse().join("/");
+
+document.querySelectorAll("[data-mode]").forEach((b) => {
+  b.setAttribute("aria-selected", String(b.dataset.mode === mode));
+  b.addEventListener("click", () => { Shell.setState({ mode: b.dataset.mode, h: null }); location.reload(); });
+});
+const epSel = document.getElementById("ep");
+epKeys.forEach((k) => epSel.insertAdjacentHTML("beforeend", `<option value="${k}"${k === ep ? " selected" : ""}>${dday(k)}</option>`));
+epSel.addEventListener("change", () => { Shell.setState({ ep: epSel.value }); location.reload(); });
+document.getElementById("ep-wrap").style.display = mode === "rejeu" ? "" : "none";
+
+// Étapes : trois échéances (prévision) ou trois jours jusqu'au jour de l'épisode (rejeu).
+let steps;
+if (mode === "actuelle") {
+  steps = [24, 48, 72].map((h) => {
+    const z = MP.horizons[String(h)];
+    return { key: String(h), label: `+${h} h`, date: z.date_cible, p: z.probabilite_declenchement, city: z.niveau_ville,
+      pluie: z.pluie_2j_max_mm, maree: z.maree_haute_2j_m, ante: z.pluie_anterieure_5j_mm };
+  });
+  document.getElementById("title").textContent = "Prévision à 72 heures";
+  document.getElementById("sub").textContent = "Émise le " + dfmt(PV.actuelle.emission) + " (heure de Douala). Prochaine émission à la mise à jour des prévisions Open-Meteo.";
+} else {
+  const R = PV.rejeux[ep];
+  steps = R.jours.map((j, i) => ({ key: String(i), label: i === R.jours.length - 1 ? "Jour de l'épisode" : `J−${R.jours.length - 1 - i}`, date: j.date, p: j.p, city: j.niveau,
+    pluie: j.pluie_2j, maree: j.maree, ante: j.anterieure }));
+  document.getElementById("title").textContent = "Rejeu de l'épisode du " + dday(ep);
+  document.getElementById("sub").textContent = "Le modèle est réentraîné sans cet épisode, puis appliqué à la pluie IMERG observée et à la marée reconstruite : c'est ce qu'il aurait annoncé.";
+}
+const cur = steps.find((s) => s.key === S.h) || steps[mode === "rejeu" ? steps.length - 1 : 0];
+document.getElementById("htabs").innerHTML = steps.map((s) => `<button type="button" role="tab" data-h="${s.key}" aria-selected="${s === cur}">${s.label} <span class="mono muted" style="font-size:12.5px;margin-left:4px">${mode === "rejeu" ? dday(s.date) : ""}</span> ${Shell.lvlTag(s.city).replace('class="lvl', 'style="margin-left:6px" class="lvl')}</button>`).join("");
+document.querySelectorAll("#htabs button").forEach((b) => b.addEventListener("click", () => { Shell.setState({ h: b.dataset.h }); location.reload(); }));
+
+// Niveau par quartier : celui de la ville, abaissé d'un cran si l'exposition apprise est < 50 %.
+const quart = Object.entries(SUS).map(([nom, s]) => {
+  let k = LV.indexOf(cur.city); if (s < 0.5) k = Math.max(0, k - 1);
+  return { nom, s, p: cur.p * s, niveau: LV[k] };
+}).sort((a, b) => LV.indexOf(b.niveau) - LV.indexOf(a.niveau) || b.p - a.p);
+const count = (n) => quart.filter((q) => q.niveau === n).length;
+
+const [tm, te] = [MET.seuil_modere, MET.seuil_eleve];
+document.getElementById("k-gauge").innerHTML = Shell.gauge(cur.p, tm, te, { width: 250 });
+document.getElementById("k-lvl").innerHTML = Shell.lvlTag(cur.city);
+document.getElementById("k-date").textContent = mode === "rejeu" ? "Journée du " + dday(cur.date) : "Échéance " + dfmt(cur.date);
+const nE = count("eleve"), nM = count("modere"), nF = count("faible");
+const seg = (n, cls, l) => n ? `<div class="sw-${cls}" style="flex:${n};display:flex;align-items:center;justify-content:center;min-width:${n ? 34 : 0}px"><span class="mono" style="background:var(--panel);padding:0 5px;border-radius:3px;font-size:13px">${n}</span></div>` : "";
+document.getElementById("k-stack").innerHTML = `<div style="display:flex;height:46px;border-radius:6px;overflow:hidden;gap:2px">${seg(nE, "eleve")}${seg(nM, "modere")}${seg(nF, "faible")}</div>
+  <div class="legend" style="margin-top:12px"><span><i class="sw-eleve"></i>Élevé <b class="mono">${nE}</b></span><span><i class="sw-modere"></i>Modéré <b class="mono">${nM}</b></span><span><i class="sw-faible"></i>Faible <b class="mono">${nF}</b></span></div>
+  <div style="margin-top:12px">${Shell.pictos("people", Math.round((nE + nM) / 92 * 10), 10, Shell.css("--risk-high"))}<div class="muted" style="font-size:12px;margin-top:2px">part des quartiers en modéré ou élevé, sur 10</div></div>`;
+const cc = (ic, v, l, hot) => `<div class="icard" style="flex-direction:column;gap:8px;padding:12px"><div class="ic ${hot ? "hot" : ""}" style="width:36px;height:36px">${Shell.icon(ic, 20)}</div><div class="v" style="font-size:20px">${v}</div><small>${l}</small></div>`;
+document.getElementById("k-cond").innerHTML = cc("rain", fr(cur.pluie, 1) + " mm", "pluie max sur 2 jours", cur.pluie >= 25) + cc("tide", fr(cur.maree, 2) + " m", "marée haute", cur.maree >= 1) + cc("soil", fr(cur.ante, 0) + " mm", "pluie des 5 jours avant", cur.ante >= 60);
+document.getElementById("map-meta").textContent = cur.label + (mode === "rejeu" ? " · " + dday(cur.date) : " · " + dfmt(cur.date));
+document.getElementById("qrows").innerHTML = quart.slice(0, 12).map((q) => `<div class="tile ${q.niveau}"><b>${q.nom}</b><span>${Shell.LEVEL[q.niveau].label} · ${fr(q.p, 2)}</span></div>`).join("");
+
+// Contributions (coefficient × écart à la moyenne), sur l'échelle de la régression.
+const C = MET.coefficients, M = MET.moyennes;
+const x = { log_pluie_2j_max_mm: Math.log1p(cur.pluie), maree_haute_2j_m: cur.maree, log_pluie_anterieure_5j_mm: Math.log1p(cur.ante) };
+const names = { log_pluie_2j_max_mm: "Pluie sur 2 jours", maree_haute_2j_m: "Marée haute", log_pluie_anterieure_5j_mm: "Pluie des 5 jours avant" };
+const ICN = { log_pluie_2j_max_mm: "rain", maree_haute_2j_m: "tide", log_pluie_anterieure_5j_mm: "soil" };
+document.getElementById("contrib").innerHTML = Object.keys(C).map((k) => {
+  const c = C[k] * (x[k] - M[k]), up = c >= 0, w = Math.min(100, Math.abs(c) / 2 * 100);
+  return `<div style="display:grid;grid-template-columns:40px minmax(0,1fr) 28px;gap:12px;align-items:center">
+    <div class="ic" style="width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:${up ? "var(--lvl-e-bg)" : "var(--accent-soft)"};color:${up ? "var(--lvl-e-ink)" : "var(--accent)"}">${Shell.icon(ICN[k], 22)}</div>
+    <div><div style="font-size:13.5px;font-weight:600">${names[k]}</div><div style="height:8px;background:var(--line);border-radius:4px;margin-top:5px;overflow:hidden"><div style="height:100%;width:${w}%;background:${up ? "var(--risk-high)" : "var(--seq-3)"}"></div></div></div>
+    <svg width="24" height="24" viewBox="0 0 24 24" aria-label="${up ? "augmente" : "diminue"} le risque" style="color:${up ? "var(--risk-high)" : "var(--seq-4)"}"><path d="${up ? "M12 19V5M6 11l6-6 6 6" : "M12 5v14M6 13l6 6 6-6"}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`;
+}).join("");
+
+// Carte : motifs SVG pour les niveaux.
+const m = Shell.map("map", { base: "imagery" });
+
+const lv = Object.fromEntries(quart.map((q) => [q.nom, q]));
+const lay = L.geoJSON(window.QUARTIERS, {
+  style: (f) => ({ color: "rgba(0,0,0,0.45)", weight: 0.6, fillColor: `url(#p-${lv[f.properties.nom].niveau})`, fillOpacity: 0.85 }),
+  onEachFeature: (f, l) => { const q = lv[f.properties.nom]; l.bindTooltip(`<div class="map-tip"><b>${q.nom}</b><br>${Shell.LEVEL[q.niveau].label} · indice ${fr(q.p, 2)}</div>`, { sticky: true }); }
+});
+m.fitBounds(lay.getBounds(), { padding: [8, 8] });  // la vue doit exister avant d'ajouter les couches SVG
+lay.addTo(m);
+Shell.addPatterns("map");  // motifs utilisés par fillColor="url(#p-…)"
+L.geoJSON(window.ARRONDISSEMENTS, { style: { color: "#FFFFFF", weight: 1.6, fill: false, opacity: 0.9 }, interactive: false }).addTo(m);
+
+// Chronologie.
+const tl = document.getElementById("timeline");
+if (mode === "actuelle") {
+  const H = PV.actuelle.horaire, maxR = Math.max(5, ...H.map((h) => h.pluie));
+  const mn = Math.min(...H.map((h) => h.maree)), mx = Math.max(...H.map((h) => h.maree));
+  const pts = H.map((h, i) => `${(i + 0.5) / H.length * 1000},${60 - (h.maree - mn) / (mx - mn) * 52}`).join(" ");
+  document.getElementById("tl-title").textContent = "Pluie et marée sur 72 heures";
+  document.getElementById("tl-meta").textContent = "pluie horaire de la case la plus arrosée (corrigée ×" + fr(MP.echelle_pluie.facteur, 2) + ") · niveau de la mer";
+  tl.innerHTML = `<div class="chart">
+    <div class="legend" style="margin-bottom:10px"><span><i style="background:var(--accent-2)"></i>Pluie (mm/h), max ${fr(maxR, 1)}</span><span><i style="height:2px;background:var(--ems)"></i>Niveau de la mer (m), ${fr(mn, 2)} à ${fr(mx, 2)}</span><span><i class="sw-modere"></i>Fenêtre critique</span></div>
+    <div class="chart-cols">${H.map((h) => `<i style="height:${Math.max(0.5, h.pluie / maxR * 100)}%" title="${h.t} : ${h.pluie} mm"></i>`).join("")}</div>
+    <svg class="chart-line" viewBox="0 0 1000 64" preserveAspectRatio="none" role="img" aria-label="Courbe du niveau de la mer"><polyline points="${pts}" fill="none" style="stroke:var(--ems)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+    <div class="chart-axis"><span>${dfmt(H[0].t)}</span><span>+24 h</span><span>+48 h</span><span>+72 h</span></div></div>
+    <p class="muted" style="margin-top:12px;font-size:14px">${PV.actuelle.fenetres.length ? PV.actuelle.fenetres.length + " fenêtre(s) critique(s)." : "Aucune fenêtre critique : la pluie prévue reste sous 10 mm en 6 heures sur toute la période."}</p>`;
+} else {
+  const R = PV.rejeux[ep], D = R.pluie_journaliere, maxR = Math.max(...D.map((d) => d.mm));
+  document.getElementById("tl-title").textContent = "Pluie observée autour de l'épisode";
+  document.getElementById("tl-meta").textContent = "IMERG, cumul journalier de la case la plus arrosée";
+  tl.innerHTML = `<div class="chart"><div class="chart-cols" style="gap:10px;height:170px">${D.map((d) => `<i style="height:${Math.max(1, d.mm / maxR * 100)}%;background:${d.date === ep ? "var(--risk-high)" : "var(--accent-2)"};position:relative"><span class="mono" style="position:absolute;top:-18px;left:0;right:0;text-align:center;font-size:11.5px;color:var(--ink-2)">${fr(d.mm, 0)}</span></i>`).join("")}</div>
+    <div style="display:flex;gap:10px;margin-top:6px">${D.map((d) => `<span class="mono" style="flex:1;text-align:center;font-size:11.5px;color:${d.date === ep ? "var(--ink)" : "var(--ink-3)"};font-weight:${d.date === ep ? 600 : 400}">${dday(d.date).slice(0, 5)}</span>`).join("")}</div></div>
+    <p class="muted" style="margin-top:12px;font-size:14px">Barre foncée : jour de l'épisode documenté. Le niveau annoncé pour la ville la veille et le jour même figure dans les onglets ci-dessus.</p>`;
+}
+
+// Alerte simulée.
+const smsSel = document.getElementById("sms-q");
+quart.slice(0, 20).forEach((q) => smsSel.insertAdjacentHTML("beforeend", `<option>${q.nom}</option>`));
+function sms() {
+  const q = lv[smsSel.value];
+  document.getElementById("sms").innerHTML = q.niveau === "faible"
+    ? `<b>${q.nom}</b> : aucun message. Le niveau est faible pour cette échéance.`
+    : `<b>floodProject</b> · ${q.nom} : risque <b>${Shell.LEVEL[q.niveau].label.toUpperCase()}</b> d'inondation ${mode === "rejeu" ? "le " + dday(cur.date) : "d'ici " + cur.label.replace("+", "")}. Évitez les bas-fonds et les passages sur les cours d'eau. Prévision expérimentale, suivez les consignes officielles.`;
+}
+smsSel.addEventListener("change", sms); sms();
+
+const mcard = (ic, v, l) => `<div class="icard" style="flex-direction:column;gap:6px;padding:12px"><div class="ic" style="width:34px;height:34px">${Shell.icon(ic, 18)}</div><div class="v" style="font-size:18px">${v}</div><small>${l}</small></div>`;
+document.getElementById("m-cards").innerHTML = mcard("clock", "2015-26", "pluie IMERG apprise") + mcard("check", `${MET.episodes_au_moins_modere_valid_croisee} / 9`, "épisodes vus à l'avance") + mcard("filter", "× " + fr(MP.echelle_pluie.facteur, 2), "correction de la pluie prévue");
+</script>
+</body>
+</html>

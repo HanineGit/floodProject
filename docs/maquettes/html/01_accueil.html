@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accueil · floodProject</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<link rel="stylesheet" href="styles.css">
+<style>
+.hero { position: relative; height: 600px; border-radius: var(--r); overflow: hidden; border: 1px solid var(--line); }
+.hero .map { position: absolute; inset: 0; height: 100%; }
+.hero-card { position: absolute; left: 24px; top: 24px; bottom: 24px; width: 430px; z-index: 500; background: var(--ov); backdrop-filter: blur(6px); border: 1px solid var(--ov-line); border-radius: var(--r); padding: 28px; color: var(--ov-ink); box-shadow: 0 12px 32px rgba(10, 20, 35, 0.18); display: flex; flex-direction: column; gap: 18px; }
+.hero-card h1 { font-size: 54px; line-height: 0.98; font-weight: 700; letter-spacing: 0.005em; }
+.hero-card h1 span { color: var(--ov-accent); }
+.hero-card .eyebrow { color: var(--ov-accent); }
+.hero-card p { color: var(--ov-ink-2); font-size: 15px; }
+.hero-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--ov-line); border-bottom: 1px solid var(--ov-line); }
+.hero-stats div { padding: 12px 0; display: flex; flex-direction: column; gap: 2px; }
+.hero-stats div + div { padding-left: 14px; border-left: 1px solid var(--ov-line); }
+.hero-stats b { font-family: var(--mono); font-size: 26px; font-weight: 500; color: var(--ov-ink); }
+.hero-stats span { font-size: 11.5px; color: var(--ov-ink-2); letter-spacing: 0.06em; text-transform: uppercase; font-family: var(--display); font-weight: 600; }
+.hero-legend { position: absolute; right: 18px; bottom: 34px; z-index: 500; background: var(--ov); color: var(--ov-ink); border: 1px solid var(--ov-line); border-radius: var(--r); padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; }
+.hero-coord { position: absolute; right: 18px; top: 16px; z-index: 500; font-family: var(--mono); font-size: 11.5px; color: var(--ov-ink); background: var(--ov); padding: 4px 8px; border-radius: 4px; }
+.watch { display: grid; grid-template-columns: 260px repeat(3, minmax(0, 1fr)); gap: 0; }
+.watch > div { padding: 18px 20px; border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+.watch > div:first-child { border-left: 0; }
+.watch .big { display: flex; align-items: center; gap: 12px; }
+.watch .big i { width: 46px; height: 46px; border-radius: 6px; display: block; flex: none; }
+.watch .big b { font-family: var(--display); font-size: 26px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.zone { position: relative; height: 380px; border-radius: var(--r); overflow: hidden; border: 1px solid var(--line); display: block; color: #FFFFFF; }
+.zone:hover { text-decoration: none; border-color: var(--accent); color: #FFFFFF; }
+.zone .map, .zone .imgs { position: absolute; inset: 0; height: 100%; }
+.zone .imgs img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.zone .imgs img.after { clip-path: inset(0 0 0 50%); }
+.zone .split { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: #FFFFFF; z-index: 3; }
+.zone .tagl { position: absolute; top: 14px; z-index: 4; font-family: var(--display); font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; padding: 4px 9px; border-radius: 4px; background: var(--ov); color: var(--ov-ink); }
+.zone .cap { position: absolute; left: 0; right: 0; bottom: 0; z-index: 500; padding: 18px 22px; background: linear-gradient(0deg, rgba(8, 18, 32, 0.92), rgba(8, 18, 32, 0.0)); display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.zone .cap h3 { font-size: 26px; }
+.zone .cap p { color: rgba(255, 255, 255, 0.82); font-size: 13.5px; margin-top: 2px; }
+.zone .cap .n { text-align: right; font-family: var(--mono); font-size: 24px; white-space: nowrap; }
+.zone .cap .n small { display: block; font-family: var(--display); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 255, 255, 0.72); }
+.how { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.how .panel-b { display: flex; flex-direction: column; gap: 12px; }
+.how .step { font-family: var(--display); font-size: 12.5px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+.how h3 { font-size: 22px; }
+.how p { color: var(--ink-2); font-size: 13.5px; }
+.sensors { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; }
+.sensors div { padding: 16px; border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.sensors div:first-child { border-left: 0; }
+.sensors svg { width: 30px; height: 30px; stroke: var(--accent); fill: none; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.sensors b { font-family: var(--display); font-size: 17px; font-weight: 600; letter-spacing: 0.02em; }
+.sensors span { font-size: 12px; color: var(--ink-3); }
+@media (max-width: 1180px) { .watch { grid-template-columns: repeat(2, minmax(0, 1fr)); } .watch > div:nth-child(odd) { border-left: 0; } .sensors { grid-template-columns: repeat(3, minmax(0, 1fr)); } .how { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 900px) {
+  .hero { height: auto; display: flex; flex-direction: column; }
+  .hero .map { position: relative; height: 340px; order: 2; }
+  .hero-card { position: relative; inset: auto; width: auto; border: 0; border-radius: 0; padding: 20px; background: var(--panel); }
+  .hero-card h1 { font-size: 40px; }
+  .hero-legend, .hero-coord { display: none; }
+  .zone { height: 300px; }
+  .sensors { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) { .watch { grid-template-columns: minmax(0, 1fr); } .watch > div { border-left: 0; border-top: 1px solid var(--line); } }
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="side" id="side"></aside>
+<div class="main">
+<header class="topbar" id="topbar"></header>
+<main class="content">
+
+<section class="hero" aria-label="Douala vue par satellite">
+  <div id="map" class="map" role="img" aria-label="Image satellite de Douala avec les quartiers colorés selon leur exposition aux inondations"></div>
+  <div class="hero-card">
+    <div class="eyebrow">Douala · Littoral, Cameroun</div>
+    <h1>Douala<br><span>sous l'eau</span></h1>
+    <p>Voir les crues depuis l'espace, comprendre pourquoi certains quartiers sont touchés, anticiper les 72 prochaines heures.</p>
+    <div class="hero-stats">
+      <div><b>92</b><span>quartiers suivis</span></div>
+      <div><b>9</b><span>épisodes étudiés</span></div>
+      <div><b>0,76</b><span>AUC, quartiers non vus</span></div>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:auto">
+      <a class="btn" href="03_quartiers.html">Explorer les quartiers</a>
+      <a class="btn sec" href="04_prevision.html">Prévision 72 h</a>
+    </div>
+  </div>
+  <span class="hero-coord">4,05° N · 9,70° E</span>
+  <div class="hero-legend">
+    <span class="kpi-label" style="font-size:11px">Exposition aux inondations</span>
+    <span class="ramp">0<span class="ramp-bar"><i></i><i></i><i></i><i></i><i></i></span>100</span>
+  </div>
+</section>
+
+<section class="panel" aria-label="Vigilance des 72 prochaines heures">
+  <div class="watch">
+    <div>
+      <span class="kpi-label">Vigilance Douala</span>
+      <span style="font-size:13.5px;color:var(--ink-2)" id="w-em"></span>
+      <a href="04_prevision.html" style="font-size:13.5px;margin-top:auto">Détail par quartier</a>
+    </div>
+    <div id="w24"></div><div id="w48"></div><div id="w72"></div>
+  </div>
+</section>
+
+<section class="grid g-2" aria-label="Zones d'étude">
+  <a class="zone" href="03_quartiers.html">
+    <div id="map2" class="map" aria-hidden="true"></div>
+    <span class="tagl" style="left:14px">Comprendre · Prévoir</span>
+    <div class="cap"><div><h3>Douala</h3><p>Crues éclair : exposition des quartiers et prévision</p></div><div class="n" id="z-n">–<small>quartiers en élevé au rejeu du 11/09</small></div></div>
+  </a>
+  <a class="zone" href="02_observer.html">
+    <div class="imgs" aria-hidden="true"><img src="assets/radar_oct_avant.jpg" alt=""><img class="after" src="assets/radar_oct_apres.jpg" alt=""></div>
+    <span class="split" aria-hidden="true"></span>
+    <span class="tagl" style="left:14px">Sans crue · 19/10/2025</span>
+    <span class="tagl" style="right:14px;background:var(--accent);color:var(--accent-ink)">Crue · 18/10/2024</span>
+    <div class="cap"><div><h3>Extrême-Nord · Logone</h3><p>Crues lentes : observation radar avant / après</p></div><div class="n">66 km²<small>détectés · 75 % de précision</small></div></div>
+  </a>
+</section>
+
+<section class="how" aria-label="Démarche">
+  <div class="panel"><div class="panel-b">
+    <span class="step">01 · Constater</span>
+    <svg class="illu" viewBox="0 0 320 170" role="img" aria-label="Un satellite radar émet un faisceau vers le sol ; l'eau calme apparaît sombre">
+      <defs><linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--accent);stop-opacity:0.35"/><stop offset="1" style="stop-color:var(--accent);stop-opacity:0.03"/></linearGradient></defs>
+      <rect class="sky" x="0" y="0" width="320" height="140" rx="4"/>
+      <path class="line" d="M10 40 Q160 -10 310 40" fill="none" stroke-dasharray="3 4"/>
+      <polygon points="214,40 120,140 250,140" fill="url(#beam)"/>
+      <g transform="translate(200,26)"><rect class="body" x="6" y="6" width="16" height="16" rx="2"/><rect class="q4 acc" x="-22" y="10" width="24" height="8" stroke-width="0.8"/><rect class="q4 acc" x="26" y="10" width="24" height="8" stroke-width="0.8"/><path class="acc" d="M14 22v6"/></g>
+      <path class="ground" d="M0 140 C40 132 70 146 110 138 L110 160 L0 160Z"/>
+      <ellipse class="dark water" cx="185" cy="146" rx="60" ry="8" stroke-width="1"/>
+      <path class="ground" d="M250 140 C280 134 300 146 320 138 L320 160 L250 160Z"/>
+      <text x="185" y="168" text-anchor="middle" font-size="10.5" letter-spacing="1">EAU · SIGNAL FAIBLE</text>
+      <text x="12" y="20" font-size="10.5" letter-spacing="1">SENTINEL-1 · NISAR</text>
+    </svg>
+    <h3>Le radar voit l'eau à travers les nuages</h3>
+    <p>L'eau calme renvoie peu d'écho : elle apparaît noire sur l'image, de jour comme de nuit.</p>
+  </div></div>
+  <div class="panel"><div class="panel-b">
+    <span class="step">02 · Comprendre</span>
+    <svg class="illu" viewBox="0 0 320 170" role="img" aria-label="Quartiers colorés selon leur exposition, traversés par un cours d'eau">
+      <g style="stroke:var(--panel)" stroke-width="2">
+        <polygon class="q2" points="20,30 90,20 110,70 50,90 15,70"/><polygon class="q4" points="90,20 170,25 160,75 110,70"/>
+        <polygon class="q3" points="170,25 250,30 240,80 160,75"/><polygon class="q1" points="250,30 305,40 300,95 240,80"/>
+        <polygon class="q1" points="15,70 50,90 60,145 10,150"/><polygon class="q5" points="50,90 110,70 160,75 150,140 60,145"/>
+        <polygon class="q4" points="160,75 240,80 235,145 150,140"/><polygon class="q2" points="240,80 300,95 305,150 235,145"/>
+      </g>
+      <path class="water" d="M0 105 C60 95 90 120 140 108 S230 90 320 112" fill="none" stroke-width="3"/>
+      <circle cx="105" cy="112" r="16" fill="none" style="stroke:#FFFFFF" stroke-width="1.5" stroke-dasharray="3 3"/>
+      <text x="126" y="164" font-size="10.5" letter-spacing="1">BÂTI DANS LE LIT DU COURS D'EAU</text>
+    </svg>
+    <h3>Pourquoi ce quartier et pas un autre</h3>
+    <p>Cours d'eau et drains, bâti construit dans les lits, densité de population, relief.</p>
+  </div></div>
+  <div class="panel"><div class="panel-b">
+    <span class="step">03 · Prévoir</span>
+    <svg class="illu" viewBox="0 0 320 170" role="img" aria-label="Pluie prévue et marée combinées en un niveau de risque">
+      <rect class="sky" x="0" y="0" width="320" height="170" rx="4"/>
+      <g transform="translate(26,22)"><path class="body" d="M14 36 a18 18 0 0 1 6-34 a24 24 0 0 1 44 6 a16 16 0 0 1 2 28 Z"/>
+        <g class="water" stroke-width="2" stroke-linecap="round"><path d="M22 46 l-4 10"/><path d="M38 46 l-4 10"/><path d="M54 46 l-4 10"/><path d="M30 62 l-4 10"/><path d="M46 62 l-4 10"/></g></g>
+      <path class="water" d="M10 140 C30 124 50 124 70 140 S110 156 130 140" fill="none" stroke-width="2.5"/>
+      <text x="14" y="162" font-size="10.5" letter-spacing="1">PLUIE · MARÉE</text>
+      <path class="acc" d="M140 90 H178" stroke-width="1.5"/><path class="acc" d="M172 84 l8 6 -8 6" fill="none" stroke-width="1.5"/>
+      <g transform="translate(250,112)">
+        <path d="M-58 0 A58 58 0 0 1 -29 -50" fill="none" style="stroke:var(--risk-low)" stroke-width="14"/>
+        <path d="M-27 -51 A58 58 0 0 1 27 -51" fill="none" style="stroke:var(--risk-mid)" stroke-width="14"/>
+        <path d="M29 -50 A58 58 0 0 1 58 0" fill="none" style="stroke:var(--risk-high)" stroke-width="14"/>
+        <path d="M0 0 L32 -30" style="stroke:var(--ink)" stroke-width="2.5" stroke-linecap="round"/><circle r="5" style="fill:var(--ink)"/>
+        <text x="0" y="24" text-anchor="middle" font-size="10.5" letter-spacing="1">24 · 48 · 72 H</text>
+      </g>
+    </svg>
+    <h3>Les 72 prochaines heures, puis 2050</h3>
+    <p>Pluie prévue et marée, croisées avec l'exposition de chaque quartier ; montée de la mer selon le GIEC.</p>
+  </div></div>
+</section>
+
+<section class="panel" aria-label="Données satellitaires utilisées">
+  <div class="panel-h"><h2>Constellation de données</h2><a href="06_methodologie.html">16 sources ouvertes</a></div>
+  <div class="sensors">
+    <div><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="12" y="12" width="8" height="8"/><path d="M4 14h8M20 14h8M4 18h8M20 18h8"/><path d="M16 20v6"/><path d="M10 28c4-3 8-3 12 0"/></svg><b>NISAR</b><span>Radar bande L · 2026</span></div>
+    <div><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="12" y="12" width="8" height="8"/><path d="M2 16h10M20 16h10"/><path d="M16 20l-6 8M16 20l6 8"/></svg><b>Sentinel-1</b><span>Radar bande C · OPERA</span></div>
+    <div><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 16a7 7 0 0 1 3-12 9 9 0 0 1 15 4 6 6 0 0 1-1 8z"/><path d="M11 21l-2 5M17 21l-2 5M23 21l-2 5"/></svg><b>GPM IMERG</b><span>Pluie · 2015-2026</span></div>
+    <div><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 26l8-12 6 8 5-6 9 10z"/><path d="M2 26h28"/></svg><b>Copernicus DEM</b><span>Relief et HAND · 30 m</span></div>
+    <div><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 18c4-4 8-4 12 0s8 4 12 0 4-3 4-3"/><path d="M2 24c4-4 8-4 12 0s8 4 12 0 4-3 4-3"/><path d="M16 4v8M12 8l4 4 4-4"/></svg><b>GIEC AR6</b><span>Niveau de la mer · 2100</span></div>
+    <div><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 5h22v22H5z"/><path d="M5 12l8 4 6-6 8 6M12 27l3-11"/></svg><b>Copernicus EMS</b><span>Cartes officielles · validation</span></div>
+  </div>
+</section>
+</main>
+<footer class="footer">Imagerie © Esri, Maxar. Données : NASA (GPM IMERG, OPERA, NISAR, Sea Level Projection Tool), Copernicus (Sentinel-1, DEM GLO-30, EMS), ASF, WorldPop, ESA WorldCover, OpenStreetMap (ODbL), Open-Meteo (CC BY 4.0).</footer>
+</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="app.js"></script>
+<script src="data/quartiers.js"></script>
+<script src="data/arrondissements.js"></script>
+<script src="data/previsions.js"></script>
+<script src="data/modeles.js"></script>
+<script>
+Shell.mount({ page: "accueil", crumbs: ["floodProject", "Accueil"], zone: "DLA", status: "PIPELINE 14/11/2026 · OK" });
+const fr = Shell.fr, P = window.PREVISIONS.actuelle, H = window.MODELES.prevision.horizons;
+const fmt = (d) => new Date(d).toLocaleString("fr-FR", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Douala" });
+document.getElementById("w-em").textContent = "Émise le " + fmt(P.emission);
+[24, 48, 72].forEach((h) => {
+  const z = H[String(h)], n = z.niveau_ville;
+  document.getElementById("w" + h).innerHTML = `<span class="kpi-label">+${h} h · <span class="mono" style="letter-spacing:0">${fmt(z.date_cible)}</span></span>
+    <div class="big"><i class="sw-${n}" aria-hidden="true"></i><b class="lvl-word ${n}">${Shell.LEVEL[n].label}</b></div>
+    <span class="mono" style="font-size:12.5px;color:var(--ink-3)">pluie ${fr(z.pluie_2j_max_mm, 1)} mm · marée ${fr(z.maree_haute_2j_m, 2)} m</span>`;
+});
+
+// Image satellite et exposition des quartiers.
+const m = Shell.map("map", { base: "imagery", zoom: false });
+const lay = L.geoJSON(window.QUARTIERS, {
+  style: (f) => ({ color: "rgba(255,255,255,0.7)", weight: 0.7, fillColor: Shell.scoreColor(f.properties.score), fillOpacity: 0.72 }),
+  onEachFeature: (f, l) => l.bindTooltip(`<div class="map-tip"><b>${f.properties.nom}</b><br>Score ${fr(f.properties.score, 1)} · rang ${f.properties.rang} / 92</div>`, { sticky: true })
+});
+m.fitBounds(lay.getBounds(), { paddingTopLeft: [470, 20], paddingBottomRight: [20, 20] });
+lay.addTo(m);
+L.geoJSON(window.ARRONDISSEMENTS, { style: { color: "#FFFFFF", weight: 1.3, fill: false, opacity: 0.8 }, interactive: false }).addTo(m);
+lay.getLayers().filter((l) => [1, 2, 3, 5].includes(l.feature.properties.rang)).forEach((l) => {
+  L.marker(l.getBounds().getCenter(), { interactive: false, icon: L.divIcon({ className: "", html: `<span class="map-label-q">${l.feature.properties.rang} · ${l.feature.properties.nom}</span>`, iconSize: null }) }).addTo(m);
+});
+
+// Vignette Douala : rejeu du 11/09/2026 sur l'imagerie.
+const m2 = Shell.map("map2", { base: "imagery", zoom: false });
+const R = window.PREVISIONS.rejeux["2026-09-11"];
+const lv = Object.fromEntries(R.quartiers.map((q) => [q.quartier, q.niveau]));
+const lay2 = L.geoJSON(window.QUARTIERS, { interactive: false, style: (f) => ({ color: "rgba(0,0,0,0.5)", weight: 0.6, fillColor: `url(#p-${lv[f.properties.nom]})`, fillOpacity: 0.78 }) });
+m2.fitBounds(lay2.getBounds(), { padding: [10, 10] });
+lay2.addTo(m2);
+Shell.addPatterns("map2");
+document.getElementById("z-n").firstChild.textContent = R.quartiers.filter((q) => q.niveau === "eleve").length;
+[m2].forEach((x) => { x.dragging.disable(); x.doubleClickZoom.disable(); });
+</script>
+</body>
+</html>

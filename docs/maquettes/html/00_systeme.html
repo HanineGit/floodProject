@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Système de design · floodProject</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+.sw { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+.sw div { border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: var(--panel); }
+.sw i { display: block; height: 56px; }
+.sw span { display: block; padding: 8px 10px; font-size: 13px; line-height: 1.4; }
+.sw code { font-family: var(--mono); font-size: 12px; color: var(--ink-3); display: block; }
+.spec { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 0; }
+.spec > * { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.spec dt { font-family: var(--mono); font-size: 12.5px; color: var(--ink-3); }
+.spec dd { margin: 0; }
+.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.skel { background: linear-gradient(90deg, var(--line) 0, var(--panel-2) 40%, var(--line) 80%); border-radius: 3px; height: 12px; }
+.ico { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+.ico div { border: 1px solid var(--line); border-radius: var(--r); padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-2); background: var(--panel); }
+.ico svg { width: 22px; height: 22px; stroke: var(--ink); fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+h2.sec { font-size: 19px; margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="side" id="side"></aside>
+<div class="main">
+<header class="topbar" id="topbar"></header>
+<main class="content">
+
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Référence pour l'équipe frontend</div>
+    <h1>Système de design</h1>
+    <p>Toutes les valeurs sont définies une seule fois, en variables CSS dans <span class="mono">styles.css</span>. Les écrans n'utilisent aucune couleur, taille ou ombre en dehors de cette liste.</p>
+  </div>
+</div>
+
+<section class="panel"><div class="panel-h"><h2>Principes</h2></div>
+  <div class="panel-b grid g-4">
+    <div><b>L'image d'abord</b><p class="muted" style="margin-top:4px;font-size:14px">Imagerie satellite, cartes et schémas portent le message. Une phrase par bloc, les chiffres font le reste.</p></div>
+    <div><b>Un seul accent</b><p class="muted" style="margin-top:4px;font-size:14px">Bleu franc pour l'action et la sélection, bleu nuit pour la navigation. Les couleurs vives sont réservées aux niveaux de risque.</p></div>
+    <div><b>Jamais la couleur seule</b><p class="muted" style="margin-top:4px;font-size:14px">Chaque niveau combine couleur, motif et libellé. Contrastes de texte ≥ 4,5:1.</p></div>
+    <div><b>Chiffres alignés</b><p class="muted" style="margin-top:4px;font-size:14px">Valeurs mesurées en police à chasse fixe, chiffres tabulaires, alignées à droite dans les tableaux.</p></div>
+  </div>
+</section>
+
+<section class="panel"><div class="panel-h"><h2>Couleurs</h2><span class="meta">variables CSS</span></div>
+  <div class="panel-b" style="display:flex;flex-direction:column;gap:20px">
+    <div><h3 style="font-size:14px;margin-bottom:10px">Neutres et structure</h3><div class="sw" id="sw-neutral"></div></div>
+    <div><h3 style="font-size:14px;margin-bottom:10px">Accent et états</h3><div class="sw" id="sw-accent"></div></div>
+    <div><h3 style="font-size:14px;margin-bottom:10px">Échelle des scores (0 – 100, classes de 20)</h3><div class="sw" id="sw-seq"></div></div>
+    <div><h3 style="font-size:14px;margin-bottom:10px">Niveaux de risque et cartographie</h3><div class="sw" id="sw-risk"></div></div>
+  </div>
+</section>
+
+<section class="grid g-2">
+  <div class="panel"><div class="panel-h"><h2>Typographie</h2><span class="meta">Barlow Semi Condensed · IBM Plex Sans · IBM Plex Mono (Google Fonts, licence OFL)</span></div>
+    <div class="panel-b"><dl class="spec">
+      <dt>Titre de page<br>Barlow 34 / 600</dt><dd><span style="font-family:var(--display);font-size:34px;font-weight:600">Prévision à 72 heures</span></dd>
+      <dt>Titre de panneau<br>Barlow 17 / 600</dt><dd><span style="font-family:var(--display);font-size:17px;font-weight:600">Quartiers concernés</span></dd>
+      <dt>Surtitre<br>Barlow 12,5 / 600 / +0,16em</dt><dd><span class="eyebrow">Douala · risque d'inondation</span></dd>
+      <dt>Texte courant<br>Plex Sans 14,5 / 400 / 1,5</dt><dd>Le score est la probabilité qu'un quartier soit touché lors d'un épisode de fortes pluies.</dd>
+      <dt>Texte secondaire<br>13,5 / 400 / ink-3</dt><dd class="muted" style="font-size:13.5px">Contours approchés à partir d'OpenStreetMap</dd>
+      <dt>Chiffre clé<br>Plex Mono 32 / 500</dt><dd><span class="kpi-value">66,1<small>km²</small></span></dd>
+      <dt>Valeur de tableau<br>Mono 13,5</dt><dd class="mono" style="font-size:13.5px">74,8 % · 0,64 · 19/10/2025</dd>
+    </dl></div>
+  </div>
+  <div class="panel"><div class="panel-h"><h2>Espacements, rayons, grilles</h2></div>
+    <div class="panel-b"><dl class="spec">
+      <dt>Unité</dt><dd>4 px ; espacements utilisés : 4, 8, 12, 16, 20, 24, 28</dd>
+      <dt>Rayon</dt><dd>6 px (panneaux, boutons, champs) ; 4 px (étiquettes)</dd>
+      <dt>Bordure</dt><dd>1 px <span class="mono">--line</span> ; champs <span class="mono">--line-2</span></dd>
+      <dt>Barre latérale</dt><dd>232 px, bleu nuit, fixe ; repliée sous 900 px (bouton menu)</dd>
+      <dt>Barre supérieure</dt><dd>58 px, blanche, collante</dd>
+      <dt>Contenu</dt><dd>marge 28 px (16 px sur mobile), largeur max 1 520 px</dd>
+      <dt>Grille principale</dt><dd>carte fluide + colonne de 380 px ; une colonne sous 1 180 px</dd>
+      <dt>Points de rupture</dt><dd class="mono">1 180 · 900 · 520 px</dd>
+      <dt>Cible tactile</dt><dd>40 px minimum (44 px sur mobile)</dd>
+    </dl></div>
+  </div>
+</section>
+
+<section class="panel"><div class="panel-h"><h2>Composants</h2></div>
+  <div class="panel-b" style="display:flex;flex-direction:column;gap:22px">
+    <div><h3 style="font-size:14px;margin-bottom:10px">Boutons</h3><div class="row">
+      <button class="btn" type="button">Action principale</button>
+      <button class="btn sec" type="button">Action secondaire</button>
+      <button class="btn ghost" type="button">Lien d'action</button>
+      <button class="btn sec" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Télécharger</button>
+      <button class="btn" type="button" disabled style="opacity:0.45;cursor:not-allowed">Désactivé</button>
+    </div></div>
+    <div><h3 style="font-size:14px;margin-bottom:10px">Sélecteurs</h3><div class="row">
+      <div class="seg" role="group" aria-label="Exemple"><button type="button" aria-pressed="true">Octobre 2024</button><button type="button" aria-pressed="false">Novembre 2024</button></div>
+      <select class="select"><option>Douala</option></select>
+      <input class="input" placeholder="Nom du quartier" style="width:240px">
+      <label class="check"><input type="checkbox" checked>Contour officiel</label>
+    </div></div>
+    <div><h3 style="font-size:14px;margin-bottom:10px">Onglets</h3>
+      <div class="tabs"><button type="button" aria-selected="true">+24 h</button><button type="button" aria-selected="false">+48 h</button><button type="button" aria-selected="false">+72 h</button></div></div>
+    <div><h3 style="font-size:14px;margin-bottom:10px">Niveaux de risque</h3><div class="row" id="lv"></div></div>
+    <div><h3 style="font-size:14px;margin-bottom:10px">Étiquettes d'état</h3><div class="row">
+      <span class="tag ok">Actif</span><span class="tag ok">À jour</span><span class="tag warn">À vérifier</span><span class="tag warn">À actualiser</span><span class="tag info">En préparation</span><span class="tag neutral">Retiré</span>
+    </div></div>
+    <div><h3 style="font-size:14px;margin-bottom:10px">Bandeaux</h3><div style="display:flex;flex-direction:column;gap:10px">
+      <div class="notice warn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L2 21h20z"/><path d="M12 10v5"/><path d="M12 18h.01"/></svg><span><b>Prévision expérimentale.</b> Permanent sur l'écran Prévision, non masquable.</span></div>
+      <div class="notice info"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg><span>Information de contexte ou règle de gestion.</span></div>
+    </div></div>
+    <div class="grid g-3">
+      <div class="panel kpi"><span class="kpi-label">Tuile chiffre clé</span><span class="kpi-value">0,76<small>AUC</small></span><span class="kpi-note">Libellé, valeur en mono, note</span></div>
+      <div class="panel"><div class="panel-h"><h2>Liste de valeurs</h2></div><div class="panel-b"><dl class="dl"><dt>Précision</dt><dd>74,8 %</dd><dt>Rappel</dt><dd>55,6 %</dd></dl></div></div>
+      <div class="panel"><div class="panel-h"><h2>Légendes</h2></div><div class="panel-b" style="display:flex;flex-direction:column;gap:12px">
+        <span class="ramp">0<span class="ramp-bar"><i></i><i></i><i></i><i></i><i></i></span>100</span>
+        <span class="legend"><span><i style="background:var(--water);opacity:0.8"></i>Eau détectée</span><span><i style="border:2px dashed var(--ems)"></i>Copernicus EMS</span></span>
+      </div></div>
+    </div>
+    <div><h3 style="font-size:14px;margin-bottom:10px">Tableau</h3>
+      <div class="panel"><table class="t"><thead><tr><th scope="col" class="num">Rang</th><th scope="col">Quartier</th><th scope="col" style="width:35%">Score</th><th scope="col" class="num">HAND</th></tr></thead><tbody>
+        <tr><td class="num">1</td><th scope="row">Bonamoussadi</th><td><div class="barcell"><div class="bar"><span style="width:90.7%"></span></div><span class="mono">90,7</span></div></td><td class="num">8,4 m</td></tr>
+        <tr class="sel"><td class="num">10</td><th scope="row">New Bell <span class="muted" style="font-weight:400">(ligne sélectionnée)</span></th><td><div class="barcell"><div class="bar"><span style="width:73%"></span></div><span class="mono">73,0</span></div></td><td class="num">1,2 m</td></tr>
+      </tbody></table></div>
+    </div>
+  </div>
+</section>
+
+<section class="panel"><div class="panel-h"><h2>Composants illustratifs</h2><span class="meta">fonctions Shell.ring, gauge, venn, spider, pictos dans app.js</span></div>
+  <div class="panel-b grid g-4" style="gap:18px">
+    <figure style="margin:0"><div id="cx-ring" class="rings"></div><figcaption class="muted" style="font-size:12.5px;margin-top:8px">Anneau : une proportion (précision, rappel, score).</figcaption></figure>
+    <figure style="margin:0"><div id="cx-gauge"></div><figcaption class="muted" style="font-size:12.5px">Jauge : indice et seuils des trois niveaux.</figcaption></figure>
+    <figure style="margin:0"><div id="cx-venn"></div><figcaption class="muted" style="font-size:12.5px">Recouvrement : surfaces officielle et détectée, aires proportionnelles.</figcaption></figure>
+    <figure style="margin:0"><div id="cx-spider"></div><figcaption class="muted" style="font-size:12.5px">Profil : rang de chaque indicateur, médiane en pointillé.</figcaption></figure>
+    <figure style="margin:0"><div id="cx-pictos"></div><figcaption class="muted" style="font-size:12.5px;margin-top:8px">Pictogrammes : un compte sur un total.</figcaption></figure>
+    <figure style="margin:0"><div class="tiles" style="grid-template-columns:1fr 1fr"><div class="tile eleve"><b>Bonamoussadi</b><span>Élevé · 0,78</span></div><div class="tile modere"><b>Akwa</b><span>Modéré · 0,41</span></div></div><figcaption class="muted" style="font-size:12.5px;margin-top:8px">Tuiles de niveau : fond hachuré + libellé.</figcaption></figure>
+    <figure style="margin:0;grid-column:span 2"><div class="icard"><div class="ic"><span id="cx-rain"></span></div><div><b>Carte à pictogramme</b><div class="v">30,8 mm</div><small>pluie maximale sur 2 jours</small></div></div><figcaption class="muted" style="font-size:12.5px;margin-top:8px">Carte : pictogramme, valeur en chasse fixe, libellé court. Variantes de pastille : bleue, ambre (« warm »), rouge (« hot »).</figcaption></figure>
+  </div>
+</section>
+
+<section class="grid g-3">
+  <div class="panel"><div class="panel-h"><h2>État : chargement</h2></div><div class="panel-b" style="display:flex;flex-direction:column;gap:10px" aria-busy="true">
+    <div class="skel" style="width:40%"></div><div class="skel" style="width:90%;height:28px"></div><div class="skel" style="width:70%"></div><div class="skel" style="width:80%"></div>
+    <p class="muted" style="font-size:13px">Squelettes gris, sans animation clignotante. Délai avant affichage : 300 ms.</p></div></div>
+  <div class="panel"><div class="panel-h"><h2>État : vide</h2></div><div class="panel-b"><div style="border:1px dashed var(--line-2);border-radius:var(--r);padding:16px;font-size:14px;color:var(--ink-2)"><b style="color:var(--ink);display:block;margin-bottom:4px">Aucune fenêtre critique</b>La pluie prévue reste sous 10 mm en 6 heures sur toute la période.</div>
+    <p class="muted" style="font-size:13px;margin-top:10px">Toujours expliquer pourquoi c'est vide.</p></div></div>
+  <div class="panel"><div class="panel-h"><h2>État : erreur</h2></div><div class="panel-b"><div class="notice warn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L2 21h20z"/><path d="M12 10v5"/><path d="M12 18h.01"/></svg><span>Prévisions indisponibles : le service Open-Meteo ne répond pas. Dernière prévision valide : 14/11 10:00. <a href="#">Réessayer</a></span></div>
+    <p class="muted" style="font-size:13px;margin-top:10px">Dire ce qui manque, depuis quand, et quoi faire.</p></div></div>
+</section>
+
+<section class="grid g-2">
+  <div class="panel"><div class="panel-h"><h2>Icônes</h2><span class="meta">trait 1,6 px, 24 × 24, couleur du texte</span></div><div class="panel-b"><div class="ico" id="ico"></div></div></div>
+  <div class="panel"><div class="panel-h"><h2>Règles de rédaction</h2></div><div class="panel-b">
+    <dl class="spec">
+      <dt>Ton</dt><dd>Factuel, phrases courtes, sans superlatif ni formule promotionnelle.</dd>
+      <dt>Chiffres</dt><dd>Format français : virgule décimale, espace des milliers (<span class="mono">1 937,9 km²</span>).</dd>
+      <dt>Dates</dt><dd><span class="mono">JJ/MM/AAAA</span> à l'écran, heure de Douala ; ISO 8601 UTC dans les fichiers.</dd>
+      <dt>Sources</dt><dd>Attribution sous chaque carte et en pied de page.</dd>
+      <dt>Incertitude</dt><dd>Toujours afficher la limite à côté du résultat (fourchette, validation).</dd>
+      <dt>Langues</dt><dd>FR et EN, toutes les chaînes passent par des clés de traduction.</dd>
+    </dl></div></div>
+</section>
+</main>
+<footer class="footer">Système de design floodProject · version des maquettes du 14/11/2026.</footer>
+</div>
+</div>
+<script src="app.js"></script>
+<script>
+Shell.mount({ page: "systeme", crumbs: ["Référence", "Système de design"] });
+// Nuanciers lus dans les variables du thème actif : ils restent justes si styles.css change.
+const sw = (id, list) => document.getElementById(id).innerHTML = list.map(([v, use, style]) => {
+  const hex = Shell.css("--" + v).toUpperCase();
+  return `<div><i style="${style || "background:var(--" + v + ")"}"></i><span><b>${use}</b><code>--${v} · ${hex}</code></span></div>`;
+}).join("");
+sw("sw-neutral", [["ink", "Texte principal"], ["ink-2", "Texte courant"], ["ink-3", "Texte secondaire"], ["line", "Filets"], ["line-2", "Bordures de champs"], ["bg", "Fond d'application"], ["panel", "Panneaux", "background:var(--panel);border-bottom:1px solid var(--line)"], ["side", "Barre latérale"]]);
+sw("sw-accent", [["accent", "Action, sélection"], ["accent-2", "Survol, liens"], ["accent-soft", "Fond sélectionné"], ["side-mark", "Repère du menu actif"], ["ok", "État valide"], ["warn-soft", "Avertissement"], ["warn-ink", "Texte d'avertissement"]]);
+sw("sw-seq", [["seq-1", "0 – 20"], ["seq-2", "20 – 40"], ["seq-3", "40 – 60"], ["seq-4", "60 – 80"], ["seq-5", "80 – 100"]]);
+sw("sw-risk", [["risk-low", "Faible · points", "background:radial-gradient(var(--risk-low-line) 1.2px,var(--risk-low) 1.6px) 0 0/6px 6px"], ["risk-mid", "Modéré · hachures", "background:repeating-linear-gradient(45deg,var(--risk-mid-line) 0 2px,var(--risk-mid) 2px 7px)"], ["risk-high", "Élevé · hachures serrées", "background:repeating-linear-gradient(45deg,var(--risk-high-line) 0 2px,var(--risk-high) 2px 5px)"], ["water", "Eau détectée"], ["ems", "Référence officielle"]]);
+document.getElementById("lv").innerHTML = ["faible", "modere", "eleve"].map(Shell.lvlTag).join("") + '<span class="muted" style="font-size:13.5px">Couleur + motif + libellé, partout (carte, tableaux, onglets, alertes).</span>';
+const NOMS = { rain: "Pluie", tide: "Marée", soil: "Sol saturé", river: "Cours d'eau", drain: "Drain", house: "Bâti", people: "Population", height: "Hauteur", city: "Ville", sat: "Satellite", radar: "Radar", check: "Validé", target: "Précision", layers: "Couches", model: "Modèle", db: "Base", grid: "Grille", filter: "Filtre", alert: "Alerte", clock: "Temps", mangrove: "Mangrove", publish: "Publier", doc: "Document" };
+document.getElementById("ico").innerHTML = Shell.icons.map((n) => `<div>${Shell.icon(n, 22)}${NOMS[n] || n}</div>`).join("");
+document.getElementById("cx-ring").innerHTML = Shell.ring(0.748, { size: 84 }) + Shell.ring(0.556, { size: 84, color: Shell.css("--seq-3") });
+document.getElementById("cx-gauge").innerHTML = Shell.gauge(0.86, 0.5, 0.75, { width: 240 });
+document.getElementById("cx-venn").innerHTML = Shell.venn(89.0, 66.1, 49.5, { width: 300, height: 190 });
+document.getElementById("cx-spider").innerHTML = Shell.spider([["COURS D'EAU", 0.99], ["DRAINS", 0.93], ["BÂTI EN LIT", 0.97], ["DENSITÉ", 0.97], ["ALTITUDE", 0.91], ["SOL BÂTI", 0.71]].map(([l, v]) => ({ label: l, v, med: 0.5 })), { size: 240 });
+document.getElementById("cx-pictos").innerHTML = Shell.pictos("rain", 2, 9, Shell.css("--water")) + "<br>" + Shell.pictos("people", 7, 10, Shell.css("--risk-high"));
+document.getElementById("cx-rain").outerHTML = Shell.icon("rain", 22);
+</script>
+</body>
+</html>

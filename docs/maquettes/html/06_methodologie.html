@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Méthode et données · floodProject</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+.layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; align-items: start; }
+.toc { position: sticky; top: 84px; display: flex; flex-direction: column; border-left: 1px solid var(--line-2); }
+.toc a { padding: 7px 14px; color: var(--ink-2); font-size: 14px; margin-left: -1px; border-left: 2px solid transparent; }
+.toc a:hover { color: var(--ink); text-decoration: none; border-left-color: var(--line-2); }
+.toc a.on { color: var(--accent); border-left-color: var(--accent); font-weight: 600; }
+.flow { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; }
+.step { position: relative; padding: 14px 14px 14px 0; }
+.step .n { font-family: var(--mono); font-size: 12px; color: var(--accent-2); }
+.step .k { font-weight: 600; margin: 2px 0 4px; }
+.step p { font-size: 13.5px; color: var(--ink-2); }
+.step .rail { height: 3px; background: var(--accent); margin-bottom: 12px; position: relative; }
+.step .rail::after { content: ""; position: absolute; left: 0; top: -4px; width: 11px; height: 11px; border-radius: 50%; background: var(--panel); border: 2px solid var(--accent); }
+.hbar { display: grid; grid-template-columns: 96px minmax(0, 1fr) 52px; gap: 10px; align-items: center; font-size: 13.5px; margin-bottom: 7px; }
+.hbar .track { position: relative; height: 14px; background: var(--panel-2); border: 1px solid var(--line); }
+.hbar .track span { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent-2); }
+.hbar .track i { position: absolute; top: -3px; bottom: -3px; width: 1px; background: var(--ink); }
+section[id] { scroll-margin-top: 80px; }
+@media (max-width: 1180px) { .layout { grid-template-columns: minmax(0, 1fr); } .toc { display: none; } .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="side" id="side"></aside>
+<div class="main">
+<header class="topbar" id="topbar"></header>
+<main class="content">
+
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Référence</div>
+    <h1>Méthode et données</h1>
+    <p>Toutes les données utilisées sont ouvertes. Chaque fichier est enregistré avec sa source, sa date d'acquisition et son empreinte SHA-256.</p>
+  </div>
+  <a class="btn sec" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Rapport technique (PDF)</a>
+</div>
+
+<div class="layout">
+  <nav class="toc" aria-label="Sommaire">
+    <a href="#zones" class="on">Deux zones</a>
+    <a href="#chaine">Chaîne de traitement</a>
+    <a href="#modeles">Modèles</a>
+    <a href="#validation">Validation</a>
+    <a href="#sources">Sources et licences</a>
+    <a href="#limites">Limites</a>
+  </nav>
+
+  <div style="display:flex;flex-direction:column;gap:20px;min-width:0">
+    <section id="zones" class="panel">
+      <div class="panel-h"><h2>Pourquoi deux zones d'étude</h2><span class="meta">hauteur d'eau dans le temps · passages du satellite radar</span></div>
+      <div class="panel-b grid g-2" style="gap:24px">
+        <figure style="margin:0">
+          <svg class="illu" viewBox="0 0 460 190" role="img" aria-label="Douala : la crue dure quelques heures et tombe entre deux passages du satellite">
+            <rect class="sky" x="0" y="0" width="460" height="160" rx="4"/>
+            <line x1="20" y1="140" x2="445" y2="140" class="line" stroke-width="1.5"/>
+            <path d="M20 138 H205 C214 138 216 40 224 40 C232 40 236 138 246 138 H445" fill="none" class="water" stroke-width="3"/>
+            <path d="M205 138 C214 138 216 40 224 40 C232 40 236 138 246 138 Z" style="fill:var(--water);opacity:0.25"/>
+            <g class="acc" stroke-width="2"><line x1="70" y1="18" x2="70" y2="140" stroke-dasharray="3 4"/><line x1="170" y1="18" x2="170" y2="140" stroke-dasharray="3 4"/><line x1="290" y1="18" x2="290" y2="140" stroke-dasharray="3 4"/><line x1="400" y1="18" x2="400" y2="140" stroke-dasharray="3 4"/></g>
+            <g style="fill:var(--accent)"><circle cx="70" cy="140" r="5"/><circle cx="170" cy="140" r="5"/><circle cx="290" cy="140" r="5"/><circle cx="400" cy="140" r="5"/></g>
+            <text x="224" y="30" text-anchor="middle" font-size="12" letter-spacing="1" style="fill:var(--ink-2)">QUELQUES HEURES</text>
+            <text x="70" y="14" text-anchor="middle" font-size="10.5" letter-spacing="1">PASSAGE</text>
+            <text x="20" y="178" font-size="12" letter-spacing="1" style="fill:var(--ink)">DOUALA · CRUE ÉCLAIR</text>
+            <text x="445" y="178" text-anchor="end" font-size="12" letter-spacing="1" style="fill:var(--risk-high)">LE RADAR LA MANQUE</text>
+          </svg>
+          <figcaption style="font-size:13.5px;color:var(--ink-2);margin-top:6px">On explique et on prévoit : exposition des quartiers, pluie et marée.</figcaption>
+        </figure>
+        <figure style="margin:0">
+          <svg class="illu" viewBox="0 0 460 190" role="img" aria-label="Plaine du Logone : la crue dure des semaines, plusieurs passages du satellite la voient">
+            <rect class="sky" x="0" y="0" width="460" height="160" rx="4"/>
+            <line x1="20" y1="140" x2="445" y2="140" class="line" stroke-width="1.5"/>
+            <path d="M20 138 H90 C130 138 140 52 180 50 H330 C370 52 380 138 420 138 H445" fill="none" class="water" stroke-width="3"/>
+            <path d="M90 138 C130 138 140 52 180 50 H330 C370 52 380 138 420 138 Z" style="fill:var(--water);opacity:0.25"/>
+            <g class="acc" stroke-width="2"><line x1="70" y1="18" x2="70" y2="140" stroke-dasharray="3 4"/><line x1="170" y1="18" x2="170" y2="140" stroke-dasharray="3 4"/><line x1="290" y1="18" x2="290" y2="140" stroke-dasharray="3 4"/><line x1="400" y1="18" x2="400" y2="140" stroke-dasharray="3 4"/></g>
+            <g style="fill:var(--accent)"><circle cx="70" cy="140" r="5"/><circle cx="400" cy="140" r="5"/></g>
+            <g style="fill:var(--ok)"><circle cx="170" cy="56" r="7"/><circle cx="290" cy="50" r="7"/></g>
+            <path d="M166 56 l3 3 5-6 M286 50 l3 3 5-6" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+            <text x="255" y="40" text-anchor="middle" font-size="12" letter-spacing="1" style="fill:var(--ink-2)">PLUSIEURS SEMAINES</text>
+            <text x="20" y="178" font-size="12" letter-spacing="1" style="fill:var(--ink)">LOGONE · CRUE LENTE</text>
+            <text x="445" y="178" text-anchor="end" font-size="12" letter-spacing="1" style="fill:var(--ok)">LE RADAR LA VOIT</text>
+          </svg>
+          <figcaption style="font-size:13.5px;color:var(--ink-2);margin-top:6px">On constate et on valide : avant / après radar, comparé à Copernicus EMS.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="chaine" class="panel">
+      <div class="panel-h"><h2>Chaîne de traitement</h2><span class="meta mono">python -m pipeline [--zone yagoua] &lt;étape&gt;</span></div>
+      <div class="panel-b"><div class="flow" id="flow"></div></div>
+    </section>
+
+    <section id="modeles" class="grid g-3">
+      <div class="panel"><div class="panel-h"><h2>Détection radar</h2><span class="tag ok">FUSION</span></div><div class="panel-b" id="md-1"></div></div>
+      <div class="panel"><div class="panel-h"><h2>Exposition des quartiers</h2><span class="tag ok">rl-20261114</span></div><div class="panel-b" id="md-2"></div></div>
+      <div class="panel"><div class="panel-h"><h2>Prévision 72 h</h2><span class="tag ok">prev-20261114</span></div><div class="panel-b" id="md-3"></div></div>
+    </section>
+
+    <section id="validation" class="panel">
+      <div class="panel-h"><h2>Validation</h2><span class="meta">chaque épisode est prédit par un modèle qui ne l'a pas vu</span></div>
+      <div class="panel-b grid g-2" style="gap:28px">
+        <div>
+          <h3 style="font-size:15px;margin-bottom:10px">Exposition des quartiers : AUC par épisode caché</h3>
+          <div id="auc"></div>
+          <p class="muted" style="font-size:12.5px;margin-top:8px">Trait vertical : 0,5, niveau du hasard.</p>
+        </div>
+        <div>
+          <h3 style="font-size:15px;margin-bottom:10px">Prévision : rang du jour d'inondation dans sa saison</h3>
+          <div id="pct"></div>
+          <p class="muted" style="font-size:12.5px;margin-top:8px">Trait vertical : 70 %. Un rang de 90 % signifie que le jour était plus à risque que 90 % des jours de la saison.</p>
+        </div>
+      </div>
+      <div class="panel-b" style="border-top:1px solid var(--line)"><h3 style="font-size:15px;margin-bottom:12px">Détection radar à Yagoua, face à Copernicus EMS</h3><div class="grid g-2" style="gap:16px" id="radar-val"></div></div>
+    </section>
+
+    <section id="sources" class="panel">
+      <div class="panel-h"><h2>Sources et licences</h2><span class="meta">16 jeux de données</span></div>
+      <div class="panel-b"><div class="grid g-4" style="gap:10px" id="src"></div></div>
+    </section>
+
+    <section id="limites" class="panel">
+      <div class="panel-h"><h2>Limites connues</h2></div>
+      <div class="panel-b">
+        <div class="grid g-2" style="gap:12px" id="lim"></div>
+      </div>
+    </section>
+  </div>
+</div>
+</main>
+<footer class="footer">floodProject · NASA Space Apps Challenge Douala 2026 · défi « Dancing with the SARs ».</footer>
+</div>
+</div>
+<script src="app.js"></script>
+<script src="data/modeles.js"></script>
+<script>
+Shell.mount({ page: "methode", crumbs: ["Référence", "Méthode et données"] });
+const fr = Shell.fr, MS = window.MODELES.susceptibilite, MP = window.MODELES.prevision;
+const STEPS = [
+  ["ingest", "Collecte", "Téléchargement HTTPS, catalogue avec source, date et SHA-256."],
+  ["preprocess", "Grille 30 m", "Reprojection de toutes les couches sur une grille commune."],
+  ["detect", "Détection", "Lee, Otsu, log-rapport, OPERA DSWx, masques d'eau habituelle."],
+  ["validate", "Validation", "Comparaison pixel à pixel avec Copernicus EMS."],
+  ["aggregate", "Quartiers", "Indicateurs et modèle d'exposition par quartier."],
+  ["forecast", "Prévision", "Déclenchement pluie et marée, puis niveau par quartier."],
+  ["export", "Publication", "Fichiers du contrat de données, chargés en base PostGIS."]
+];
+const STEP_IC = ["sat", "grid", "radar", "check", "city", "rain", "publish"];
+document.getElementById("flow").innerHTML = STEPS.map((s, i) => `<div class="step"><div class="rail"></div>
+  <div style="width:46px;height:46px;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;margin-bottom:10px">${Shell.icon(STEP_IC[i], 24)}</div>
+  <div class="n">${String(i + 1).padStart(2, "0")} · ${s[0]}</div><div class="k">${s[1]}</div><p>${s[2]}</p></div>`).join("");
+const M = MP.metriques;
+const chips = (list) => `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px">${list.map((t) => `<span class="tag neutral">${t}</span>`).join("")}</div>`;
+const head = (ic, ringHtml, t) => `<div style="display:flex;align-items:center;gap:14px"><div style="width:52px;height:52px;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center">${Shell.icon(ic, 28)}</div>${ringHtml}<div style="font-size:13px;color:var(--ink-2)">${t}</div></div>`;
+document.getElementById("md-1").innerHTML = head("radar", Shell.ring(0.64, { size: 70, width: 7, text: "0,64" }), "F1 en octobre 2024") + chips(["Filtre de Lee 5×5", "Seuil d'Otsu", "Log-rapport −3 dB", "HAND < 15 m", "≥ 0,5 ha"]);
+document.getElementById("md-2").innerHTML = head("model", Shell.ring(MS.metriques.auc_quartier_cache, { size: 70, width: 7, text: Shell.fr(MS.metriques.auc_quartier_cache, 2) }), "AUC sur quartiers non vus") + chips(["Régression logistique", "11 variables", "Population en zone basse", `${Shell.fr(MS.metriques.auc_episode_cache, 2)} épisode caché`, `${Shell.fr(MS.metriques.auc_arrondissement_cache, 2)} arrondissement caché`]);
+document.getElementById("md-3").innerHTML = head("rain", Shell.ring(M.percentile_moyen_jour_cache, { size: 70, width: 7 }), "rang moyen du jour d'inondation") + chips(["Pluie 2 j", "Marée", "Pluie 5 j avant", `${M.episodes_au_moins_modere_valid_croisee} / 9 en modéré`, `${fr(M.jours_apprentissage, 0)} jours`]);
+document.getElementById("radar-val").innerHTML = [["Octobre 2024", "EMSR772", 0.748, 0.556, "0,64"], ["Novembre 2024", "EMSR779", 0.389, 0.261, "0,31"]].map(([n, r, pr, rc, f1]) =>
+  `<div class="icard" style="align-items:center;justify-content:space-between"><div><b>${n}</b><small class="mono">${r} · F1 ${f1}</small></div><div class="rings" style="gap:6px">
+   <figure style="width:auto">${Shell.ring(pr, { size: 64, width: 6 })}<figcaption>précision</figcaption></figure><figure style="width:auto">${Shell.ring(rc, { size: 64, width: 6, color: Shell.css("--seq-3") })}<figcaption>rappel</figcaption></figure></div></div>`).join("");
+const dd = (d) => d.split("-").reverse().join("/");
+document.getElementById("auc").innerHTML = Object.entries(MS.metriques.auc_par_episode).map(([d, v]) => `<div class="hbar"><span class="mono">${dd(d)}</span><div class="track"><span style="width:${v * 100}%"></span><i style="left:50%"></i></div><span class="mono" style="text-align:right">${fr(v, 2)}</span></div>`).join("");
+document.getElementById("pct").innerHTML = Object.entries(M.percentile_jour_cache).map(([d, v]) => `<div class="hbar"><span class="mono">${dd(d)}</span><div class="track"><span style="width:${v * 100}%;background:${v >= 0.7 ? "var(--accent-2)" : "var(--seq-3)"}"></span><i style="left:70%"></i></div><span class="mono" style="text-align:right">${fr(v * 100, 0)} %</span></div>`).join("");
+const SRC = [
+  ["D01", "NISAR L2 GCOV", "NASA / ISRO", "Radar bande L 2026", "Données ouvertes NASA"],
+  ["D02", "OPERA DSWx-S1", "NASA JPL", "Cartes d'eau de surface", "Données ouvertes NASA"],
+  ["D03", "OPERA RTC-S1", "NASA JPL · Copernicus", "Images radar avant / après", "NASA et Copernicus"],
+  ["D04", "GPM IMERG V07", "NASA GES DISC", "Pluie journalière 2015-2026", "Données ouvertes NASA"],
+  ["D05", "NASA POWER", "NASA LaRC", "Climatologie de la pluie", "Données ouvertes NASA"],
+  ["D06", "Copernicus DEM GLO-30", "ESA · Airbus", "Relief", "Licence Copernicus"],
+  ["D07", "HAND GLO-30", "ASF", "Hauteur au-dessus du drainage", "Données ouvertes ASF"],
+  ["D08", "Global Mangrove Watch v3", "GMW", "Perte de mangroves", "CC BY 4.0"],
+  ["D09", "WorldPop 2025", "Université de Southampton", "Population", "CC BY 4.0"],
+  ["D10", "OpenStreetMap", "Contributeurs OSM", "Quartiers, cours d'eau, drains, bâti", "ODbL"],
+  ["D11", "Open-Meteo Forecast", "Open-Meteo", "Pluie prévue", "CC BY 4.0"],
+  ["D12", "Open-Meteo Marine", "Open-Meteo", "Niveau de la mer et marée", "CC BY 4.0"],
+  ["D13", "Sea Level Projection Tool (AR6)", "NASA · GIEC", "Montée de la mer 2030-2100", "Données ouvertes NASA"],
+  ["D14", "Références d'impact", "Presse, rapports, Bruckmann et al. 2019", "Quartiers touchés, 9 épisodes", "Citation des sources"],
+  ["D15", "ESA WorldCover 2021", "ESA", "Occupation du sol", "CC BY 4.0"],
+  ["D16", "Copernicus EMS", "Commission européenne", "Cartes officielles de crue", "Copernicus, avec attribution"]
+];
+const SRC_IC = ["sat", "layers", "radar", "rain", "rain", "height", "river", "mangrove", "people", "city", "rain", "tide", "tide", "doc", "grid", "check"];
+document.getElementById("src").innerHTML = SRC.map((r, i) => `<div class="icard" style="padding:12px;gap:12px"><div class="ic" style="width:38px;height:38px">${Shell.icon(SRC_IC[i], 20)}</div>
+  <div style="min-width:0"><span class="mono" style="font-size:11px;color:var(--ink-3)">${r[0]}</span><b style="font-size:14.5px;line-height:1.2">${r[1]}</b><small>${r[3]}</small><span class="tag neutral" style="margin-top:6px;font-size:11px">${r[4]}</span></div></div>`).join("");
+const LIM = [["grid", "Contours de quartier approchés (Voronoï à partir d'OpenStreetMap)."], ["doc", "Épisodes connus par la presse : un jour non rapporté compte comme sec."],
+  ["rain", "Pluie IMERG en cases d'environ 11 km : les orages localisés sont lissés."], ["radar", "Le radar confond parfois l'eau avec des sols lisses ; l'eau habituelle est retirée."],
+  ["alert", "Prévision de pluie incertaine pour les orages : outil de vigilance."]];
+document.getElementById("lim").innerHTML = LIM.map(([ic, t]) => `<div style="display:flex;gap:12px;align-items:center"><div style="width:40px;height:40px;border-radius:10px;background:var(--warn-soft);color:var(--warn-ink);display:flex;align-items:center;justify-content:center;flex:none">${Shell.icon(ic, 20)}</div><span style="font-size:14px;color:var(--ink-2)">${t}</span></div>`).join("");
+</script>
+</body>
+</html>

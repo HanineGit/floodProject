@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Observation radar · floodProject</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<link rel="stylesheet" href="styles.css">
+<style>
+.swipe-wrap { position: relative; }
+.swipe-line { position: absolute; top: 0; bottom: 0; width: 2px; background: #FFFFFF; z-index: 450; pointer-events: none; box-shadow: 0 0 0 1px rgba(0,0,0,0.25); }
+.swipe-knob { position: absolute; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -16px; border-radius: 50%; background: #FFFFFF; border: 1px solid var(--line-2); z-index: 451; pointer-events: none; display: flex; align-items: center; justify-content: center; }
+.swipe-knob svg { width: 18px; height: 18px; stroke: #0E1621; fill: none; stroke-width: 1.8; }
+.map-label { position: absolute; top: 12px; z-index: 452; font-size: 12.5px; font-weight: 600; padding: 4px 9px; border-radius: 3px; pointer-events: none; }
+.map-label.l { left: 56px; background: rgba(255,255,255,0.94); color: #0E1621; }
+.map-label.r { right: 12px; background: #0E1621; color: #FFFFFF; }
+.range { width: 100%; accent-color: var(--accent); margin: 0; height: 28px; }
+.compo { display: flex; height: 12px; border-radius: 2px; overflow: hidden; }
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="side" id="side"></aside>
+<div class="main">
+<header class="topbar" id="topbar"></header>
+<main class="content">
+
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Extrême-Nord · Yagoua · plaine du Logone</div>
+    <h1 id="title">Crue du Logone, octobre 2024</h1>
+    <p>Comparaison d'une image radar sans crue, prise à la même saison, et d'une image pendant la crue. Sur le radar, l'eau calme apparaît en noir.</p>
+  </div>
+  <div class="seg" role="tablist" aria-label="Épisode" id="ep-tabs">
+    <button type="button" role="tab" data-ep="oct">Oct. 2024 · Sentinel-1</button>
+    <button type="button" role="tab" data-ep="nov">Nov. 2024 · Sentinel-1</button>
+    <button type="button" role="tab" data-ep="sep26">Sept. 2026 · NISAR</button>
+    <button type="button" role="tab" data-ep="oct26">Oct. 2026 · NISAR</button>
+  </div>
+</div>
+
+<section class="grid g-main">
+  <div class="panel">
+    <div class="panel-h">
+      <h2>Comparateur avant / après</h2>
+      <span class="meta">Sentinel-1 · OPERA RTC-S1 · polarisation VV · pixel 30 m</span>
+    </div>
+    <div class="swipe-wrap">
+      <div id="map" class="map dark" style="height:640px" role="img" aria-label="Carte radar de la plaine du Logone, comparaison avant et après la crue"></div>
+      <div class="swipe-line" id="line"><div class="swipe-knob"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg></div></div>
+      <span class="map-label l" id="lab-av"></span>
+      <span class="map-label r" id="lab-ap"></span>
+    </div>
+    <div class="panel-b" style="display:flex;flex-direction:column;gap:14px;border-top:1px solid var(--line)">
+      <label class="field" for="pos">Position du séparateur <span class="mono muted" id="pos-v" style="font-weight:400"></span></label>
+      <input id="pos" class="range" type="range" min="0" max="100" step="1">
+      <fieldset style="border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 28px">
+        <legend class="sr">Couches</legend>
+        <label class="check"><input type="checkbox" id="c-det"><i style="width:18px;height:12px;background:var(--accent);opacity:0.6;display:inline-block"></i>Eau détectée par le radar</label>
+        <label class="check"><input type="checkbox" id="c-ems"><i style="width:18px;height:12px;border:2px dashed var(--ems);display:inline-block"></i>Contour officiel Copernicus EMS</label>
+      </fieldset>
+    </div>
+    <div class="panel-f" id="credits"><span>Contient des données Copernicus Sentinel-1 modifiées, traitées par NASA JPL OPERA.</span><span>Référence : © Copernicus Emergency Management Service.</span></div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:20px">
+    <div class="panel">
+      <div class="panel-h"><h2>Face à la carte officielle</h2><span class="meta mono" id="ref"></span></div>
+      <div class="panel-b" style="display:flex;flex-direction:column;gap:14px">
+        <div id="venn"></div>
+        <div class="legend" style="justify-content:center"><span><i style="border:2px dashed var(--ems);background:rgba(217,131,31,0.25)"></i>Officiel seul</span><span><i style="background:var(--accent);opacity:0.6"></i>Détecté seul</span><span class="mono" style="color:var(--ink-3)">km²</span></div>
+        <div class="rings" id="rings"></div>
+        <p style="font-size:13.5px;color:var(--ink-2);text-align:center" id="lecture"></p>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-h"><h2>Images comparées</h2><a href="#" style="font-size:12.5px">SHA-256 (CSV)</a></div>
+      <div class="panel-b" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px" id="acq"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-b" style="display:flex;flex-wrap:wrap;gap:10px">
+        <a class="btn sec" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Emprise GeoJSON</a>
+        <a class="btn sec" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Carte GeoTIFF</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="grid g-main">
+  <div class="panel">
+    <div class="panel-h"><h2>Deux crues, deux résultats</h2><span class="meta">Copernicus EMS EMSR772 et EMSR779</span></div>
+    <div class="panel-b grid g-2" style="gap:16px" id="eps"></div>
+  </div>
+  <div class="panel">
+    <div class="panel-h"><h2>NISAR · saison 2026</h2><span class="tag ok">Extrait</span></div>
+    <div class="panel-b" style="display:flex;flex-direction:column;gap:18px">
+      <div class="icard" style="border:0;padding:0"><div class="ic"><span id="sat-ic"></span></div><div><b>Radar bande L</b><small>Traverse mieux la végétation que la bande C de Sentinel-1</small></div></div>
+      <svg width="100%" viewBox="0 0 340 86" role="img" aria-label="Trois passages NISAR : 21 juin, 25 septembre et 19 octobre 2026">
+        <line x1="20" y1="34" x2="320" y2="34" style="stroke:var(--line-2)" stroke-width="2"/>
+        <line x1="20" y1="34" x2="320" y2="34" style="stroke:var(--accent)" stroke-width="2" stroke-dasharray="4 5"/>
+        <g><circle cx="30" cy="34" r="9" style="fill:var(--panel);stroke:var(--ink-3)" stroke-width="2"/><text x="30" y="64" text-anchor="middle" style="font-family:var(--mono);font-size:11px;fill:var(--ink)">21/06</text><text x="30" y="80" text-anchor="middle" style="font-family:var(--display);font-size:10.5px;letter-spacing:1px;fill:var(--ink-3)">RÉFÉRENCE</text></g>
+        <g><circle cx="215" cy="34" r="9" style="fill:var(--water)"/><text x="215" y="64" text-anchor="middle" style="font-family:var(--mono);font-size:11px;fill:var(--ink)">25/09</text><text x="215" y="80" text-anchor="middle" style="font-family:var(--display);font-size:10.5px;letter-spacing:1px;fill:var(--ink-3)">CRUE</text></g>
+        <g><circle cx="305" cy="34" r="9" style="fill:var(--water)"/><text x="305" y="64" text-anchor="middle" style="font-family:var(--mono);font-size:11px;fill:var(--ink)">19/10</text><text x="305" y="80" text-anchor="middle" style="font-family:var(--display);font-size:10.5px;letter-spacing:1px;fill:var(--ink-3)">CRUE</text></g>
+        <text x="20" y="14" style="font-family:var(--display);font-size:10.5px;letter-spacing:1px;fill:var(--ink-3)">2026</text>
+      </svg>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="footer">Images : Copernicus Sentinel-1 (2024-2025), produits NASA JPL OPERA RTC-S1 ; NISAR (NASA, ISRO), produits L2 GCOV 2026. Cartes de référence : Copernicus EMS, activations EMSR772 et EMSR779. Fond de carte © Esri.</footer>
+</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="app.js"></script>
+<script src="data/yagoua.js"></script>
+<script>
+Shell.mount({ page: "observer", crumbs: ["Extrême-Nord", "Observation radar"], zone: "EXN", status: "Radar 2024-2026 · Sentinel-1 et NISAR" });
+const S = Shell.state();
+const ep = window.YAGOUA[S.ep] ? S.ep : "oct";
+const NISAR = ep.endsWith("26");
+const pos0 = S.pos !== undefined ? Number(S.pos) : 50;
+const D = window.YAGOUA[ep];
+const V = D.evenement.validation;
+const pct = (v) => Shell.fr(v * 100, 1) + " %";
+document.querySelectorAll("#ep-tabs button").forEach((b) => {
+  b.setAttribute("aria-selected", String(b.dataset.ep === ep));
+  b.addEventListener("click", () => { Shell.setState({ ep: b.dataset.ep }); location.reload(); });
+});
+document.getElementById("title").textContent = D.evenement.nom;
+const ringsHtml = (list) => list.map(([l, v, t, txt]) => `<figure>${Shell.ring(v, { size: 78, width: 8, label: l, text: txt })}<figcaption>${l}<br><span style="text-transform:none;letter-spacing:0;font-family:var(--font);font-weight:400;font-size:11.5px">${t}</span></figcaption></figure>`).join("");
+if (V) {
+  document.getElementById("ref").textContent = V.reference.split(" (")[0].replace("Copernicus EMS ", "");
+  document.getElementById("venn").innerHTML = Shell.venn(V.surface_officielle_km2, V.surface_detectee_km2, V.surface_commune_km2);
+  document.getElementById("rings").innerHTML = ringsHtml([["Précision", V.precision, "du détecté est confirmé"], ["Rappel", V.rappel, "de l'officiel est retrouvé"], ["F1", V.f1, "score global", Shell.fr(V.f1, 2)]]);
+  document.getElementById("lecture").textContent = ep === "oct"
+    ? "Trois quarts de ce que le radar détecte sont confirmés par la carte officielle."
+    : "En décrue, les surfaces sont petites et morcelées : limite connue de la méthode.";
+} else {
+  // NISAR 2026 : pas de carte officielle ; contrôle croisé avec Sentinel-1 (OPERA DSWx), deux jours d'écart.
+  const C = D.evenement.comparaison_sentinel1 || {}, A = D.evenement.surfaces_ha || {};
+  document.querySelector("#venn").closest(".panel").querySelector("h2").textContent = "Contrôle croisé avec Sentinel-1";
+  document.getElementById("ref").textContent = "OPERA DSWx · " + (C.ecart_jours ?? "?") + " j d'écart";
+  document.getElementById("venn").innerHTML = `<div class="grid g-2" style="gap:10px">
+    <div class="icard" style="flex-direction:column;gap:6px"><div class="ic">${Shell.icon("tide", 20)}</div><div class="v">${Shell.fr((A.eau_libre_ha || 0) / 100, 1)} km²</div><small>eau libre (HH sombre)</small></div>
+    <div class="icard" style="flex-direction:column;gap:6px"><div class="ic warm">${Shell.icon("mangrove", 20)}</div><div class="v">${A.vegetation_inondee_ha ? Shell.fr(A.vegetation_inondee_ha / 100, 1) + " km²" : "–"}</div><small>${A.vegetation_inondee_ha ? "végétation inondée (double rebond)" : "végétation non évaluée : pas de HV"}</small></div></div>`;
+  document.getElementById("rings").innerHTML = ringsHtml([["Confirmée", (C.eau_nisar_confirmee_pct || 0) / 100, "eau NISAR vue aussi par Sentinel-1"], ["Retrouvée", (C.eau_dswx_retrouvee_pct || 0) / 100, "eau Sentinel-1 vue par NISAR"], ["F1", C.f1 || 0, "accord global", Shell.fr(C.f1 || 0, 2)]]);
+  document.getElementById("lecture").textContent = "Pas de carte officielle Copernicus EMS pour 2026. Deux capteurs (bandes L et C) à deux jours d'écart : un contrôle d'indépendance, pas une validation.";
+  document.querySelector(".legend[style*='justify-content:center']").style.display = "none";
+}
+document.getElementById("sat-ic").outerHTML = Shell.icon("sat", 22);
+const EPS = { oct: window.YAGOUA.oct.evenement.validation, nov: window.YAGOUA.nov.evenement.validation };
+document.querySelector("#eps").closest(".panel").querySelector(".panel-h h2").textContent = "Deux crues 2024, validées par Copernicus EMS";
+document.getElementById("eps").innerHTML = [["oct", "Octobre 2024"], ["nov", "Novembre 2024"]].map(([k, n]) => {
+  const v = EPS[k];
+  return `<a href="#ep=${k}" class="icard" style="flex-direction:column;align-items:stretch;${k === ep ? "border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)" : ""}" onclick="location.hash='ep=${k}';location.reload();return false">
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><b>${n}</b><span class="mono" style="font-size:12px;color:var(--ink-3)">${v.reference.split(" ")[2]}</span></div>
+    <div style="display:flex;gap:14px;align-items:center;justify-content:space-around">${Shell.ring(v.precision, { size: 70, width: 7, label: "Précision" })}${Shell.ring(v.rappel, { size: 70, width: 7, label: "Rappel", color: Shell.css("--seq-3") })}
+      <div style="text-align:right"><div class="mono" style="font-size:22px">${Shell.fr(v.surface_detectee_km2, 1)}</div><small>km² détectés / ${Shell.fr(v.surface_officielle_km2, 1)}</small></div></div>
+    <div class="legend" style="font-size:11.5px"><span><i style="background:var(--accent)"></i>précision</span><span><i style="background:var(--seq-3)"></i>rappel</span></div></a>`;
+}).join("");
+const dfmt = (d) => d.split("-").reverse().join("/");
+const im = D.images;
+document.getElementById("lab-av").textContent = "Sans crue · " + dfmt(im.avant.date);
+document.getElementById("lab-ap").textContent = "Pendant la crue · " + dfmt(im.apres.date);
+document.getElementById("acq").innerHTML = [["avant", "Sans crue", im.avant], ["apres", "Pendant la crue", im.apres]].map(([k, l, x]) =>
+  `<figure style="margin:0"><img src="assets/radar_${ep}_${k}.jpg" alt="${l}, image radar du ${dfmt(x.date)}" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:4px;display:block">
+   <figcaption style="margin-top:6px;display:flex;justify-content:space-between;font-size:12.5px"><span style="color:var(--ink-2)">${l}</span><span class="mono">${dfmt(x.date)}</span></figcaption></figure>`).join("");
+document.querySelector(".panel-h .meta").textContent = NISAR ? "NISAR · GCOV bande L · polarisation HH · pixel 30 m" : "Sentinel-1 · OPERA RTC-S1 · polarisation VV · pixel 30 m";
+if (NISAR) {
+  document.getElementById("c-ems").closest("label").style.display = "none";
+  document.getElementById("credits").innerHTML = "<span>Données NISAR (NASA, ISRO), produit L2 GCOV, lues à distance sur ASF.</span><span>Contrôle : OPERA DSWx (Sentinel-1), NASA JPL.</span>";
+}
+
+const m = Shell.map("map", { base: "dark" });
+const e = im.avant.emprise, bounds = [[e[1], e[0]], [e[3], e[2]]];
+m.createPane("avant"); m.getPane("avant").style.zIndex = 410;
+m.createPane("apres"); m.getPane("apres").style.zIndex = 420;
+m.createPane("vect"); m.getPane("vect").style.zIndex = 430;
+L.imageOverlay(`assets/radar_${ep}_avant.jpg`, bounds, { pane: "avant", alt: "Image radar sans crue" }).addTo(m);
+L.imageOverlay(`assets/radar_${ep}_apres.jpg`, bounds, { pane: "apres", alt: "Image radar pendant la crue" }).addTo(m);
+const det = L.geoJSON(D.detection, { pane: "vect", style: { color: "#3FA9F5", weight: 0.6, fillColor: "#3FA9F5", fillOpacity: 0.6 } });
+const ems = L.geoJSON(D.ems, { pane: "vect", style: { color: "#F2B544", weight: 1.8, dashArray: "5 4", fill: false } });
+m.fitBounds(bounds, { padding: [4, 4] });
+
+const range = document.getElementById("pos"), line = document.getElementById("line");
+function clip() {
+  const size = m.getSize(), x = size.x * range.value / 100;
+  const nw = m.containerPointToLayerPoint([0, 0]), se = m.containerPointToLayerPoint(size), cx = m.containerPointToLayerPoint([x, 0]).x;
+  m.getPane("apres").style.clip = `rect(${nw.y}px, ${se.x}px, ${se.y}px, ${cx}px)`;
+  line.style.left = x + "px";
+  document.getElementById("pos-v").textContent = range.value + " %";
+}
+range.value = pos0;
+range.addEventListener("input", () => { clip(); Shell.setState({ pos: range.value }); });
+m.on("move zoom resize", clip);
+clip();
+function toggle(id, layer, key) {
+  const c = document.getElementById(id);
+  c.checked = !!S[key];
+  const apply = () => { c.checked ? layer.addTo(m) : m.removeLayer(layer); Shell.setState({ [key]: c.checked ? 1 : null }); };
+  c.addEventListener("change", apply); apply();
+}
+toggle("c-det", det, "det");
+toggle("c-ems", ems, "ems");
+</script>
+</body>
+</html>

@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Administration · floodProject</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+.login { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.login-side { background: var(--side); color: var(--side-text); padding: 48px; display: flex; flex-direction: column; justify-content: space-between; }
+.login-side h1 { color: #FFFFFF; font-size: 26px; margin-top: 40px; max-width: 420px; }
+.login-side p { color: var(--side-muted); max-width: 420px; margin-top: 10px; }
+.login-form { display: flex; align-items: center; justify-content: center; padding: 48px 24px; background: var(--bg); }
+.login-form form { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 18px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.cut { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+@media (max-width: 900px) { .login { grid-template-columns: minmax(0, 1fr); } .login-side { display: none; } }
+</style>
+</head>
+<body>
+<div id="login-view" hidden>
+  <div class="login">
+    <div class="login-side">
+      <div style="display:flex;align-items:center;gap:10px;color:#FFFFFF;font-weight:600"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="0.5" y="0.5" width="25" height="25" rx="3" fill="none" stroke="#5CC8E8"/><path d="M5 10c2.7-2.2 5.3-2.2 8 0s5.3 2.2 8 0" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round"/><path d="M5 15c2.7-2.2 5.3-2.2 8 0s5.3 2.2 8 0" fill="none" stroke="#5CC8E8" stroke-width="1.6" stroke-linecap="round"/><path d="M5 20c2.7-2.2 5.3-2.2 8 0s5.3 2.2 8 0" fill="none" stroke="#2B7097" stroke-width="1.6" stroke-linecap="round"/></svg>floodProject</div>
+      <div>
+        <h1>Espace équipe</h1>
+        <p>Saisie et vérification des références d'impact, suivi du pipeline, activation des modèles. Le public consulte le site sans compte.</p>
+      </div>
+      <div style="font-size:12.5px;color:var(--side-muted)">Accès journalisé. Session expirée après 30 minutes d'inactivité.</div>
+    </div>
+    <div class="login-form">
+      <form onsubmit="return false">
+        <div><h2 style="font-size:24px">Connexion</h2><p class="muted" style="margin-top:4px">Utilisez le compte fourni par l'administrateur.</p></div>
+        <label class="field">Adresse e-mail<input class="input" type="email" autocomplete="username" placeholder="prenom.nom@domaine"></label>
+        <label class="field">Mot de passe<input class="input" type="password" autocomplete="current-password"></label>
+        <div class="notice warn" role="alert" style="font-size:13.5px"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L2 21h20z"/><path d="M12 10v5"/><path d="M12 18h.01"/></svg><span>Identifiants incorrects. Après 5 essais, la connexion est bloquée 15 minutes.</span></div>
+        <a class="btn" href="07_admin.html#vue=references" style="width:100%">Se connecter</a>
+        <a href="01_accueil.html" style="font-size:14px">Retour au site public</a>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="app" id="app-view">
+<aside class="side" id="side"></aside>
+<div class="main">
+<header class="topbar" id="topbar"></header>
+<main class="content">
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Espace équipe</div>
+    <h1>Administration</h1>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px">
+    <span class="muted" style="font-size:14px">[Prénom Nom] · rôle <b style="color:var(--ink)">éditeur</b></span>
+    <a class="btn sec" href="07_admin.html#vue=connexion">Se déconnecter</a>
+  </div>
+</div>
+
+<section class="grid g-4" id="adm-kpi" aria-label="Synthèse"></section>
+
+<div class="tabs" role="tablist" aria-label="Sections" id="tabs"></div>
+
+<!-- Références d'impact -->
+<section data-v="references" class="grid g-main" hidden>
+  <div class="panel">
+    <div class="toolbar">
+      <label class="field">Épisode<select class="select" id="f-ep"><option value="">Tous</option></select></label>
+      <label class="field">Statut<select class="select"><option>Tous</option><option>À vérifier</option><option>Vérifiée</option></select></label>
+      <label class="field" style="flex:1;min-width:200px">Recherche<input class="input" type="search" placeholder="Quartier, source"></label>
+      <span class="muted" style="font-size:13.5px;margin-left:auto" id="ref-count"></span>
+    </div>
+    <div class="table-wrap"><table class="t">
+      <thead><tr><th scope="col">Épisode</th><th scope="col">Quartier</th><th scope="col">Impact</th><th scope="col">Source</th><th scope="col">Saisi par</th><th scope="col">Statut</th><th scope="col"><span class="sr">Action</span></th></tr></thead>
+      <tbody id="refs"></tbody>
+    </table></div>
+    <div class="panel-f" id="ref-foot"></div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:20px">
+    <div class="notice info"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg><span>Une référence n'entre dans l'apprentissage qu'après vérification par une <b>deuxième personne</b>, différente de celle qui l'a saisie.</span></div>
+    <form class="panel" onsubmit="return false">
+      <div class="panel-h"><h2>Ajouter une référence</h2></div>
+      <div class="panel-b" style="display:flex;flex-direction:column;gap:14px">
+        <label class="field">Date de l'épisode<input class="input" type="date"></label>
+        <label class="field">Quartier<input class="input" type="text" placeholder="Nom tel qu'écrit dans la source" list="ql"></label>
+        <label class="field">Type d'impact<select class="select"><option>Inondation</option><option>Ménages touchés</option><option>Décès</option></select></label>
+        <div class="grid g-2" style="gap:12px">
+          <label class="field">Ménages<input class="input" type="number" min="0"></label>
+          <label class="field">Décès<input class="input" type="number" min="0"></label>
+        </div>
+        <label class="field">Source<input class="input" type="text" placeholder="Média, rapport, étude"></label>
+        <label class="field">Adresse de la source<input class="input" type="url" placeholder="https://"></label>
+        <div style="display:flex;gap:10px"><button class="btn" type="submit">Enregistrer</button><button class="btn sec" type="reset">Annuler</button></div>
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- Épisodes -->
+<section data-v="episodes" class="panel" hidden>
+  <div class="panel-h"><h2>Épisodes de référence</h2><button class="btn sec" type="button">Nouvel épisode</button></div>
+  <div class="table-wrap"><table class="t">
+    <thead><tr><th scope="col">Zone</th><th scope="col">Épisode</th><th scope="col">Date</th><th scope="col" class="num">Références</th><th scope="col">Observation radar</th><th scope="col">Apprentissage</th><th scope="col">Publié</th></tr></thead>
+    <tbody id="eps"></tbody>
+  </table></div>
+</section>
+
+<!-- Exécutions -->
+<section data-v="executions" class="panel" hidden>
+  <div class="panel-h"><h2>Exécutions du pipeline</h2><button class="btn" type="button">Lancer la prévision</button></div>
+  <div class="table-wrap"><table class="t">
+    <thead><tr><th scope="col">Étape</th><th scope="col">Commande</th><th scope="col">Zone</th><th scope="col">Sorties</th><th scope="col">Statut</th><th scope="col"><span class="sr">Journal</span></th></tr></thead>
+    <tbody id="runs"></tbody>
+  </table></div>
+  <div class="panel-f">Les exécutions sont lancées par le service pipeline (profil Docker « pipeline ») ; chaque sortie est enregistrée dans le catalogue avec son empreinte.</div>
+</section>
+
+<!-- Modèles -->
+<section data-v="modeles" hidden style="display:flex;flex-direction:column;gap:20px">
+  <div class="grid g-3" id="models"></div>
+  <div class="panel">
+    <div class="panel-h"><h2>Historique des versions</h2><span class="meta">un seul modèle actif par zone et par usage</span></div>
+    <table class="t">
+      <thead><tr><th scope="col">Usage</th><th scope="col">Version</th><th scope="col">Algorithme</th><th scope="col">Métrique</th><th scope="col">Statut</th><th scope="col"><span class="sr">Action</span></th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Exposition des quartiers · DLA</th><td class="mono">rl-20261114</td><td>Régression logistique</td><td class="mono">AUC 0,76 (quartiers non vus)</td><td><span class="tag ok">Actif</span></td><td></td></tr>
+        <tr><th scope="row">Exposition des quartiers · DLA</th><td class="mono">indice-pondere</td><td>Indice à poids fixés</td><td class="mono">AUC 0,50</td><td><span class="tag neutral">Retiré</span></td><td><button class="btn ghost" type="button">Comparer</button></td></tr>
+        <tr><th scope="row">Prévision 72 h · DLA</th><td class="mono">prev-20261114</td><td>Régression logistique</td><td class="mono">6 / 9 épisodes</td><td><span class="tag ok">Actif</span></td><td></td></tr>
+        <tr><th scope="row">Détection radar · EXN</th><td class="mono">FUSION</td><td>Log-rapport + DSWx</td><td class="mono">F1 0,64</td><td><span class="tag ok">Actif</span></td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Journal d'audit -->
+<section data-v="audit" class="panel" hidden>
+  <div class="toolbar">
+    <label class="field">Période<select class="select"><option>7 derniers jours</option><option>30 derniers jours</option></select></label>
+    <label class="field">Action<select class="select"><option>Toutes</option><option>Connexion</option><option>Vérification</option><option>Activation de modèle</option></select></label>
+  </div>
+  <table class="t">
+    <thead><tr><th scope="col">Horodatage (UTC)</th><th scope="col">Personne</th><th scope="col">Action</th><th scope="col">Objet</th><th scope="col">Adresse</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">[AAAA-MM-JJ hh:mm]</td><td>[personne B]</td><td>Vérification d'une référence</td><td>[épisode] · [quartier]</td><td class="mono">[IP masquée]</td></tr>
+      <tr><td class="mono">[AAAA-MM-JJ hh:mm]</td><td>[personne A]</td><td>Saisie d'une référence</td><td>[épisode] · [quartier]</td><td class="mono">[IP masquée]</td></tr>
+      <tr><td class="mono">[AAAA-MM-JJ hh:mm]</td><td>[administrateur]</td><td>Activation de modèle</td><td class="mono">prev-20261114</td><td class="mono">[IP masquée]</td></tr>
+      <tr><td class="mono">[AAAA-MM-JJ hh:mm]</td><td>—</td><td>Connexion refusée</td><td>[adresse e-mail masquée]</td><td class="mono">[IP masquée]</td></tr>
+    </tbody>
+  </table>
+  <div class="panel-f">Journal en lecture seule : aucune ligne ne peut être modifiée ni supprimée.</div>
+</section>
+</main>
+<footer class="footer">Espace réservé à l'équipe floodProject.</footer>
+</div>
+</div>
+<script src="app.js"></script>
+<script src="data/references.js"></script>
+<script src="data/modeles.js"></script>
+<script>
+const S = Shell.state();
+const vue = ["connexion", "references", "episodes", "executions", "modeles", "audit"].includes(S.vue) ? S.vue : "references";
+if (vue === "connexion") {
+  document.getElementById("app-view").hidden = true;
+  document.getElementById("login-view").hidden = false;
+  if (S.cap) document.body.classList.add("capture");
+} else {
+  Shell.mount({ page: "admin", crumbs: ["Équipe", "Administration"], status: "Connecté" });
+  const TABS = [["references", "Références d'impact"], ["episodes", "Épisodes"], ["executions", "Exécutions du pipeline"], ["modeles", "Modèles"], ["audit", "Journal d'audit"]];
+  document.getElementById("tabs").innerHTML = TABS.map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === vue}" data-k="${k}">${l}</button>`).join("");
+  document.querySelectorAll("#tabs button").forEach((b) => b.addEventListener("click", () => { Shell.setState({ vue: b.dataset.k }); location.reload(); }));
+  document.querySelectorAll("[data-v]").forEach((s) => { s.hidden = s.dataset.v !== vue; });
+}
+const dd = (d) => d.split("-").reverse().join("/");
+const R = window.REFERENCES;
+const IMPACT = { inondation: "Inondation", menages_touches: "Ménages touchés", deces: "Décès" };
+const epsList = [...new Set(R.map((r) => r.evenement))].sort();
+epsList.forEach((e) => document.getElementById("f-ep").insertAdjacentHTML("beforeend", `<option>${dd(e)}</option>`));
+const show = R.slice().sort((a, b) => b.evenement.localeCompare(a.evenement)).slice(0, 14);
+document.getElementById("refs").innerHTML = show.map((r) => {
+  const ok = r.verifie_par;
+  return `<tr><td class="mono">${dd(r.evenement)}</td><th scope="row">${r.quartier_texte}</th><td>${IMPACT[r.type_impact] || r.type_impact}${r.nb_deces ? ` · ${r.nb_deces} décès` : ""}</td>
+  <td><a class="cut" href="${r.url}">${r.source}</a></td><td>${r.saisi_par}</td>
+  <td>${ok ? '<span class="tag ok">Vérifiée</span>' : '<span class="tag warn">À vérifier</span>'}</td>
+  <td>${ok ? "" : '<button class="btn sec" type="button" style="min-height:32px;padding:0 12px;font-size:13.5px">Vérifier</button>'}</td></tr>`;
+}).join("");
+document.getElementById("ref-count").textContent = R.length + " références · " + epsList.length + " dates";
+document.getElementById("ref-foot").innerHTML = `<span>1–14 sur ${R.length}</span><a href="#" style="margin-left:auto">Exporter (CSV)</a>`;
+
+const per = {}; R.forEach((r) => per[r.evenement] = (per[r.evenement] || 0) + 1);
+const EPS = [
+  ["DLA", "Douala", "2015-06-20"], ["DLA", "Douala", "2015-08-28"], ["DLA", "Douala", "2015-11-01"], ["DLA", "Douala", "2020-08-21"],
+  ["DLA", "Douala", "2021-09-16"], ["DLA", "Douala", "2022-04-23"], ["DLA", "Douala, Banya", "2026-05-19"], ["DLA", "Douala, épisode 1", "2026-09-11"],
+  ["DLA", "Douala, épisode 2", "2026-09-13"], ["EXN", "Crue du Logone, octobre 2024", "2024-10-22"], ["EXN", "Crue du Logone, novembre 2024", "2024-11-21"]
+];
+document.getElementById("eps").innerHTML = EPS.map(([z, n, d]) => `<tr><td class="mono">${z}</td><th scope="row">${n}</th><td class="mono">${dd(d)}</td>
+  <td class="num">${z === "DLA" ? (per[d] || 0) + (d === "2026-05-19" ? (per["2026-05-18"] || 0) : 0) : "EMS"}</td>
+  <td>${z === "EXN" ? '<span class="tag ok">Validée EMS</span>' : '<span class="tag neutral">Non visible (crue éclair)</span>'}</td>
+  <td>${z === "DLA" ? '<span class="tag info">Utilisé</span>' : "—"}</td>
+  <td><label class="check"><input type="checkbox" checked><span class="sr">Publié</span>Oui</label></td></tr>`).join("");
+
+const RUNS = [
+  ["Collecte", "ingest", "DLA + EXN", "data/raw/D01 … D16", "ok"],
+  ["Téléchargement Earthdata", "download D02 D03", "DLA + EXN", "granules OPERA", "ok"],
+  ["Pluie IMERG", "imerg", "DLA", "4 330 jours", "ok"],
+  ["Grille 30 m", "preprocess", "DLA + EXN", "data/interim", "ok"],
+  ["Détection", "detect --zone yagoua", "EXN", "cartes et emprises", "ok"],
+  ["Validation", "validate --zone yagoua", "EXN", "F1 0,64 et 0,31", "ok"],
+  ["Quartiers et modèle", "aggregate", "DLA", "92 quartiers", "ok"],
+  ["Prévision", "forecast", "DLA", "previsions_20261114T09.csv", "ok"],
+  ["Publication", "export", "DLA + EXN", "contrat de données", "ok"],
+  ["NISAR 2026, lecture à distance", "--zone yagoua nisar", "EXN", "3 passages bande L", "ok"],
+  ["NISAR 2026, carte bande L", "--zone yagoua nisar-carte", "EXN", "2 épisodes", "ok"],
+  ["Projections 2020-2100", "projections", "DLA", "30 couches", "ok"],
+  ["Contrôle qualité", "qualite", "DLA + EXN", "qualite.json", "ok"]
+];
+document.getElementById("runs").innerHTML = RUNS.map(([n, c, z, o, s]) => `<tr><th scope="row">${n}</th><td class="mono">${c}</td><td class="mono">${z}</td><td class="mono" style="font-size:13px">${o}</td>
+  <td>${s === "ok" ? '<span class="tag ok">Terminée</span>' : '<span class="tag neutral">À faire</span>'}</td><td>${s === "ok" ? '<a href="#">Journal</a>' : ""}</td></tr>`).join("");
+
+const MS = window.MODELES.susceptibilite, MP = window.MODELES.prevision;
+const nOk = R.filter((r) => r.verifie_par).length;
+const ak = (ic, vis, l, sub) => `<div class="panel kpi" style="flex-direction:row;align-items:center;gap:16px"><div>${vis}</div><div><span class="kpi-label">${l}</span><div style="font-size:13px;color:var(--ink-2);margin-top:2px">${sub}</div></div></div>`;
+document.getElementById("adm-kpi").innerHTML =
+  ak("doc", Shell.ring(nOk / R.length, { size: 64, width: 7, text: `${nOk}/${R.length}`, color: Shell.css("--ok") }), "Références vérifiées", "deuxième personne requise") +
+  ak("layers", `<div style="width:56px;height:56px;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center">${Shell.icon("layers", 28)}</div>`, "11 épisodes", "9 Douala · 2 Extrême-Nord") +
+  ak("model", `<div style="width:56px;height:56px;border-radius:12px;background:var(--ok-soft);color:var(--ok);display:flex;align-items:center;justify-content:center">${Shell.icon("model", 28)}</div>`, "3 modèles actifs", "un par zone et par usage") +
+  ak("publish", Shell.ring(1, { size: 64, width: 7, text: "13/13", color: Shell.css("--ok") }), "Étapes du pipeline", "commande unique : pipeline tout");
+const card = (t, v, rows, tag) => `<div class="panel"><div class="panel-h"><h2>${t}</h2><span class="tag ok">${tag}</span></div><div class="panel-b"><dl class="dl">${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl>
+  <p class="mono muted" style="font-size:12px;margin-top:12px;word-break:break-all">${v}</p></div></div>`;
+document.getElementById("models").innerHTML =
+  card("Exposition des quartiers · DLA", "SHA-256 " + MS.sha256, [["Version", MS.version], ["AUC quartier caché", Shell.fr(MS.metriques.auc_quartier_cache, 2)], ["Exemples", MS.metriques.exemples], ["Période", MS.periode_apprentissage.map(dd).join(" – ")]], "Actif") +
+  card("Prévision 72 h · DLA", "Émission " + MP.emission, [["Version", MP.version], ["Rang moyen jour caché", Shell.fr(MP.metriques.percentile_moyen_jour_cache * 100, 0) + " %"], ["Seuils", Shell.fr(MP.metriques.seuil_modere, 2) + " / " + Shell.fr(MP.metriques.seuil_eleve, 2)], ["Marée, erreur", Shell.fr(MP.maree.rmse_hors_echantillon_m, 2) + " m"]], "Actif") +
+  card("Détection radar · EXN", "Référence Copernicus EMS EMSR772 / EMSR779", [["Méthode", "FUSION"], ["F1 octobre 2024", "0,64"], ["F1 novembre 2024", "0,31"], ["Pixel", "30 m"]], "Actif");
+</script>
+</body>
+</html>

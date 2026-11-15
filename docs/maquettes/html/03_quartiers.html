@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quartiers · floodProject</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<link rel="stylesheet" href="styles.css">
+<style>
+.ind { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.ind:last-child { border-bottom: 0; }
+.ind .v { font-family: var(--mono); font-size: 14px; text-align: right; }
+.ind .pbar { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--ink-3); }
+.ind .pbar .bar { flex: 1; height: 4px; min-width: 60px; }
+.ind .pbar > span { white-space: nowrap; }
+.pager { display: flex; align-items: center; gap: 8px; }
+.pager button { font: inherit; font-size: 13.5px; min-width: 34px; min-height: 32px; border: 1px solid var(--line-2); background: var(--panel); border-radius: var(--r); cursor: pointer; color: var(--ink-2); }
+.pager button[aria-current="page"] { background: var(--ink); color: #FFFFFF; border-color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="side" id="side"></aside>
+<div class="main">
+<header class="topbar" id="topbar"></header>
+<main class="content">
+
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Douala · exposition aux inondations</div>
+    <h1>Quartiers</h1>
+    <p>Le score (0 à 100) est la probabilité, apprise sur 9 épisodes documentés entre 2015 et 2026, qu'un quartier soit touché lors d'un épisode de fortes pluies.</p>
+  </div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+    <label class="field" style="min-width:260px">Rechercher un quartier<input class="input" type="search" id="search" placeholder="Nom du quartier" list="noms"></label>
+    <datalist id="noms"></datalist>
+    <label class="field">Arrondissement<select class="select" id="arr"><option value="">Tous</option></select></label>
+  </div>
+</div>
+
+<section class="grid g-main">
+  <div class="panel fill">
+    <div class="panel-h"><h2>Carte des scores</h2><span class="meta">Cliquer sur un quartier pour afficher sa fiche</span></div>
+    <div id="map" class="map" role="img" aria-label="Carte des quartiers de Douala colorés selon leur score"></div>
+    <div class="panel-f">
+      <span class="ramp">0<span class="ramp-bar"><i></i><i></i><i></i><i></i><i></i></span>100</span>
+      <span>Classes de 20 points</span>
+      <span style="display:inline-flex;align-items:center;gap:6px"><i style="width:18px;height:12px;border:2px solid var(--ink);display:inline-block"></i>Limite d'arrondissement</span>
+      <span style="margin-left:auto">Contours approchés (Voronoï) à partir d'OpenStreetMap</span>
+    </div>
+  </div>
+
+  <aside class="panel" aria-label="Fiche du quartier">
+    <div class="panel-h"><h2>Fiche du quartier</h2><span class="meta mono" id="f-rank"></span></div>
+    <div class="panel-b" style="display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;align-items:center;gap:16px">
+        <div id="f-ring"></div>
+        <div><div class="muted" style="font-size:13px" id="f-arr"></div><h3 style="font-size:26px;line-height:1.1" id="f-nom"></h3><div class="kpi-label" style="margin-top:4px">score d'exposition</div></div>
+      </div>
+      <div id="f-spider"></div>
+      <div class="legend" style="justify-content:center;margin-top:-6px"><span><i style="background:var(--accent);opacity:0.5"></i>ce quartier</span><span><i style="border-top:2px dashed var(--ink-3);height:0"></i>médiane de la ville</span></div>
+      <div class="grid g-2" style="gap:10px" id="f-cards"></div>
+      <div><div class="kpi-label" style="margin-bottom:6px">Cité lors des épisodes passés</div><div id="f-ep"></div></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn" href="04_prevision.html">Prévision du quartier</a>
+        <a class="btn sec" href="05_projection.html">Projection 2050</a>
+      </div>
+    </div>
+  </aside>
+</section>
+
+<section class="panel">
+  <div class="panel-h">
+    <h2>Classement des 92 quartiers</h2>
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <span class="meta" id="count"></span>
+      <a class="btn sec" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>CSV</a>
+    </div>
+  </div>
+  <div class="table-wrap">
+  <table class="t">
+    <thead><tr>
+      <th scope="col" class="num">Rang</th><th scope="col">Quartier</th><th scope="col">Arrondissement</th>
+      <th scope="col" style="width:26%">Score</th><th scope="col" class="num">Cours d'eau km/km²</th>
+      <th scope="col" class="num">Bâti en couloir</th><th scope="col" class="num">Densité hab/km²</th><th scope="col" class="num">HAND moyen</th><th scope="col" class="num">Épisodes</th>
+    </tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  </div>
+  <div class="panel-f" style="justify-content:space-between"><span id="range"></span><div class="pager" id="pager"></div></div>
+</section>
+
+<section class="grid g-2">
+  <div class="panel">
+    <div class="panel-h"><h2>Comparaison avec l'historique</h2><span class="meta">Bruckmann et al. (2019)</span></div>
+    <div class="panel-b" id="hist"></div>
+    <div class="panel-f">Barre : nombre de citations comme quartier inondé dans l'étude. Pastille : rang donné par notre modèle sur 92.</div>
+  </div>
+  <div class="panel">
+    <div class="panel-h"><h2>Modèle et limites</h2><span class="tag ok">Actif · rl-20261114</span></div>
+    <div class="panel-b" style="display:flex;flex-direction:column;gap:12px" id="model"></div>
+  </div>
+</section>
+</main>
+<footer class="footer">Sources : OpenStreetMap (ODbL), WorldPop 2025 (CC BY 4.0), Copernicus DEM GLO-30, HAND GLO-30 (ASF), ESA WorldCover 2021 (CC BY 4.0), Global Mangrove Watch v3 (CC BY 4.0), références d'impact (presse, rapports, Bruckmann et al. 2019). Fond de carte © Esri.</footer>
+</div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="app.js"></script>
+<script src="data/quartiers.js"></script>
+<script src="data/arrondissements.js"></script>
+<script>
+Shell.mount({ page: "quartiers", crumbs: ["Douala", "Quartiers"], zone: "DLA", status: "Modèle rl-20261114" });
+const S = Shell.state();
+const F = window.QUARTIERS.features.slice().sort((a, b) => a.properties.rang - b.properties.rang);
+const P = F.map((f) => f.properties);
+const byName = Object.fromEntries(P.map((p) => [p.nom, p]));
+let sel = byName[S.q] ? S.q : P[0].nom;
+let page = Number(S.page || 1), arrFilter = S.arr || "";
+const PER = 15;
+const fr = Shell.fr;
+
+document.getElementById("noms").innerHTML = P.map((p) => `<option value="${p.nom}">`).join("");
+const arrSel = document.getElementById("arr");
+[...new Set(P.map((p) => p.arr))].sort().forEach((a) => arrSel.insertAdjacentHTML("beforeend", `<option value="${a}"${a === arrFilter ? " selected" : ""}>${Shell.ARR[a]}</option>`));
+
+// Rang de chaque indicateur parmi les 92 quartiers (100 = valeur la plus défavorable).
+const IND = [
+  ["cours_eau", "Densité de cours d'eau", (v) => fr(v, 2) + " km/km²", true, "COURS D'EAU"],
+  ["drains", "Densité de drains", (v) => fr(v, 2) + " km/km²", true, "DRAINS"],
+  ["couloir", "Bâti à moins de 50 m d'un cours d'eau", (v) => fr(v, 1) + " %", true, "BÂTI EN LIT"],
+  ["densite", "Densité de population", (v) => fr(v, 0) + " hab/km²", true, "DENSITÉ"],
+  ["hand", "Hauteur au-dessus du drainage (HAND)", (v) => fr(v, 1) + " m", false, "ALTITUDE BASSE"],
+  ["bati", "Surface bâtie", (v) => fr(v, 1) + " %", true, "SOL BÂTI"]
+];
+function pctile(key, v, higherWorse) {
+  const vals = P.map((p) => p[key]);
+  const below = vals.filter((x) => higherWorse ? x < v : x > v).length;
+  return Math.round(100 * below / (vals.length - 1));
+}
+
+const m = Shell.map("map", { base: "imagery" });
+L.geoJSON(window.ARRONDISSEMENTS, { style: { color: "#FFFFFF", weight: 1.8, fill: false, opacity: 0.9 }, interactive: false }).addTo(m);
+const layers = {};
+const lay = L.geoJSON(window.QUARTIERS, {
+  style: (f) => ({ color: "rgba(255,255,255,0.7)", weight: 0.7, fillColor: Shell.scoreColor(f.properties.score), fillOpacity: 0.75 }),
+  onEachFeature: (f, l) => {
+    layers[f.properties.nom] = l;
+    l.bindTooltip(`<div class="map-tip"><b>${f.properties.nom}</b><br>Score ${fr(f.properties.score, 1)} · rang ${f.properties.rang} / 92</div>`, { sticky: true });
+    l.on("click", () => select(f.properties.nom));
+  }
+}).addTo(m);
+m.fitBounds(lay.getBounds(), { padding: [8, 8] });
+
+function select(name) {
+  sel = name; Shell.setState({ q: name });
+  const p = byName[name];
+  document.getElementById("f-nom").textContent = p.nom;
+  document.getElementById("f-arr").textContent = Shell.ARR[p.arr] + " · " + p.arr;
+  document.getElementById("f-rank").textContent = "Rang " + p.rang + " / 92";
+  document.getElementById("f-ring").innerHTML = Shell.ring(p.score / 100, { size: 104, width: 10, label: "Score", text: fr(p.score, 0) });
+  // Profil : rang de chaque indicateur parmi les 92 quartiers (1 = le plus défavorable), médiane = 0,5.
+  document.getElementById("f-spider").innerHTML = Shell.spider(IND.map(([k, , , hw, short]) => ({ label: short, v: Math.max(0.04, pctile(k, p[k], hw) / 100), med: 0.5 })), { size: 300, label: "Profil d'exposition de " + p.nom });
+  const card = (ic, v, l, cls) => `<div class="icard" style="padding:10px 12px;gap:10px"><div class="ic ${cls || ""}" style="width:36px;height:36px">${Shell.icon(ic, 20)}</div><div><div class="v" style="font-size:17px">${v}</div><small>${l}</small></div></div>`;
+  document.getElementById("f-cards").innerHTML =
+    card("people", fr(p.pop_basse, 0), "habitants en zone basse", p.pop_basse >= 20000 ? "hot" : "") + card("river", fr(p.couloir, 0) + " %", "du bâti en couloir", p.couloir >= 50 ? "hot" : "") +
+    card("height", fr(p.hand, 1) + " m", "au-dessus du drainage", p.hand <= 2 ? "hot" : "") + card("house", fr(p.bati, 0) + " %", "de surface bâtie");
+  document.getElementById("f-ep").innerHTML = Shell.pictos("rain", p.episodes, 9, Shell.css("--water")) + `<span class="mono" style="margin-left:8px;font-size:13px;color:var(--ink-2)">${p.episodes} / 9</span>`;
+  Object.entries(layers).forEach(([n, l]) => l.setStyle(n === name ? { color: "#F2B544", weight: 3.5 } : { color: "rgba(255,255,255,0.7)", weight: 0.7 }));
+  layers[name].bringToFront();
+  renderTable();
+}
+
+function renderTable() {
+  const rows = P.filter((p) => !arrFilter || p.arr === arrFilter);
+  const pages = Math.max(1, Math.ceil(rows.length / PER));
+  page = Math.min(page, pages);
+  const slice = rows.slice((page - 1) * PER, page * PER);
+  document.getElementById("count").textContent = rows.length + " quartiers" + (arrFilter ? " · " + Shell.ARR[arrFilter] : "");
+  document.getElementById("rows").innerHTML = slice.map((p) => `<tr class="click${p.nom === sel ? " sel" : ""}" data-n="${p.nom}">
+    <td class="num">${p.rang}</td><th scope="row">${p.nom}</th><td>${Shell.ARR[p.arr]}</td>
+    <td><div class="barcell"><div class="bar"><span style="width:${p.score}%"></span></div><span class="mono" style="min-width:38px;text-align:right">${fr(p.score, 1)}</span></div></td>
+    <td class="num">${fr(p.cours_eau, 2)}</td><td class="num">${fr(p.couloir, 1)} %</td><td class="num">${fr(p.densite, 0)}</td><td class="num">${fr(p.hand, 1)} m</td><td class="num">${p.episodes}</td></tr>`).join("");
+  document.querySelectorAll("#rows tr").forEach((tr) => tr.addEventListener("click", () => select(tr.dataset.n)));
+  document.getElementById("range").textContent = `${(page - 1) * PER + 1}–${Math.min(page * PER, rows.length)} sur ${rows.length}`;
+  document.getElementById("pager").innerHTML = Array.from({ length: pages }, (_, i) => `<button type="button" data-p="${i + 1}"${i + 1 === page ? ' aria-current="page"' : ""}>${i + 1}</button>`).join("");
+  document.querySelectorAll("#pager button").forEach((b) => b.addEventListener("click", () => { page = +b.dataset.p; Shell.setState({ page }); renderTable(); }));
+}
+arrSel.addEventListener("change", () => { arrFilter = arrSel.value; page = 1; Shell.setState({ arr: arrFilter || null, page: null }); renderTable(); });
+document.getElementById("search").addEventListener("change", (e) => { if (byName[e.target.value]) { select(e.target.value); m.fitBounds(layers[e.target.value].getBounds(), { maxZoom: 14 }); } });
+const HIST = [["Makèpè-Missoké", 16, 3], ["Bonapriso", 9, 52], ["Bépanda", 8, 15], ["Akwa", 7, 18], ["New Bell", 6, 11], ["Bonabéri", 6, 39]];
+document.getElementById("hist").innerHTML = HIST.map(([n, c, r]) => `<div style="display:grid;grid-template-columns:130px minmax(0,1fr) 46px;gap:12px;align-items:center;margin-bottom:10px">
+  <b style="font-size:13.5px">${n}</b><div style="display:flex;align-items:center;gap:8px"><div style="height:14px;width:${c / 16 * 100}%;background:var(--water);border-radius:2px"></div><span class="mono" style="font-size:12px">${c}</span></div>
+  <span class="mono" style="text-align:center;font-size:12.5px;padding:3px 0;border-radius:12px;${r <= 20 ? "background:var(--accent);color:var(--accent-ink)" : "background:var(--panel-2);border:1px solid var(--line-2);color:var(--ink-2)"}">${r}</span></div>`).join("");
+const mc = (ic, v, l, sub) => `<div class="icard"><div class="ic">${Shell.icon(ic, 22)}</div><div><b>${l}</b><div class="v">${v}</div><small>${sub}</small></div></div>`;
+document.getElementById("model").innerHTML = `<div class="grid g-2" style="gap:10px">${mc("model", "rl-20261114", "Régression logistique", "828 exemples · 38 touchés")}${mc("target", "0,76", "AUC, quartiers non vus", "0,81 épisode caché · 0,72 arrondissement caché")}</div>
+  <div style="display:flex;flex-direction:column;gap:8px;font-size:13.5px;color:var(--ink-2)">
+    <span style="display:flex;gap:10px;align-items:center">${Shell.icon("grid", 18)}Limites de quartier approchées (Voronoï)</span>
+    <span style="display:flex;gap:10px;align-items:center">${Shell.icon("alert", 18)}Score élevé = exposition, pas certitude</span>
+    <span style="display:flex;gap:10px;align-items:center">${Shell.icon("doc", 18)}Épisodes connus par la presse et les rapports</span></div>`;
+select(sel);
+</script>
+</body>
+</html>
