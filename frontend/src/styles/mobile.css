@@ -1,0 +1,239 @@
+/* ==============================================================================================
+   Mise en page mobile (téléphone). Chargé après theme.css.
+
+   1. Accueil : bandeau (carte + texte) et vigilance, sans styles en ligne pour pouvoir s'adapter
+   2. Réglages généraux sur téléphone : fil d'Ariane, champs, cartes, boutons
+   Repères : 720 px (téléphone et petite tablette), 420 px (petit téléphone, ex. iPhone SE).
+   ============================================================================================== */
+
+/* ---------------------------------------------------------------- 1. Accueil, bureau */
+.hero {
+  position: relative;
+  height: 600px;
+}
+.hero-carte {
+  position: absolute;
+  inset: 0;
+}
+.hero-texte {
+  position: absolute;
+  left: 24px;
+  top: 24px;
+  bottom: 24px;
+  width: 430px;
+  z-index: 3;
+  background: var(--ov);
+  color: var(--ov-ink);
+  border: 1px solid var(--ov-line);
+  border-radius: var(--r);
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.hero-titre {
+  font-size: 54px;
+  line-height: 0.98;
+  font-weight: 700;
+}
+.hero-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--ov-line);
+  border-bottom: 1px solid var(--ov-line);
+}
+.hero-stat {
+  padding: 12px 0;
+  min-width: 0;
+}
+.hero-stat.suite {
+  padding-left: 14px;
+  border-left: 1px solid var(--ov-line);
+}
+.hero-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+
+.vigilance {
+  display: grid;
+  grid-template-columns: 240px repeat(3, minmax(0, 1fr));
+}
+.vigilance-titre,
+.vigilance-horizon {
+  padding: 18px 20px;
+  min-width: 0;
+}
+.vigilance-horizon {
+  border-left: 1px solid var(--line);
+}
+.vigilance-niveau {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+.vigilance-niveau i {
+  display: block;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 6px;
+}
+.vigilance-niveau b {
+  font-family: var(--display);
+  font-size: 26px;
+  text-transform: uppercase;
+}
+
+/* Tablette : le bandeau garde la carte en fond, mais le texte prend plus de place. */
+@media (max-width: 1180px) {
+  .vigilance {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .vigilance-titre {
+    grid-column: 1 / -1;
+    border-bottom: 1px solid var(--line);
+  }
+  .vigilance-horizon:nth-child(2) {
+    border-left: 0;
+  }
+}
+
+/* ---------------------------------------------------------------- 1. Accueil, téléphone */
+@media (max-width: 720px) {
+  /* Texte d'abord, puis la carte en dessous : rien n'est rogné. */
+  .hero {
+    height: auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .hero-texte {
+    order: -1; /* le titre avant la carte */
+    position: static;
+    width: auto;
+    padding: 22px 20px;
+    gap: 14px;
+    border: 0;
+    border-radius: 0;
+  }
+  .hero-titre {
+    font-size: clamp(34px, 11vw, 44px);
+  }
+  .hero-carte {
+    position: relative;
+    inset: auto;
+    height: 300px;
+  }
+  .hero-carte .carte {
+    min-height: 0;
+  }
+  .hero-stat b {
+    font-size: 22px !important;
+  }
+  .hero-stat.suite {
+    padding-left: 10px;
+  }
+  .hero-actions {
+    margin-top: 4px;
+  }
+  .hero-actions .btn {
+    flex: 1 1 100%;
+    justify-content: center;
+    text-align: center;
+  }
+
+  /* Vigilance : une ligne par échéance (date à gauche, niveau à droite). */
+  .vigilance {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vigilance-titre {
+    padding: 16px;
+  }
+  .vigilance-horizon {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    padding: 12px 16px;
+  }
+  .vigilance-horizon > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .vigilance-niveau {
+    margin-top: 0;
+    gap: 8px;
+  }
+  .vigilance-niveau i {
+    width: 28px;
+    height: 28px;
+  }
+  .vigilance-niveau b {
+    font-size: 18px;
+  }
+}
+
+/* ---------------------------------------------------------------- 2. Réglages généraux */
+@media (max-width: 720px) {
+  /* iOS agrandit la page quand un champ fait moins de 16 px : on l'évite. */
+  input,
+  select,
+  textarea,
+  .select {
+    font-size: 16px !important;
+  }
+
+  /* Cartes : assez hautes pour être lisibles, assez basses pour voir la suite. */
+  .carte {
+    min-height: 340px;
+  }
+
+  /* Cibles tactiles d'au moins 40 px (boutons segmentés, liens d'action). */
+  .seg button,
+  .btn {
+    min-height: 40px;
+  }
+
+  /* Titres de panneau : le titre et sa note passent l'un sous l'autre au besoin. */
+  .panel-h {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+
+  /* Tableaux larges : défilement horizontal dans leur cadre plutôt que la page entière. */
+  .panel table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}
+
+@media (max-width: 520px) {
+  /* Fil d'Ariane : seule la page courante, pour ne pas la tronquer. */
+  .crumbs > span {
+    display: none;
+  }
+  .crumbs strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 420px) {
+  .content {
+    padding: 14px 12px;
+  }
+  .hero-texte {
+    padding: 20px 16px;
+  }
+  /* « HEURES D'ANTICIPATION » tient dans sa colonne. */
+  .hero-stat .kpi-label {
+    font-size: 9.5px !important;
+    letter-spacing: 0.04em;
+    overflow-wrap: anywhere;
+  }
+}

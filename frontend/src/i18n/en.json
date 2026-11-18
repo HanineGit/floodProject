@@ -243,7 +243,8 @@
     "erreur_tentatives": "Too many attempts. Try again in a few minutes."
   },
   "carte": {
-    "calques": "Layers"
+    "calques": "Layers",
+    "deux_doigts": "Use two fingers to move the map"
   },
   "variables": {
     "pluie_2j_max_mm": "Rain forecast over 2 days",

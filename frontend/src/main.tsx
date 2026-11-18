@@ -13,6 +13,7 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import i18n from "./i18n";
 import "./styles/theme.css";
+import "./styles/mobile.css";
 
 // Thème retenu : B « bleu nuit » (maquettes validées) ; polices intégrées au paquet (CSP : font-src 'self').
 document.documentElement.dataset.theme = "b";

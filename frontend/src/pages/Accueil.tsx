@@ -23,11 +23,9 @@ function Vigilance({ horizon }: { horizon: number }) {
               <span className="kpi-label">
                 +{horizon} h · <span className="mono">{dateHeure(d.quartiers[0]?.date_cible)}</span>
               </span>
-              <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 10 }}>
-                <i className={`sw-${n}`} aria-hidden="true" style={{ width: 46, height: 46, borderRadius: 6, display: "block" }} />
-                <b className={`lvl-word ${n}`} style={{ fontFamily: "var(--display)", fontSize: 26, textTransform: "uppercase" }}>
-                  {t(`commun.${n}`)}
-                </b>
+              <div className="vigilance-niveau">
+                <i className={`sw-${n}`} aria-hidden="true" />
+                <b className={`lvl-word ${n}`}>{t(`commun.${n}`)}</b>
               </div>
             </>
           );
@@ -135,45 +133,21 @@ export default function Accueil() {
 
   return (
     <>
-      <section className="panel" style={{ position: "relative", height: 600 }} aria-label="Douala">
-        <div style={{ position: "absolute", inset: 0 }}>
-          <Etat q={quartiers}>{() => <Carte couches={couches} hauteur={600} libelle="Douala : exposition des quartiers" />}</Etat>
+      <section className="panel hero" aria-label="Douala">
+        <div className="hero-carte">
+          <Etat q={quartiers}>{() => <Carte couches={couches} hauteur="100%" libelle="Douala : exposition des quartiers" />}</Etat>
         </div>
-        <div
-          style={{
-            position: "absolute",
-            left: 24,
-            top: 24,
-            bottom: 24,
-            width: 430,
-            zIndex: 3,
-            background: "var(--ov)",
-            color: "var(--ov-ink)",
-            border: "1px solid var(--ov-line)",
-            borderRadius: "var(--r)",
-            padding: 28,
-            display: "flex",
-            flexDirection: "column",
-            gap: 18,
-          }}
-        >
+        <div className="hero-texte">
           <div className="eyebrow" style={{ color: "var(--ov-accent)" }}>
             {t("accueil.eyebrow")}
           </div>
-          <h1 style={{ fontSize: 54, lineHeight: 0.98, fontWeight: 700 }}>
+          <h1 className="hero-titre">
             {t("accueil.titre1")}
             <br />
             <span style={{ color: "var(--ov-accent)" }}>{t("accueil.titre2")}</span>
           </h1>
           <p style={{ color: "var(--ov-ink-2)", fontSize: 15 }}>{t("accueil.intro")}</p>
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(3,minmax(0,1fr))",
-              borderTop: "1px solid var(--ov-line)",
-              borderBottom: "1px solid var(--ov-line)",
-            }}
-          >
+          <div className="hero-stats">
             {[
               [
                 quartiers.data?.features.filter((f) => f.properties?.methode_contour !== "arrondissement").length,
@@ -182,10 +156,7 @@ export default function Accueil() {
               [(eps.data?.total ?? 0) + (exn.data?.total ?? 0), "accueil.episodes"],
               [72, "accueil.anticipation"],
             ].map(([v, k], i) => (
-              <div
-                key={String(k)}
-                style={{ padding: "12px 0 12px", paddingLeft: i ? 14 : 0, borderLeft: i ? "1px solid var(--ov-line)" : 0 }}
-              >
+              <div key={String(k)} className={i ? "hero-stat suite" : "hero-stat"}>
                 <b className="mono" style={{ fontSize: 26, fontWeight: 500 }}>
                   {v ?? "–"}
                 </b>
@@ -195,7 +166,7 @@ export default function Accueil() {
               </div>
             ))}
           </div>
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: "auto" }}>
+          <div className="hero-actions">
             <Link className="btn" to="/quartiers">
               {t("accueil.explorer")}
             </Link>
@@ -207,15 +178,15 @@ export default function Accueil() {
       </section>
 
       <section className="panel" aria-label={t("accueil.vigilance")}>
-        <div style={{ display: "grid", gridTemplateColumns: "240px repeat(3,minmax(0,1fr))" }}>
-          <div style={{ padding: "18px 20px" }}>
+        <div className="vigilance">
+          <div className="vigilance-titre">
             <span className="kpi-label">{t("accueil.vigilance")}</span>
             <p style={{ marginTop: 10 }}>
               <Link to="/prevision">{t("prevision.titre")}</Link>
             </p>
           </div>
           {[24, 48, 72].map((h) => (
-            <div key={h} style={{ padding: "18px 20px", borderLeft: "1px solid var(--line)" }}>
+            <div key={h} className="vigilance-horizon">
               <Vigilance horizon={h} />
             </div>
           ))}

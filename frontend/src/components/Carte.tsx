@@ -145,6 +145,10 @@ export function Carte({
       attributionControl: { compact: false },
       dragRotate: false,
       scrollZoom: false,
+      // Écran tactile : un doigt fait défiler la page, deux doigts déplacent la carte.
+      // Sans cela, une carte en pleine largeur « avale » le défilement sur téléphone.
+      cooperativeGestures: window.matchMedia?.("(pointer: coarse)").matches ?? false,
+      locale: { "CooperativeGesturesHandler.MobileHelpText": t("carte.deux_doigts") },
     });
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     m.on("load", () => {

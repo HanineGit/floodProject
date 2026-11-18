@@ -243,7 +243,8 @@
     "erreur_tentatives": "Trop de tentatives. Réessayez dans quelques minutes."
   },
   "carte": {
-    "calques": "Calques"
+    "calques": "Calques",
+    "deux_doigts": "Utilisez deux doigts pour déplacer la carte"
   },
   "variables": {
     "pluie_2j_max_mm": "Pluie prévue sur 2 jours",
