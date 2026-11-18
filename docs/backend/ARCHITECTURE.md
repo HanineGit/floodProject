@@ -45,7 +45,7 @@ Configuration : `nginx/conf.d/default.conf` et `nginx/snippets/` (en-têtes de s
 | `/api/v1/auth/login` | connexion | **5 requêtes/min par IP** (force brute) |
 | `/static/` | images avant/après, fichiers du pipeline (`data/processed/web/`) | GET seul, `.html`/`.js`/`.svg` refusés, pas de listing |
 | `/assets/` | fichiers compilés du frontend | cache 7 jours (noms versionnés par Vite) |
-| `/` | application React (repli sur `index.html`) | CSP stricte, `X-Frame-Options: DENY`, `Permissions-Policy` |
+| `/` | application React (repli sur `index.html`) | CSP stricte (iframe autorisée uniquement depuis big-ryan.github.io via `frame-ancestors`), `Permissions-Policy` |
 | `/.…` | fichiers cachés (`.env`, `.git`) | toujours 404 |
 
 Également : méthodes limitées à GET, HEAD, POST, PATCH et OPTIONS (sinon 405), corps limité à
