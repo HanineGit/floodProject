@@ -58,6 +58,11 @@ class ScenarioMangrove(StrEnum):
     TENDANCE = "tendance"
 
 
+class TriExposition(StrEnum):
+    POPULATION = "population"  # le plus concerné = le plus d'habitants exposés
+    SURFACE = "surface"
+
+
 class Annee(IntEnum):
     A2020 = 2020  # référence « aujourd'hui »
     A2030 = 2030
@@ -345,6 +350,23 @@ def projections(
     return gj.reponse_geojson(db, sql, params)
 
 
+_EXPOSITION = (
+    "SELECT pq.quartier_id, q.nom AS quartier, a.nom AS arrondissement, pq.surface_ha, "
+    "pq.part_surface, pq.population FROM projection_quartier pq "
+    "JOIN projection p ON p.id = pq.projection_id "
+    "JOIN quartier q ON q.id = pq.quartier_id "
+    "JOIN arrondissement a ON a.id = q.arrondissement_id "
+    "WHERE p.annee = :annee AND p.ssp = :ssp AND p.borne = :borne "
+    "AND p.scenario_mangrove = :scenario ORDER BY "
+)
+# Requêtes entièrement constantes : l'ordre choisi n'insère jamais de valeur reçue.
+_REQUETES_EXPOSITION = {
+    TriExposition.POPULATION: _EXPOSITION
+    + "pq.population DESC NULLS LAST, pq.surface_ha DESC, q.nom",
+    TriExposition.SURFACE: _EXPOSITION + "pq.surface_ha DESC, q.nom",
+}
+
+
 @router.get("/projections/quartiers", response_model=list[QuartierExpose])
 def projections_quartiers(
     db: Db,
@@ -353,19 +375,12 @@ def projections_quartiers(
     ssp: Ssp = Ssp.SSP2_45,
     borne: Borne = Borne.MEDIANE,
     scenario_mangrove: ScenarioMangrove = ScenarioMangrove.TENDANCE,
+    tri: TriExposition = TriExposition.POPULATION,
 ) -> list[QuartierExpose]:
-    """Quartiers exposés pour une projection, du plus concerné au moins concerné."""
+    """Quartiers exposés, du plus concerné (habitants exposés) au moins concerné."""
     id_zone(db, zone, "projeter")
     lignes = db.execute(
-        text(
-            "SELECT pq.quartier_id, q.nom AS quartier, a.nom AS arrondissement, pq.surface_ha, "
-            "pq.part_surface, pq.population FROM projection_quartier pq "
-            "JOIN projection p ON p.id = pq.projection_id "
-            "JOIN quartier q ON q.id = pq.quartier_id "
-            "JOIN arrondissement a ON a.id = q.arrondissement_id "
-            "WHERE p.annee = :annee AND p.ssp = :ssp AND p.borne = :borne "
-            "AND p.scenario_mangrove = :scenario ORDER BY pq.surface_ha DESC, q.nom"
-        ),
+        text(_REQUETES_EXPOSITION[tri]),
         {
             "annee": int(annee),
             "ssp": ssp.value,

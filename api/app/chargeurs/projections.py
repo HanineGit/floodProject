@@ -82,7 +82,8 @@ def charger(c: Connection, dossier: Path, rapport: Rapport) -> None:
         raise ErreurChargement(f"{dossier} : aucune couche {{annee}}_{{ssp}}_{{borne}}_*.geojson")
 
     _charger_quartiers(c, dossier / "quartiers_exposes.csv", couches, rapport)
-    _charger_resume(c, dossier / "resume.json", zone_id, rapport)
+    resume = _charger_resume(c, dossier / "resume.json", zone_id, rapport)
+    _appliquer_totaux(c, resume, couches, rapport)
 
 
 def _charger_couche(
@@ -197,10 +198,60 @@ def _charger_quartiers(
         rapport.compter("quartiers_exposes")
 
 
-def _charger_resume(c: Connection, fichier: Path, zone_id: int, rapport: Rapport) -> None:
+def _appliquer_totaux(
+    c: Connection,
+    resume: dict[str, Any] | None,
+    couches: dict[tuple[int, str, str], int],
+    rapport: Rapport,
+) -> None:
+    """Surface et population officielles de chaque couche (resume.json, liste « projections »).
+
+    Elles sont calculées par la collecte sur toutes les cellules exposées, avant le découpage
+    en polygones (seuls ceux de 0,5 ha ou plus sont livrés) : le recalcul à partir des
+    polygones les sous-estime. Sans totaux, le recalcul est conservé avec un avertissement.
+    """
+    totaux = (resume or {}).get("projections")
+    if not isinstance(totaux, list):
+        rapport.avertissements.append(
+            "resume.json sans liste « projections » : surfaces et populations recalculées "
+            "à partir des polygones (sous-estimées)"
+        )
+        return
+    vues: set[int] = set()
+    for i, t in enumerate(totaux, start=1):
+        ou = f"resume.json, projections n°{i}"
+        if not isinstance(t, dict):
+            raise ErreurChargement(f"{ou} : objet attendu")
+        ssp = SSP.get(str(t.get("ssp", "")).lower())
+        cle = (
+            int(nombre(t.get("annee"), "annee", ou, 2000, 2200) or 0),
+            ssp or "",
+            str(t.get("borne")),
+        )
+        if cle not in couches:
+            continue  # couche non livrée : rien à corriger
+        surface = nombre(t.get("surface_ha"), "surface_ha", ou, 0, 1e6)
+        population = nombre(t.get("population"), "population", ou, 0, 1e7)
+        if surface is None or population is None:
+            raise ErreurChargement(f"{ou} : surface_ha et population obligatoires")
+        c.execute(
+            text("UPDATE projection SET surface_ha = :s, population = :p WHERE id = :id"),
+            {"s": round(surface, 2), "p": round(population), "id": couches[cle]},
+        )
+        vues.add(couches[cle])
+    rapport.compter("totaux_officiels", len(vues))
+    if len(vues) < len(couches):
+        rapport.avertissements.append(
+            f"{len(couches) - len(vues)} couche(s) sans total dans resume.json : recalculées"
+        )
+
+
+def _charger_resume(
+    c: Connection, fichier: Path, zone_id: int, rapport: Rapport
+) -> dict[str, Any] | None:
     if not fichier.is_file():
         rapport.avertissements.append("resume.json absent")
-        return
+        return None
     contenu = lire_json(fichier)
     texte = json.dumps(contenu, ensure_ascii=False)
     if len(texte) > TAILLE_MAX_RESUME:
@@ -214,3 +265,4 @@ def _charger_resume(c: Connection, fichier: Path, zone_id: int, rapport: Rapport
         {"z": zone_id, "c": texte},
     )
     rapport.compter("resume")
+    return contenu

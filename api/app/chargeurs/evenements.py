@@ -298,6 +298,16 @@ def _charger_acquisitions(
         sha = (ligne["sha256"] or "").strip().lower() or None
         if sha is not None and not re.fullmatch(r"[0-9a-f]{64}", sha):
             raise ErreurChargement(f"{ou} : sha256 mal formé")
+        if (
+            c.execute(
+                text("SELECT 1 FROM source_donnee WHERE code = :s"), {"s": PRODUITS[produit]}
+            ).first()
+            is None
+        ):
+            raise ErreurChargement(
+                f"{ou} : source {PRODUITS[produit]} absente de la base "
+                "(appliquer les migrations : docker compose run --rm migrate)"
+            )
         acquisition_id = c.execute(
             text(
                 "INSERT INTO acquisition (source_id, capteur, produit, date_acquisition, trace, "

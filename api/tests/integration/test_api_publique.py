@@ -380,9 +380,13 @@ def test_pluie_de_la_ville_et_jours_d_inondation(client: TestClient) -> None:
 def test_projection_niveau_quartiers_et_resume(client: TestClient) -> None:
     props = _get(client, "/projections")["features"][0]["properties"]
     assert float(props["niveau_eau_m"]) == 1.40
-    quartiers = _get(client, "/projections/quartiers")
-    surfaces = [float(q["surface_ha"]) for q in quartiers]
-    assert quartiers and surfaces == sorted(surfaces, reverse=True)
+    quartiers = _get(client, "/projections/quartiers")  # par défaut : habitants exposés
+    habitants = [q["population"] or 0 for q in quartiers]
+    assert quartiers and habitants == sorted(habitants, reverse=True)
+    par_surface = _get(client, "/projections/quartiers", tri="surface")
+    surfaces = [float(q["surface_ha"]) for q in par_surface]
+    assert surfaces == sorted(surfaces, reverse=True)
+    assert client.get(V1 + "/projections/quartiers", params={"tri": "nom"}).status_code == 422
     resume = _get(client, "/projections/resume")
     assert resume["contenu"]["pleine_mer_reference_m"] == 1.18
     assert client.get(V1 + "/projections/quartiers", params={"zone": "EXN"}).status_code == 422

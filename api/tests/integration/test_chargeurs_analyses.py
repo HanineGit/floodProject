@@ -91,6 +91,37 @@ def test_projections_couches_quartiers_et_resume(c: Connection) -> None:
     assert resume["pleine_mer_reference_m"] == 1.18
 
 
+def test_projections_totaux_officiels_du_resume(c: Connection, tmp_path: Path) -> None:
+    """Les totaux de resume.json (toutes cellules) priment sur le recalcul des polygones."""
+    dossier = _copie_projections(tmp_path)
+    resume = json.loads((dossier / "resume.json").read_text())
+    resume["projections"] = [
+        {
+            "annee": 2050,
+            "ssp": "ssp245",
+            "borne": "mediane",
+            "surface_ha": 825.8,
+            "population": 8036,
+        }
+    ]
+    (dossier / "resume.json").write_text(json.dumps(resume))
+    rapport = _charger(c, projections.charger, dossier)
+    assert rapport.compteurs["totaux_officiels"] == 1
+    assert any("1 couche(s) sans total" in a for a in rapport.avertissements)  # 2020
+    p = c.execute(
+        text(
+            "SELECT surface_ha, population FROM projection WHERE annee = 2050 "
+            "AND ssp = 'SSP2-4.5' AND borne = 'mediane' AND scenario_mangrove = 'tendance'"
+        )
+    ).one()
+    assert (float(p.surface_ha), p.population) == (825.8, 8036)
+
+
+def test_projections_sans_totaux_recalculees_avec_avertissement(c: Connection) -> None:
+    rapport = _charger(c, projections.charger, PROJECTIONS)
+    assert any("sans liste « projections »" in a for a in rapport.avertissements)
+
+
 def test_projections_relancees_sans_doublon(c: Connection) -> None:
     _charger(c, projections.charger, PROJECTIONS)
     _charger(c, projections.charger, PROJECTIONS)
