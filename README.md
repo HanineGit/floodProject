@@ -1,7 +1,7 @@
 # FloodScope: see the water coming
 
 **NASA Space Apps Challenge 2026, challenge "Dancing with the SARs", local event: Douala, Cameroon.**
-Team **[team name]**: [member names].
+Team **STELLIA**.
 
 FloodScope uses satellite radar and other open space data to **observe, explain, forecast and project floods in
 Cameroon**, neighbourhood by neighbourhood. The web application works in English and French.
@@ -73,10 +73,6 @@ repository: it is produced by the processing chain in [`pipeline/`](pipeline/).
 | [`api/`](api/) | The server that stores the results and serves them |
 | [`frontend/`](frontend/) | The web application |
 | [`docs/`](docs/) | Specification, presentation and submission material |
-
-## Team and credits
-
-Team **[team name]**: [member names and roles].
 
 ## Use of AI
 
