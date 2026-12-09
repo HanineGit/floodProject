@@ -76,9 +76,7 @@ repository: it is produced by the processing chain in [`pipeline/`](pipeline/).
 
 ## Use of AI
 
-We used an AI coding assistant to help write code, documentation and presentation material. All data processing
-choices, results and figures were reviewed by the team; every number comes from our own processing and cited
-sources.
+We used an AI coding assistant to help write code.All were reviewed by the team.
 
 ## Main references
 
